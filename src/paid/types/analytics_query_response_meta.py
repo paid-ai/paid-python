@@ -16,6 +16,15 @@ class AnalyticsQueryResponseMeta(UniversalBaseModel):
     True when the result hit the row cap and was truncated. Narrow the query (shorter date range, LIMIT, coarser grouping) to see the rest.
     """
 
+    stored_currency_decimals: typing_extensions.Annotated[
+        typing.Dict[str, int],
+        FieldMetadata(alias="storedCurrencyDecimals"),
+        pydantic.Field(
+            alias="storedCurrencyDecimals",
+            description="Deprecated. Always {}: every amount is in the currency's ISO 4217 minor unit (JPY 0, USD 2, KWD 3).",
+        ),
+    ]
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

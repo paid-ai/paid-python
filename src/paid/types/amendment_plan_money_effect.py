@@ -18,7 +18,7 @@ class AmendmentPlanMoneyEffect(UniversalBaseModel):
     ]
     kind: AmendmentPlanMoneyEffectKind = pydantic.Field()
     """
-    Proration settles now. First-period charge is billed at the next run.
+    Proration settles now, or on `billsOn` when set (a scheduled split of an arrears cycle settles on that cycle's bill). First-period charge is billed at the next run.
     """
 
     order_line_attribute_id: typing_extensions.Annotated[
@@ -52,6 +52,14 @@ class AmendmentPlanMoneyEffect(UniversalBaseModel):
         float, FieldMetadata(alias="totalDaysInCycle"), pydantic.Field(alias="totalDaysInCycle")
     ]
     billing: AmendmentMoneyBilling
+    bills_on: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="billsOn"),
+        pydantic.Field(
+            alias="billsOn",
+            description="The day billing invoices this amount, when not the effective date. A scheduled change dated inside an arrears fee's cycle is settled on that cycle's bill.",
+        ),
+    ] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

@@ -13,6 +13,14 @@ from .order_creation_state import OrderCreationState
 
 class Order(UniversalBaseModel):
     id: str
+    external_id: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="externalId"),
+        pydantic.Field(
+            alias="externalId",
+            description="Your own ID for this order, as set when it was created or last updated; null when it has none. Filter the order list by it with the externalId query parameter.",
+        ),
+    ] = None
     customer_id: typing_extensions.Annotated[str, FieldMetadata(alias="customerId"), pydantic.Field(alias="customerId")]
     billing_customer_id: typing_extensions.Annotated[
         typing.Optional[str], FieldMetadata(alias="billingCustomerId"), pydantic.Field(alias="billingCustomerId")
@@ -36,6 +44,19 @@ class Order(UniversalBaseModel):
     subscription_terms: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="subscriptionTerms"), pydantic.Field(alias="subscriptionTerms")
     ] = None
+    currency: str = pydantic.Field()
+    """
+    Three-letter ISO currency code of the order's amounts.
+    """
+
+    currency_decimals: typing_extensions.Annotated[
+        int,
+        FieldMetadata(alias="currencyDecimals"),
+        pydantic.Field(
+            alias="currencyDecimals",
+            description="Deprecated: the currency's ISO 4217 decimals, which every amount here is in: 2 for USD (4999 is $49.99), 0 for JPY (1500 is ¥1,500). Divide amounts by 10^currencyDecimals; never assume 100.",
+        ),
+    ]
     billed_amount_no_tax: typing_extensions.Annotated[
         float, FieldMetadata(alias="billedAmountNoTax"), pydantic.Field(alias="billedAmountNoTax")
     ]

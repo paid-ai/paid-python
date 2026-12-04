@@ -1,5 +1,5 @@
 {
-  "cliVersion": "4.33.0",
+  "cliVersion": "5.215.0",
   "generatorName": "fernapi/fern-python-sdk",
   "generatorVersion": "4.55.1",
   "generatorConfig": {
@@ -36,6 +36,6 @@
       "vcrpy": ">=6.0.0"
     }
   },
-  "originGitCommit": "a04af3e3dad3661e561d8dee2b3be86e30c2cb57",
-  "sdkVersion": "2.16.0"
+  "originGitCommit": "e69a3b46ebe8adfdba2d7aa7763c5a3786ca2ee1",
+  "sdkVersion": "2.17.0"
 }

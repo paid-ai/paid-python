@@ -15,7 +15,11 @@ class ProductAttributeUpsert(UniversalBaseModel):
         typing.Optional[str], FieldMetadata(alias="productAttributeId"), pydantic.Field(alias="productAttributeId")
     ] = None
     name: str
-    active: typing.Optional[bool] = None
+    active: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    Whether the attribute can be sold. A new attribute is active unless this is false. Set false to stop selling an attribute: orders that already have it keep it, but new orders, checkouts and plan links refuse it with CATALOG_ATTRIBUTE_INACTIVE.
+    """
+
     pricing: ProductPricingInput
     credit_benefits: typing_extensions.Annotated[
         typing.Optional[typing.List[ProductCreditBenefitInput]],
