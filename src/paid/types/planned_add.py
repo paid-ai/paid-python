@@ -45,6 +45,11 @@ class PlannedAdd(UniversalBaseModel):
     credit_grant: typing_extensions.Annotated[
         typing.Optional[CreditGrantValue], FieldMetadata(alias="creditGrant"), pydantic.Field(alias="creditGrant")
     ] = None
+    bill_on: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="billOn"),
+        pydantic.Field(alias="billOn", description="The day a proration line bills, when not the effective date."),
+    ] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

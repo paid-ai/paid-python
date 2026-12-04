@@ -151,13 +151,14 @@ class OrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
         billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Creates a new order for the organization
+        Creates a new order for the organization. If draft pricing cannot be confirmed, returns 503 BILLING_UNAVAILABLE only after deleting the new draft. A retained draft returns 409 ORDER_RETAINED with its order id and externalId in details. Retrieve that order and check its state instead of repeating creation. An externalId that another order in the organization already has for overlapping dates, drafts included, returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order. An endDate at midnight covers that whole day, so an order may reuse the externalId from the day after the other's midnight endDate, or from the exact instant of any other endDate.
 
         Parameters
         ----------
@@ -193,6 +194,9 @@ class OrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the order takes your account's default setting. The customer's own bank transfer details are shown either way.
 
         lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
 
@@ -237,6 +241,7 @@ class OrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
             lines=lines,
             billing_frequency_override=billing_frequency_override,
             purchase_order_reference=purchase_order_reference,
@@ -292,11 +297,12 @@ class OrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate. A new externalId, an earlier startDate or a later endDate that would overlap another order with the same externalId returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order; shortening an order is always allowed.
 
         Parameters
         ----------
@@ -330,6 +336,9 @@ class OrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the setting is unchanged. The customer's own bank transfer details are shown either way.
 
         purchase_order_reference : typing.Optional[str]
             Purchase order number printed on invoices generated from this order.
@@ -369,6 +378,7 @@ class OrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
             purchase_order_reference=purchase_order_reference,
             request_options=request_options,
         )
@@ -630,11 +640,12 @@ class OrdersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ProvisionResponse:
         """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
+        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Where several orders have had the `externalId` one after another, the latest-starting one is the one matched. New dates that would overlap another order with the same `externalId` return 409 `ORDER_EXTERNAL_ID_TAKEN` naming that order. A 503 `BILLING_UNAVAILABLE` means draft pricing could not be confirmed and any newly created draft was deleted; send the same request again with the same idempotency key. If a new draft is retained, returns 409 `ORDER_RETAINED` with its order id and externalId in `details`. Retrieve that order and check its state instead of repeating creation. Amounts are whole numbers in minor currency units (cents).
 
         Parameters
         ----------
         idempotency_key : str
+            A unique key for this provision, such as the source record ID plus its last-modified time. Retrying with the same key and body returns the stored response with the `Idempotent-Replayed: true` header. The same key with a different body returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
         external_reference : ProvisionExternalReference
 
@@ -894,13 +905,14 @@ class AsyncOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
         billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Creates a new order for the organization
+        Creates a new order for the organization. If draft pricing cannot be confirmed, returns 503 BILLING_UNAVAILABLE only after deleting the new draft. A retained draft returns 409 ORDER_RETAINED with its order id and externalId in details. Retrieve that order and check its state instead of repeating creation. An externalId that another order in the organization already has for overlapping dates, drafts included, returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order. An endDate at midnight covers that whole day, so an order may reuse the externalId from the day after the other's midnight endDate, or from the exact instant of any other endDate.
 
         Parameters
         ----------
@@ -936,6 +948,9 @@ class AsyncOrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the order takes your account's default setting. The customer's own bank transfer details are shown either way.
 
         lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
 
@@ -988,6 +1003,7 @@ class AsyncOrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
             lines=lines,
             billing_frequency_override=billing_frequency_override,
             purchase_order_reference=purchase_order_reference,
@@ -1051,11 +1067,12 @@ class AsyncOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate. A new externalId, an earlier startDate or a later endDate that would overlap another order with the same externalId returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order; shortening an order is always allowed.
 
         Parameters
         ----------
@@ -1089,6 +1106,9 @@ class AsyncOrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the setting is unchanged. The customer's own bank transfer details are shown either way.
 
         purchase_order_reference : typing.Optional[str]
             Purchase order number printed on invoices generated from this order.
@@ -1136,6 +1156,7 @@ class AsyncOrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
             purchase_order_reference=purchase_order_reference,
             request_options=request_options,
         )
@@ -1449,11 +1470,12 @@ class AsyncOrdersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ProvisionResponse:
         """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
+        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Where several orders have had the `externalId` one after another, the latest-starting one is the one matched. New dates that would overlap another order with the same `externalId` return 409 `ORDER_EXTERNAL_ID_TAKEN` naming that order. A 503 `BILLING_UNAVAILABLE` means draft pricing could not be confirmed and any newly created draft was deleted; send the same request again with the same idempotency key. If a new draft is retained, returns 409 `ORDER_RETAINED` with its order id and externalId in `details`. Retrieve that order and check its state instead of repeating creation. Amounts are whole numbers in minor currency units (cents).
 
         Parameters
         ----------
         idempotency_key : str
+            A unique key for this provision, such as the source record ID plus its last-modified time. Retrying with the same key and body returns the stored response with the `Idempotent-Replayed: true` header. The same key with a different body returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
         external_reference : ProvisionExternalReference
 

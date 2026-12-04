@@ -34,7 +34,7 @@ class AmendmentAttributeOptions(UniversalBaseModel):
         FieldMetadata(alias="lockedReason"),
         pydantic.Field(
             alias="lockedReason",
-            description="Set when this attribute cannot be amended, for example seat-based charges.",
+            description="Set when this attribute cannot be amended, for example seat-based charges, or, in options for a later date, metered usage or credits a scheduled amendment cannot change yet.",
         ),
     ] = None
 
