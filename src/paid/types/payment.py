@@ -40,19 +40,20 @@ class Payment(UniversalBaseModel):
     ] = None
     amount: int = pydantic.Field()
     """
-    Payment amount in cents (minor currency units).
+    Payment amount in the currency's ISO 4217 minor units: cents for USD, whole yen for JPY.
     """
 
     allocated_amount: typing_extensions.Annotated[
         int,
         FieldMetadata(alias="allocatedAmount"),
         pydantic.Field(
-            alias="allocatedAmount", description="Portion of the amount already allocated to invoice lines, in cents."
+            alias="allocatedAmount",
+            description="Portion allocated to invoice lines, in the currency's ISO 4217 minor units.",
         ),
     ]
     balance: int = pydantic.Field()
     """
-    Unallocated remainder of the payment, in cents.
+    Unallocated remainder, in the currency's ISO 4217 minor units.
     """
 
     currency: str = pydantic.Field()
@@ -60,6 +61,14 @@ class Payment(UniversalBaseModel):
     Three-letter ISO currency code.
     """
 
+    currency_decimals: typing_extensions.Annotated[
+        int,
+        FieldMetadata(alias="currencyDecimals"),
+        pydantic.Field(
+            alias="currencyDecimals",
+            description="Deprecated: the currency's ISO 4217 decimals, which every amount here is in: 2 for USD (4999 is $49.99), 0 for JPY (1500 is ¥1,500). Divide amounts by 10^currencyDecimals; never assume 100.",
+        ),
+    ]
     payment_date: typing_extensions.Annotated[
         dt.datetime,
         FieldMetadata(alias="paymentDate"),

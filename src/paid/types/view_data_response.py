@@ -3,11 +3,21 @@
 import typing
 
 import pydantic
+import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ..core.serialization import FieldMetadata
 from .custom_view_data_context import CustomViewDataContext
 
 
 class ViewDataResponse(UniversalBaseModel):
+    stored_currency_decimals: typing_extensions.Annotated[
+        typing.Dict[str, int],
+        FieldMetadata(alias="storedCurrencyDecimals"),
+        pydantic.Field(
+            alias="storedCurrencyDecimals",
+            description="Deprecated. Always {}: every amount is in the currency's ISO 4217 minor unit (JPY 0, USD 2, KWD 3).",
+        ),
+    ]
     context: typing.Optional[CustomViewDataContext] = None
     data: typing.Dict[str, typing.List[typing.Dict[str, typing.Any]]] = pydantic.Field()
     """

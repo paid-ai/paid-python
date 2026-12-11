@@ -18,7 +18,7 @@ class PaymentAllocationInput(UniversalBaseModel):
     ]
     amount: int = pydantic.Field()
     """
-    Amount to allocate in cents (minor currency units).
+    Amount to allocate in the payment currency's ISO 4217 minor units (cents for USD, whole yen for JPY).
     """
 
     currency: typing.Optional[str] = pydantic.Field(default=None)

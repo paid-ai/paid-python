@@ -31,7 +31,7 @@ class UpdatePricingIntent(UniversalBaseModel):
         FieldMetadata(alias="newPricing"),
         pydantic.Field(
             alias="newPricing",
-            description="Full pricing JSON. Prefer `addFromCatalog` or `newUnitPriceMinor` unless you are replacing the pricing shape.",
+            description='The full new pricing. Copy the unitPriceDecimal of each rate you aren\'t changing. To set a new price that replaces a saved sub-cent price, send it as unitPriceDecimal, even a whole number such as "500" or "0"; this needs sub-cent pricing to be on for your organization. unitPrice alone never clears a saved sub-cent price, and one you leave out is kept only while the rate is unchanged. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).',
         ),
     ] = None
     new_quantity: typing_extensions.Annotated[

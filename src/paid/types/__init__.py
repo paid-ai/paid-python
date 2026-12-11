@@ -9,6 +9,7 @@ if typing.TYPE_CHECKING:
     from .add_attribute_intent import AddAttributeIntent
     from .add_attribute_intent_charge_stub import AddAttributeIntentChargeStub
     from .add_attribute_intent_credit_grant import AddAttributeIntentCreditGrant
+    from .add_attribute_intent_price_source import AddAttributeIntentPriceSource
     from .add_attribute_intent_treatment import AddAttributeIntentTreatment
     from .add_from_catalog_intent import AddFromCatalogIntent
     from .add_from_catalog_intent_charge_stub import AddFromCatalogIntentChargeStub
@@ -18,6 +19,8 @@ if typing.TYPE_CHECKING:
         AmendmentAddAxisOptions_ChargeStub,
         AmendmentAddAxisOptions_CreditGrant,
     )
+    from .amendment_add_refusal import AmendmentAddRefusal
+    from .amendment_add_refusal_pricing import AmendmentAddRefusalPricing
     from .amendment_attribute_options import AmendmentAttributeOptions
     from .amendment_attribute_state import AmendmentAttributeState
     from .amendment_axis_choice_value import AmendmentAxisChoiceValue
@@ -36,9 +39,12 @@ if typing.TYPE_CHECKING:
     from .amendment_error_response import AmendmentErrorResponse
     from .amendment_intent_kind import AmendmentIntentKind
     from .amendment_intent_options import AmendmentIntentOptions
+    from .amendment_line_changed_later import AmendmentLineChangedLater
     from .amendment_line_options import AmendmentLineOptions
     from .amendment_money_billing import AmendmentMoneyBilling
+    from .amendment_money_computed_at import AmendmentMoneyComputedAt
     from .amendment_options import AmendmentOptions
+    from .amendment_order_term_refusal import AmendmentOrderTermRefusal
     from .amendment_plan import AmendmentPlan
     from .amendment_plan_attribute_diff import AmendmentPlanAttributeDiff
     from .amendment_plan_change import AmendmentPlanChange
@@ -63,6 +69,8 @@ if typing.TYPE_CHECKING:
     from .backfill_response import BackfillResponse
     from .batch_seat_assignments_response import BatchSeatAssignmentsResponse
     from .bulk_signals_response import BulkSignalsResponse
+    from .cancel_scheduled_amendment_response import CancelScheduledAmendmentResponse
+    from .cancel_scheduled_amendment_response_status import CancelScheduledAmendmentResponseStatus
     from .charge_stub_add_axis_options import ChargeStubAddAxisOptions
     from .charge_stub_add_axis_options_options_item import ChargeStubAddAxisOptionsOptionsItem
     from .charge_stub_add_axis_options_options_item_value import ChargeStubAddAxisOptionsOptionsItemValue
@@ -324,6 +332,12 @@ if typing.TYPE_CHECKING:
     from .error_response import ErrorResponse
     from .grant_customer_credits_response import GrantCustomerCreditsResponse
     from .invoice import Invoice
+    from .invoice_delivery import InvoiceDelivery
+    from .invoice_delivery_last_attempt import InvoiceDeliveryLastAttempt
+    from .invoice_delivery_last_attempt_reason import InvoiceDeliveryLastAttemptReason
+    from .invoice_delivery_last_attempt_type import InvoiceDeliveryLastAttemptType
+    from .invoice_delivery_reason import InvoiceDeliveryReason
+    from .invoice_delivery_status import InvoiceDeliveryStatus
     from .invoice_line import InvoiceLine
     from .invoice_line_payment_status import InvoiceLinePaymentStatus
     from .invoice_lines_response import InvoiceLinesResponse
@@ -385,6 +399,8 @@ if typing.TYPE_CHECKING:
     from .planned_end import PlannedEnd
     from .planned_operations import PlannedOperations
     from .planned_order_term import PlannedOrderTerm
+    from .planned_pending_proration import PlannedPendingProration
+    from .planned_pending_proration_direction import PlannedPendingProrationDirection
     from .planned_replace import PlannedReplace
     from .precomputed_cost import PrecomputedCost
     from .pricing_input import (
@@ -484,9 +500,11 @@ if typing.TYPE_CHECKING:
     from .product_simple_price_point import ProductSimplePricePoint
     from .product_simple_price_point_tiers_item import ProductSimplePricePointTiersItem
     from .product_simple_price_point_tiers_item_tier_billing_type import ProductSimplePricePointTiersItemTierBillingType
+    from .product_simple_price_point_unit_price_origin import ProductSimplePricePointUnitPriceOrigin
     from .product_tiered_price_point import ProductTieredPricePoint
     from .product_tiered_price_point_tiers_item import ProductTieredPricePointTiersItem
     from .product_tiered_price_point_tiers_item_tier_billing_type import ProductTieredPricePointTiersItemTierBillingType
+    from .product_tiered_price_point_unit_price_origin import ProductTieredPricePointUnitPriceOrigin
     from .product_usage_bracketed_prepaid_credits_input import ProductUsageBracketedPrepaidCreditsInput
     from .product_usage_bracketed_prepaid_credits_input_billing_frequency import (
         ProductUsageBracketedPrepaidCreditsInputBillingFrequency,
@@ -553,6 +571,7 @@ if typing.TYPE_CHECKING:
     from .provision_order_line import ProvisionOrderLine
     from .provision_order_line_attribute import ProvisionOrderLineAttribute
     from .provision_order_line_attribute_discount_type import ProvisionOrderLineAttributeDiscountType
+    from .provision_order_line_attribute_price_source import ProvisionOrderLineAttributePriceSource
     from .provision_order_line_attribute_pricing import ProvisionOrderLineAttributePricing
     from .provision_order_line_attribute_pricing_billing_frequency import (
         ProvisionOrderLineAttributePricingBillingFrequency,
@@ -604,6 +623,9 @@ if typing.TYPE_CHECKING:
     from .recurring_volume_input_billing_type import RecurringVolumeInputBillingType
     from .render_bundle_edit import RenderBundleEdit
     from .rotate_webhook_secret_response import RotateWebhookSecretResponse
+    from .scheduled_amendment import ScheduledAmendment
+    from .scheduled_amendment_list import ScheduledAmendmentList
+    from .scheduled_amendment_status import ScheduledAmendmentStatus
     from .seat_assignee import SeatAssignee
     from .seat_assignment_status import SeatAssignmentStatus
     from .seat_based_graduated_input import SeatBasedGraduatedInput
@@ -667,6 +689,7 @@ if typing.TYPE_CHECKING:
     from .simple_price_point import SimplePricePoint
     from .simple_price_point_tiers_item import SimplePricePointTiersItem
     from .simple_price_point_tiers_item_tier_billing_type import SimplePricePointTiersItemTierBillingType
+    from .simple_price_point_unit_price_origin import SimplePricePointUnitPriceOrigin
     from .stripe_connection import StripeConnection
     from .success_response import SuccessResponse
     from .sync_value_receipt_request import SyncValueReceiptRequest
@@ -674,6 +697,7 @@ if typing.TYPE_CHECKING:
     from .tiered_price_point import TieredPricePoint
     from .tiered_price_point_tiers_item import TieredPricePointTiersItem
     from .tiered_price_point_tiers_item_tier_billing_type import TieredPricePointTiersItemTierBillingType
+    from .tiered_price_point_unit_price_origin import TieredPricePointUnitPriceOrigin
     from .token_usage import TokenUsage
     from .unified_amendment_intent import (
         UnifiedAmendmentIntent,
@@ -686,6 +710,7 @@ if typing.TYPE_CHECKING:
         UnifiedAmendmentIntent_UpdateQuantity,
     )
     from .unified_amendment_response import UnifiedAmendmentResponse
+    from .unified_amendment_response_status import UnifiedAmendmentResponseStatus
     from .update_contact_request import UpdateContactRequest
     from .update_contact_request_roles_item import UpdateContactRequestRolesItem
     from .update_customer_request import UpdateCustomerRequest
@@ -886,6 +911,7 @@ if typing.TYPE_CHECKING:
         ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZeroType,
     )
     from .value_model_content_value_types_item_category import ValueModelContentValueTypesItemCategory
+    from .value_model_content_value_types_item_maturation import ValueModelContentValueTypesItemMaturation
     from .value_model_content_value_types_item_sources_item import ValueModelContentValueTypesItemSourcesItem
     from .value_model_detail import ValueModelDetail
     from .value_model_summary import ValueModelSummary
@@ -910,6 +936,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "AddAttributeIntent": ".add_attribute_intent",
     "AddAttributeIntentChargeStub": ".add_attribute_intent_charge_stub",
     "AddAttributeIntentCreditGrant": ".add_attribute_intent_credit_grant",
+    "AddAttributeIntentPriceSource": ".add_attribute_intent_price_source",
     "AddAttributeIntentTreatment": ".add_attribute_intent_treatment",
     "AddFromCatalogIntent": ".add_from_catalog_intent",
     "AddFromCatalogIntentChargeStub": ".add_from_catalog_intent_charge_stub",
@@ -917,6 +944,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "AmendmentAddAxisOptions": ".amendment_add_axis_options",
     "AmendmentAddAxisOptions_ChargeStub": ".amendment_add_axis_options",
     "AmendmentAddAxisOptions_CreditGrant": ".amendment_add_axis_options",
+    "AmendmentAddRefusal": ".amendment_add_refusal",
+    "AmendmentAddRefusalPricing": ".amendment_add_refusal_pricing",
     "AmendmentAttributeOptions": ".amendment_attribute_options",
     "AmendmentAttributeState": ".amendment_attribute_state",
     "AmendmentAxisChoiceValue": ".amendment_axis_choice_value",
@@ -933,9 +962,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "AmendmentErrorResponse": ".amendment_error_response",
     "AmendmentIntentKind": ".amendment_intent_kind",
     "AmendmentIntentOptions": ".amendment_intent_options",
+    "AmendmentLineChangedLater": ".amendment_line_changed_later",
     "AmendmentLineOptions": ".amendment_line_options",
     "AmendmentMoneyBilling": ".amendment_money_billing",
+    "AmendmentMoneyComputedAt": ".amendment_money_computed_at",
     "AmendmentOptions": ".amendment_options",
+    "AmendmentOrderTermRefusal": ".amendment_order_term_refusal",
     "AmendmentPlan": ".amendment_plan",
     "AmendmentPlanAttributeDiff": ".amendment_plan_attribute_diff",
     "AmendmentPlanChange": ".amendment_plan_change",
@@ -960,6 +992,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "BackfillResponse": ".backfill_response",
     "BatchSeatAssignmentsResponse": ".batch_seat_assignments_response",
     "BulkSignalsResponse": ".bulk_signals_response",
+    "CancelScheduledAmendmentResponse": ".cancel_scheduled_amendment_response",
+    "CancelScheduledAmendmentResponseStatus": ".cancel_scheduled_amendment_response_status",
     "ChargeStubAddAxisOptions": ".charge_stub_add_axis_options",
     "ChargeStubAddAxisOptionsOptionsItem": ".charge_stub_add_axis_options_options_item",
     "ChargeStubAddAxisOptionsOptionsItemValue": ".charge_stub_add_axis_options_options_item_value",
@@ -1189,6 +1223,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ErrorResponse": ".error_response",
     "GrantCustomerCreditsResponse": ".grant_customer_credits_response",
     "Invoice": ".invoice",
+    "InvoiceDelivery": ".invoice_delivery",
+    "InvoiceDeliveryLastAttempt": ".invoice_delivery_last_attempt",
+    "InvoiceDeliveryLastAttemptReason": ".invoice_delivery_last_attempt_reason",
+    "InvoiceDeliveryLastAttemptType": ".invoice_delivery_last_attempt_type",
+    "InvoiceDeliveryReason": ".invoice_delivery_reason",
+    "InvoiceDeliveryStatus": ".invoice_delivery_status",
     "InvoiceLine": ".invoice_line",
     "InvoiceLinePaymentStatus": ".invoice_line_payment_status",
     "InvoiceLinesResponse": ".invoice_lines_response",
@@ -1250,6 +1290,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "PlannedEnd": ".planned_end",
     "PlannedOperations": ".planned_operations",
     "PlannedOrderTerm": ".planned_order_term",
+    "PlannedPendingProration": ".planned_pending_proration",
+    "PlannedPendingProrationDirection": ".planned_pending_proration_direction",
     "PlannedReplace": ".planned_replace",
     "PrecomputedCost": ".precomputed_cost",
     "PricingInput": ".pricing_input",
@@ -1341,9 +1383,11 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ProductSimplePricePoint": ".product_simple_price_point",
     "ProductSimplePricePointTiersItem": ".product_simple_price_point_tiers_item",
     "ProductSimplePricePointTiersItemTierBillingType": ".product_simple_price_point_tiers_item_tier_billing_type",
+    "ProductSimplePricePointUnitPriceOrigin": ".product_simple_price_point_unit_price_origin",
     "ProductTieredPricePoint": ".product_tiered_price_point",
     "ProductTieredPricePointTiersItem": ".product_tiered_price_point_tiers_item",
     "ProductTieredPricePointTiersItemTierBillingType": ".product_tiered_price_point_tiers_item_tier_billing_type",
+    "ProductTieredPricePointUnitPriceOrigin": ".product_tiered_price_point_unit_price_origin",
     "ProductUsageBracketedPrepaidCreditsInput": ".product_usage_bracketed_prepaid_credits_input",
     "ProductUsageBracketedPrepaidCreditsInputBillingFrequency": ".product_usage_bracketed_prepaid_credits_input_billing_frequency",
     "ProductUsageBracketedPrepaidCreditsInputBillingType": ".product_usage_bracketed_prepaid_credits_input_billing_type",
@@ -1398,6 +1442,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ProvisionOrderLine": ".provision_order_line",
     "ProvisionOrderLineAttribute": ".provision_order_line_attribute",
     "ProvisionOrderLineAttributeDiscountType": ".provision_order_line_attribute_discount_type",
+    "ProvisionOrderLineAttributePriceSource": ".provision_order_line_attribute_price_source",
     "ProvisionOrderLineAttributePricing": ".provision_order_line_attribute_pricing",
     "ProvisionOrderLineAttributePricingBillingFrequency": ".provision_order_line_attribute_pricing_billing_frequency",
     "ProvisionOrderLineAttributePricingBillingType": ".provision_order_line_attribute_pricing_billing_type",
@@ -1435,6 +1480,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "RecurringVolumeInputBillingType": ".recurring_volume_input_billing_type",
     "RenderBundleEdit": ".render_bundle_edit",
     "RotateWebhookSecretResponse": ".rotate_webhook_secret_response",
+    "ScheduledAmendment": ".scheduled_amendment",
+    "ScheduledAmendmentList": ".scheduled_amendment_list",
+    "ScheduledAmendmentStatus": ".scheduled_amendment_status",
     "SeatAssignee": ".seat_assignee",
     "SeatAssignmentStatus": ".seat_assignment_status",
     "SeatBasedGraduatedInput": ".seat_based_graduated_input",
@@ -1494,6 +1542,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "SimplePricePoint": ".simple_price_point",
     "SimplePricePointTiersItem": ".simple_price_point_tiers_item",
     "SimplePricePointTiersItemTierBillingType": ".simple_price_point_tiers_item_tier_billing_type",
+    "SimplePricePointUnitPriceOrigin": ".simple_price_point_unit_price_origin",
     "StripeConnection": ".stripe_connection",
     "SuccessResponse": ".success_response",
     "SyncValueReceiptRequest": ".sync_value_receipt_request",
@@ -1501,6 +1550,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "TieredPricePoint": ".tiered_price_point",
     "TieredPricePointTiersItem": ".tiered_price_point_tiers_item",
     "TieredPricePointTiersItemTierBillingType": ".tiered_price_point_tiers_item_tier_billing_type",
+    "TieredPricePointUnitPriceOrigin": ".tiered_price_point_unit_price_origin",
     "TokenUsage": ".token_usage",
     "UnifiedAmendmentIntent": ".unified_amendment_intent",
     "UnifiedAmendmentIntent_AddAttribute": ".unified_amendment_intent",
@@ -1511,6 +1561,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "UnifiedAmendmentIntent_UpdatePricing": ".unified_amendment_intent",
     "UnifiedAmendmentIntent_UpdateQuantity": ".unified_amendment_intent",
     "UnifiedAmendmentResponse": ".unified_amendment_response",
+    "UnifiedAmendmentResponseStatus": ".unified_amendment_response_status",
     "UpdateContactRequest": ".update_contact_request",
     "UpdateContactRequestRolesItem": ".update_contact_request_roles_item",
     "UpdateCustomerRequest": ".update_customer_request",
@@ -1639,6 +1690,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZero": ".value_model_content_value_types_item_calculation_timeline_item_calculation_unit_zero",
     "ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZeroType": ".value_model_content_value_types_item_calculation_timeline_item_calculation_unit_zero_type",
     "ValueModelContentValueTypesItemCategory": ".value_model_content_value_types_item_category",
+    "ValueModelContentValueTypesItemMaturation": ".value_model_content_value_types_item_maturation",
     "ValueModelContentValueTypesItemSourcesItem": ".value_model_content_value_types_item_sources_item",
     "ValueModelDetail": ".value_model_detail",
     "ValueModelSummary": ".value_model_summary",
@@ -1687,6 +1739,7 @@ __all__ = [
     "AddAttributeIntent",
     "AddAttributeIntentChargeStub",
     "AddAttributeIntentCreditGrant",
+    "AddAttributeIntentPriceSource",
     "AddAttributeIntentTreatment",
     "AddFromCatalogIntent",
     "AddFromCatalogIntentChargeStub",
@@ -1694,6 +1747,8 @@ __all__ = [
     "AmendmentAddAxisOptions",
     "AmendmentAddAxisOptions_ChargeStub",
     "AmendmentAddAxisOptions_CreditGrant",
+    "AmendmentAddRefusal",
+    "AmendmentAddRefusalPricing",
     "AmendmentAttributeOptions",
     "AmendmentAttributeState",
     "AmendmentAxisChoiceValue",
@@ -1710,9 +1765,12 @@ __all__ = [
     "AmendmentErrorResponse",
     "AmendmentIntentKind",
     "AmendmentIntentOptions",
+    "AmendmentLineChangedLater",
     "AmendmentLineOptions",
     "AmendmentMoneyBilling",
+    "AmendmentMoneyComputedAt",
     "AmendmentOptions",
+    "AmendmentOrderTermRefusal",
     "AmendmentPlan",
     "AmendmentPlanAttributeDiff",
     "AmendmentPlanChange",
@@ -1737,6 +1795,8 @@ __all__ = [
     "BackfillResponse",
     "BatchSeatAssignmentsResponse",
     "BulkSignalsResponse",
+    "CancelScheduledAmendmentResponse",
+    "CancelScheduledAmendmentResponseStatus",
     "ChargeStubAddAxisOptions",
     "ChargeStubAddAxisOptionsOptionsItem",
     "ChargeStubAddAxisOptionsOptionsItemValue",
@@ -1966,6 +2026,12 @@ __all__ = [
     "ErrorResponse",
     "GrantCustomerCreditsResponse",
     "Invoice",
+    "InvoiceDelivery",
+    "InvoiceDeliveryLastAttempt",
+    "InvoiceDeliveryLastAttemptReason",
+    "InvoiceDeliveryLastAttemptType",
+    "InvoiceDeliveryReason",
+    "InvoiceDeliveryStatus",
     "InvoiceLine",
     "InvoiceLinePaymentStatus",
     "InvoiceLinesResponse",
@@ -2027,6 +2093,8 @@ __all__ = [
     "PlannedEnd",
     "PlannedOperations",
     "PlannedOrderTerm",
+    "PlannedPendingProration",
+    "PlannedPendingProrationDirection",
     "PlannedReplace",
     "PrecomputedCost",
     "PricingInput",
@@ -2118,9 +2186,11 @@ __all__ = [
     "ProductSimplePricePoint",
     "ProductSimplePricePointTiersItem",
     "ProductSimplePricePointTiersItemTierBillingType",
+    "ProductSimplePricePointUnitPriceOrigin",
     "ProductTieredPricePoint",
     "ProductTieredPricePointTiersItem",
     "ProductTieredPricePointTiersItemTierBillingType",
+    "ProductTieredPricePointUnitPriceOrigin",
     "ProductUsageBracketedPrepaidCreditsInput",
     "ProductUsageBracketedPrepaidCreditsInputBillingFrequency",
     "ProductUsageBracketedPrepaidCreditsInputBillingType",
@@ -2175,6 +2245,7 @@ __all__ = [
     "ProvisionOrderLine",
     "ProvisionOrderLineAttribute",
     "ProvisionOrderLineAttributeDiscountType",
+    "ProvisionOrderLineAttributePriceSource",
     "ProvisionOrderLineAttributePricing",
     "ProvisionOrderLineAttributePricingBillingFrequency",
     "ProvisionOrderLineAttributePricingBillingType",
@@ -2212,6 +2283,9 @@ __all__ = [
     "RecurringVolumeInputBillingType",
     "RenderBundleEdit",
     "RotateWebhookSecretResponse",
+    "ScheduledAmendment",
+    "ScheduledAmendmentList",
+    "ScheduledAmendmentStatus",
     "SeatAssignee",
     "SeatAssignmentStatus",
     "SeatBasedGraduatedInput",
@@ -2271,6 +2345,7 @@ __all__ = [
     "SimplePricePoint",
     "SimplePricePointTiersItem",
     "SimplePricePointTiersItemTierBillingType",
+    "SimplePricePointUnitPriceOrigin",
     "StripeConnection",
     "SuccessResponse",
     "SyncValueReceiptRequest",
@@ -2278,6 +2353,7 @@ __all__ = [
     "TieredPricePoint",
     "TieredPricePointTiersItem",
     "TieredPricePointTiersItemTierBillingType",
+    "TieredPricePointUnitPriceOrigin",
     "TokenUsage",
     "UnifiedAmendmentIntent",
     "UnifiedAmendmentIntent_AddAttribute",
@@ -2288,6 +2364,7 @@ __all__ = [
     "UnifiedAmendmentIntent_UpdatePricing",
     "UnifiedAmendmentIntent_UpdateQuantity",
     "UnifiedAmendmentResponse",
+    "UnifiedAmendmentResponseStatus",
     "UpdateContactRequest",
     "UpdateContactRequestRolesItem",
     "UpdateCustomerRequest",
@@ -2416,6 +2493,7 @@ __all__ = [
     "ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZero",
     "ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZeroType",
     "ValueModelContentValueTypesItemCategory",
+    "ValueModelContentValueTypesItemMaturation",
     "ValueModelContentValueTypesItemSourcesItem",
     "ValueModelDetail",
     "ValueModelSummary",

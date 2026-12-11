@@ -105,7 +105,7 @@ class PaymentsClient:
         Parameters
         ----------
         amount : int
-            Payment amount in cents (minor currency units).
+            Payment amount in the currency's ISO 4217 minor units: cents for USD, whole yen for JPY.
 
         currency : str
             Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
@@ -288,7 +288,7 @@ class AsyncPaymentsClient:
         Parameters
         ----------
         amount : int
-            Payment amount in cents (minor currency units).
+            Payment amount in the currency's ISO 4217 minor units: cents for USD, whole yen for JPY.
 
         currency : str
             Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
