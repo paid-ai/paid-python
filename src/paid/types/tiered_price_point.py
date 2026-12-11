@@ -7,10 +7,19 @@ import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .tiered_price_point_tiers_item import TieredPricePointTiersItem
+from .tiered_price_point_unit_price_origin import TieredPricePointUnitPriceOrigin
 
 
 class TieredPricePoint(UniversalBaseModel):
     currency: str
+    unit_price_origin: typing_extensions.Annotated[
+        typing.Optional[TieredPricePointUnitPriceOrigin],
+        FieldMetadata(alias="unitPriceOrigin"),
+        pydantic.Field(
+            alias="unitPriceOrigin",
+            description='Send "custom" to replace a saved sub-cent price with the price in this request. Requires sub-cent pricing to be on for your organization. Without it or a unitPriceDecimal, an update keeps a saved sub-cent price while the rate is unchanged, and refuses a change to the rate. You can also replace the price by sending it as unitPriceDecimal. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).',
+        ),
+    ] = None
     unit_price: typing_extensions.Annotated[int, FieldMetadata(alias="unitPrice"), pydantic.Field(alias="unitPrice")]
     tiers: typing.List[TieredPricePointTiersItem]
     min_quantity: typing_extensions.Annotated[
@@ -21,6 +30,14 @@ class TieredPricePoint(UniversalBaseModel):
     ] = None
     included_quantity: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="includedQuantity"), pydantic.Field(alias="includedQuantity")
+    ] = None
+    minimum_charge_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="minimumChargeDecimal"),
+        pydantic.Field(
+            alias="minimumChargeDecimal",
+            description='The least this usage price bills each billing period in this currency, before discounts, even with no usage: whole minor currency units as text ("50000" is $500.00). Only for per-unit, graduated or volume usage prices priced in money, not credits. On an update, leave it out to keep the current minimum, or send null to remove it.',
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

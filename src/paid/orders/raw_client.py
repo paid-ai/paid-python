@@ -16,9 +16,11 @@ from ..errors.conflict_error import ConflictError
 from ..errors.forbidden_error import ForbiddenError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.not_found_error import NotFoundError
+from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..types.batch_seat_assignments_response import BatchSeatAssignmentsResponse
 from ..types.create_order_line_request import CreateOrderLineRequest
 from ..types.empty_response import EmptyResponse
+from ..types.error_response import ErrorResponse
 from ..types.order import Order
 from ..types.order_billing_frequency_override import OrderBillingFrequencyOverride
 from ..types.order_creation_state import OrderCreationState
@@ -191,13 +193,14 @@ class RawOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
         billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Order]:
         """
-        Creates a new order for the organization
+        Creates a new order for the organization. If draft pricing cannot be confirmed, returns 503 BILLING_UNAVAILABLE only after deleting the new draft. A retained order returns 409 ORDER_RETAINED with its order id and externalId in details: a draft whose pricing could not be confirmed, or an active order whose activation failed after billing had started and could not be undone. Retrieve that order and check its state instead of repeating creation. An externalId that another order in the organization already has for overlapping dates, drafts included, returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order. An endDate at midnight covers that whole day, so an order may reuse the externalId from the day after the other's midnight endDate, or from the exact instant of any other endDate.
 
         Parameters
         ----------
@@ -234,6 +237,9 @@ class RawOrdersClient:
 
         auto_send_payment_emails : typing.Optional[bool]
 
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the order takes your account's default setting. The customer's own bank transfer details are shown either way.
+
         lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
 
         billing_frequency_override : typing.Optional[OrderBillingFrequencyOverride]
@@ -269,6 +275,7 @@ class RawOrdersClient:
                 "autoPostInvoices": auto_post_invoices,
                 "autoSendBillingEmails": auto_send_billing_emails,
                 "autoSendPaymentEmails": auto_send_payment_emails,
+                "showBankDetails": show_bank_details,
                 "lines": convert_and_respect_annotation_metadata(
                     object_=lines, annotation=typing.Sequence[CreateOrderLineRequest], direction="write"
                 ),
@@ -315,6 +322,17 @@ class RawOrdersClient:
                         ),
                     ),
                 )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 500:
                 raise InternalServerError(
                     headers=dict(_response.headers),
@@ -322,6 +340,17 @@ class RawOrdersClient:
                         typing.Any,
                         parse_obj_as(
                             type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -420,11 +449,12 @@ class RawOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Order]:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate. A new externalId, an earlier startDate or a later endDate that would overlap another order with the same externalId returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order; shortening an order is always allowed.
 
         Parameters
         ----------
@@ -459,6 +489,9 @@ class RawOrdersClient:
 
         auto_send_payment_emails : typing.Optional[bool]
 
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the setting is unchanged. The customer's own bank transfer details are shown either way.
+
         purchase_order_reference : typing.Optional[str]
             Purchase order number printed on invoices generated from this order.
 
@@ -488,6 +521,7 @@ class RawOrdersClient:
                 "autoPostInvoices": auto_post_invoices,
                 "autoSendBillingEmails": auto_send_billing_emails,
                 "autoSendPaymentEmails": auto_send_payment_emails,
+                "showBankDetails": show_bank_details,
                 "purchaseOrderReference": purchase_order_reference,
             },
             headers={
@@ -530,6 +564,17 @@ class RawOrdersClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -601,6 +646,17 @@ class RawOrdersClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -683,6 +739,17 @@ class RawOrdersClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1125,11 +1192,12 @@ class RawOrdersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ProvisionResponse]:
         """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
+        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Where several orders have had the `externalId` one after another, the latest-starting one is the one matched. New dates that would overlap another order with the same `externalId` return 409 `ORDER_EXTERNAL_ID_TAKEN` naming that order. A 503 `BILLING_UNAVAILABLE` means draft pricing could not be confirmed and any newly created draft was deleted; send the same request again with the same idempotency key. If a new draft is retained, returns 409 `ORDER_RETAINED` with its order id and externalId in `details`. Retrieve that order and check its state instead of repeating creation. Amounts are whole numbers in minor currency units (cents).
 
         Parameters
         ----------
         idempotency_key : str
+            A unique key for this provision, such as the source record ID plus its last-modified time. Retrying with the same key and body returns the stored response with the `Idempotent-Replayed: true` header. The same key with a different body returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
         external_reference : ProvisionExternalReference
 
@@ -1221,6 +1289,17 @@ class RawOrdersClient:
                         typing.Any,
                         parse_obj_as(
                             type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1380,13 +1459,14 @@ class AsyncRawOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
         billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Order]:
         """
-        Creates a new order for the organization
+        Creates a new order for the organization. If draft pricing cannot be confirmed, returns 503 BILLING_UNAVAILABLE only after deleting the new draft. A retained order returns 409 ORDER_RETAINED with its order id and externalId in details: a draft whose pricing could not be confirmed, or an active order whose activation failed after billing had started and could not be undone. Retrieve that order and check its state instead of repeating creation. An externalId that another order in the organization already has for overlapping dates, drafts included, returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order. An endDate at midnight covers that whole day, so an order may reuse the externalId from the day after the other's midnight endDate, or from the exact instant of any other endDate.
 
         Parameters
         ----------
@@ -1423,6 +1503,9 @@ class AsyncRawOrdersClient:
 
         auto_send_payment_emails : typing.Optional[bool]
 
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the order takes your account's default setting. The customer's own bank transfer details are shown either way.
+
         lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
 
         billing_frequency_override : typing.Optional[OrderBillingFrequencyOverride]
@@ -1458,6 +1541,7 @@ class AsyncRawOrdersClient:
                 "autoPostInvoices": auto_post_invoices,
                 "autoSendBillingEmails": auto_send_billing_emails,
                 "autoSendPaymentEmails": auto_send_payment_emails,
+                "showBankDetails": show_bank_details,
                 "lines": convert_and_respect_annotation_metadata(
                     object_=lines, annotation=typing.Sequence[CreateOrderLineRequest], direction="write"
                 ),
@@ -1504,6 +1588,17 @@ class AsyncRawOrdersClient:
                         ),
                     ),
                 )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 500:
                 raise InternalServerError(
                     headers=dict(_response.headers),
@@ -1511,6 +1606,17 @@ class AsyncRawOrdersClient:
                         typing.Any,
                         parse_obj_as(
                             type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1609,11 +1715,12 @@ class AsyncRawOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Order]:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate. A new externalId, an earlier startDate or a later endDate that would overlap another order with the same externalId returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order; shortening an order is always allowed.
 
         Parameters
         ----------
@@ -1648,6 +1755,9 @@ class AsyncRawOrdersClient:
 
         auto_send_payment_emails : typing.Optional[bool]
 
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the setting is unchanged. The customer's own bank transfer details are shown either way.
+
         purchase_order_reference : typing.Optional[str]
             Purchase order number printed on invoices generated from this order.
 
@@ -1677,6 +1787,7 @@ class AsyncRawOrdersClient:
                 "autoPostInvoices": auto_post_invoices,
                 "autoSendBillingEmails": auto_send_billing_emails,
                 "autoSendPaymentEmails": auto_send_payment_emails,
+                "showBankDetails": show_bank_details,
                 "purchaseOrderReference": purchase_order_reference,
             },
             headers={
@@ -1719,6 +1830,17 @@ class AsyncRawOrdersClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1790,6 +1912,17 @@ class AsyncRawOrdersClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1872,6 +2005,17 @@ class AsyncRawOrdersClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -2314,11 +2458,12 @@ class AsyncRawOrdersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ProvisionResponse]:
         """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
+        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Where several orders have had the `externalId` one after another, the latest-starting one is the one matched. New dates that would overlap another order with the same `externalId` return 409 `ORDER_EXTERNAL_ID_TAKEN` naming that order. A 503 `BILLING_UNAVAILABLE` means draft pricing could not be confirmed and any newly created draft was deleted; send the same request again with the same idempotency key. If a new draft is retained, returns 409 `ORDER_RETAINED` with its order id and externalId in `details`. Retrieve that order and check its state instead of repeating creation. Amounts are whole numbers in minor currency units (cents).
 
         Parameters
         ----------
         idempotency_key : str
+            A unique key for this provision, such as the source record ID plus its last-modified time. Retrying with the same key and body returns the stored response with the `Idempotent-Replayed: true` header. The same key with a different body returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
         external_reference : ProvisionExternalReference
 
@@ -2410,6 +2555,17 @@ class AsyncRawOrdersClient:
                         typing.Any,
                         parse_obj_as(
                             type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

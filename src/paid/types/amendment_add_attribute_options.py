@@ -5,6 +5,7 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .amendment_add_axis_options import AmendmentAddAxisOptions
+from .amendment_add_refusal import AmendmentAddRefusal
 
 
 class AmendmentAddAttributeOptions(UniversalBaseModel):
@@ -13,6 +14,10 @@ class AmendmentAddAttributeOptions(UniversalBaseModel):
     """
 
     axes: typing.List[AmendmentAddAxisOptions]
+    refused: typing.Optional[typing.List[AmendmentAddRefusal]] = pydantic.Field(default=None)
+    """
+    In options for a later date: pricing a scheduled `addAttribute` is refused for, with the error code and reason it returns.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

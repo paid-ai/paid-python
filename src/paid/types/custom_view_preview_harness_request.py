@@ -11,6 +11,14 @@ from .custom_view_preview_harness_column import CustomViewPreviewHarnessColumn
 
 
 class CustomViewPreviewHarnessRequest(UniversalBaseModel):
+    stored_currency_decimals: typing_extensions.Annotated[
+        typing.Optional[typing.Dict[str, int]],
+        FieldMetadata(alias="storedCurrencyDecimals"),
+        pydantic.Field(
+            alias="storedCurrencyDecimals",
+            description="Deprecated and ignored: the view is no longer sent it, since every amount is in the currency's ISO 4217 minor unit.",
+        ),
+    ] = None
     context: typing.Optional[CustomViewDataContext] = None
     render_bundle: typing_extensions.Annotated[
         str,
