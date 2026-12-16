@@ -2,4 +2,4 @@
 
 import typing
 
-ContactRolesItem = typing.Union[typing.Literal["BILLING", "ACCOUNTS_PAYABLE"], typing.Any]
+ContactRolesItem = typing.Union[typing.Literal["billing", "accountsPayable"], typing.Any]

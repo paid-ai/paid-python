@@ -7,88 +7,132 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .payment_last_error import PaymentLastError
+from .payment_object import PaymentObject
+from .payment_payment_method_type import PaymentPaymentMethodType
+from .payment_processor import PaymentProcessor
+from .payment_status import PaymentStatus
 
 
 class Payment(UniversalBaseModel):
+    """
+    Money a customer paid: a charge Paid made, a bank transfer Paid received, or a payment you received elsewhere and recorded. Allocations apply it to invoices.
+    """
+
     id: str = pydantic.Field()
     """
-    Unique payment identifier.
+    The payment's ID.
     """
 
-    number: int = pydantic.Field()
+    object: PaymentObject = pydantic.Field()
     """
-    Sequential payment number within your organization (shown as "PAY-0001").
-    """
-
-    customer_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="customerId"),
-        pydantic.Field(alias="customerId", description="The customer this payment belongs to."),
-    ]
-    invoice_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="invoiceId"),
-        pydantic.Field(
-            alias="invoiceId",
-            description="The invoice this payment was collected for, when created by an automatic charge. Null for manually recorded payments.",
-        ),
-    ] = None
-    order_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="orderId"),
-        pydantic.Field(alias="orderId", description="The order this payment relates to, when known."),
-    ] = None
-    amount: int = pydantic.Field()
-    """
-    Payment amount in cents (minor currency units).
-    """
-
-    allocated_amount: typing_extensions.Annotated[
-        int,
-        FieldMetadata(alias="allocatedAmount"),
-        pydantic.Field(
-            alias="allocatedAmount", description="Portion of the amount already allocated to invoice lines, in cents."
-        ),
-    ]
-    balance: int = pydantic.Field()
-    """
-    Unallocated remainder of the payment, in cents.
-    """
-
-    currency: str = pydantic.Field()
-    """
-    Three-letter ISO currency code.
-    """
-
-    payment_date: typing_extensions.Annotated[
-        dt.datetime,
-        FieldMetadata(alias="paymentDate"),
-        pydantic.Field(alias="paymentDate", description="When the payment was made."),
-    ]
-    payment_type: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="paymentType"),
-        pydantic.Field(
-            alias="paymentType",
-            description="How the payment was made, e.g. creditCard, bankTransfer, ach, cash, or check.",
-        ),
-    ]
-    status: str = pydantic.Field()
-    """
-    Payment status: draft, posted, processing, requiresAction, failed, or canceled.
-    """
-
-    metadata: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
-    """
-    Key-value metadata stored on the payment.
+    The type of object. Always `payment`.
     """
 
     created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
+    amount: int = pydantic.Field()
+    """
+    What was paid, in minor units of `currency`.
+    """
+
+    amount_allocated: typing_extensions.Annotated[
+        int,
+        FieldMetadata(alias="amountAllocated"),
+        pydantic.Field(
+            alias="amountAllocated",
+            description="Applied to invoices by allocations that aren't voided, in minor units.",
+        ),
+    ]
+    amount_unallocated: typing_extensions.Annotated[
+        int,
+        FieldMetadata(alias="amountUnallocated"),
+        pydantic.Field(alias="amountUnallocated", description="`amount` − `amountAllocated`: what's left to apply."),
+    ]
+    collected_for: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="collectedFor"),
+        pydantic.Field(
+            alias="collectedFor",
+            description="The `inv_` Paid collected this payment for: the invoice a charge was made for, or the one a transfer's memo named, set even when the charge failed. `null` on recorded payments. What paid an invoice is the payment allocations list, filtered by `invoice`.",
+        ),
+    ] = None
+    currency: str = pydantic.Field()
+    """
+    Lowercase ISO 4217 currency code, e.g. `usd`.
+    """
+
+    customer: str = pydantic.Field()
+    """
+    The customer who paid, always as its `cus_` ID. A payment made through a child customer billed by its parent sits with the parent.
+    """
+
+    last_error: typing_extensions.Annotated[
+        typing.Optional[PaymentLastError], FieldMetadata(alias="lastError"), pydantic.Field(alias="lastError")
+    ] = None
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    """
+
+    number: str = pydantic.Field()
+    """
+    From the account's payment sequence, for people to quote. Never an identifier: no operation accepts it in place of the `pay_` ID.
+    """
+
+    payment_method: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="paymentMethod"),
+        pydantic.Field(
+            alias="paymentMethod",
+            description="The `pm_` charged, or the bank transfer account paid into. `null` on recorded payments.",
+        ),
+    ] = None
+    payment_method_type: typing_extensions.Annotated[
+        PaymentPaymentMethodType,
+        FieldMetadata(alias="paymentMethodType"),
+        pydantic.Field(
+            alias="paymentMethodType",
+            description="How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.",
+        ),
+    ]
+    processor: typing.Optional[PaymentProcessor] = None
+    received_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="receivedAt"),
+        pydantic.Field(
+            alias="receivedAt",
+            description="When the money arrived. On processor payments, when the charge succeeded or failed or the transfer arrived.",
+        ),
+    ]
+    reference: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    A check number, wire reference or remittance note. On transfers, the memo the payer sent.
+    """
+
+    status: PaymentStatus = pydantic.Field()
+    """
+    `processing` while the processor works on a charge, `requiresAction` while the buyer owes a 3-D Secure step, `succeeded` once the money is in, `failed` when a charge didn't go through, `voided` once a recorded payment is voided. `failed` and `voided` are final. Expect new values.
+    """
+
     updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
+        dt.datetime,
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
     ]
+    voided_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="voidedAt"),
+        pydantic.Field(alias="voidedAt", description="When the payment was voided, or `null`."),
+    ] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

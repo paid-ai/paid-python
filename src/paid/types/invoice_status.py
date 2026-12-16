@@ -2,6 +2,4 @@
 
 import typing
 
-InvoiceStatus = typing.Union[
-    typing.Literal["building", "draft", "pending", "posted", "voided", "canceled", "error"], typing.Any
-]
+InvoiceStatus = typing.Union[typing.Literal["building", "draft", "finalized", "uncollectible", "voided"], typing.Any]

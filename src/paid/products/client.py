@@ -3,12 +3,14 @@
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
 from ..types.product import Product
-from ..types.product_attribute_upsert import ProductAttributeUpsert
-from ..types.product_detail import ProductDetail
-from ..types.product_list_response import ProductListResponse
+from ..types.product_list import ProductList
 from .raw_client import AsyncRawProductsClient, RawProductsClient
+from .types.list_products_request_active import ListProductsRequestActive
+from .types.list_products_request_include_archived import ListProductsRequestIncludeArchived
+from .types.search_products_request_filters_item import SearchProductsRequestFiltersItem
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -29,40 +31,42 @@ class ProductsClient:
         """
         return self._raw_client
 
-    def list_products(
+    def list(
         self,
         *,
+        active: typing.Optional[ListProductsRequestActive] = None,
+        cursor: typing.Optional[str] = None,
+        external_id: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListProductsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        name: typing.Optional[str] = None,
-        active: typing.Optional[bool] = None,
-        archived: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProductListResponse:
+    ) -> SyncPager[Product, ProductList]:
         """
-        Get a list of products for the organization
+        Lists products newest first. Filter by `active` or `externalId`. Archived products are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
+        active : typing.Optional[ListProductsRequestActive]
+            Filter by availability.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters.
+
+        include_archived : typing.Optional[ListProductsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
         limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        name : typing.Optional[str]
-            Search by product name (case-insensitive, matches anywhere in the name).
-
-        active : typing.Optional[bool]
-            Filter by the product's active flag: true or false.
-
-        archived : typing.Optional[bool]
-            Filter by archived state: true returns only archived products, false only non-archived. Omit to include both.
+            How many objects to return, 1 to 100. Defaults to 10.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ProductListResponse
+        SyncPager[Product, ProductList]
             200
 
         Examples
@@ -70,46 +74,66 @@ class ProductsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.products.list_products()
+        response = client.products.list()
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_products(
-            limit=limit, offset=offset, name=name, active=active, archived=archived, request_options=request_options
+        return self._raw_client.list(
+            active=active,
+            cursor=cursor,
+            external_id=external_id,
+            include_archived=include_archived,
+            limit=limit,
+            request_options=request_options,
         )
-        return _response.data
 
-    def create_product(
+    def create(
         self,
         *,
         name: str,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
         active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Product:
         """
-        Creates a new product for the organization. Products are created without pricing: to create product attributes and set their pricing, call the update product endpoint (updateProductById / updateProductByExternalId), which upserts productAttributes.
+        Creates a product: the catalog entry that prices, rate cards, orders and events point at. A product has no pricing of its own; price it with prices or rate cards. `active` defaults to `true`. `externalId` is optional, and must be unique across your products, archived ones included, compared exactly, case included: a taken one is `resource_exists`.
 
         Parameters
         ----------
         name : str
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
+            The resource name.
 
         active : typing.Optional[bool]
+            Available for new orders and checkout; defaults to true.
 
-        product_code : typing.Optional[str]
+        description : typing.Optional[str]
+            What the resource represents.
+
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included. Can't be cleared once set.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -124,38 +148,127 @@ class ProductsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.products.create_product(
+        client.products.create(
             name="name",
         )
         """
-        _response = self._raw_client.create_product(
+        _response = self._raw_client.create(
             name=name,
-            display_name=display_name,
-            description=description,
             active=active,
-            product_code=product_code,
+            description=description,
+            display_name=display_name,
             external_id=external_id,
             metadata=metadata,
+            product_code=product_code,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def get_product_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> ProductDetail:
+    def search(
+        self,
+        *,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]] = OMIT,
+        include_archived: typing.Optional[bool] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> SyncPager[Product, ProductList]:
         """
-        Get a product by ID, including its product attributes with pricing details
+        Finds products by conditions on their fields, such as part of a `name`, `productCode` or `description`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived products are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `products.list` when a list filter is all you need.
 
         Parameters
         ----------
-        id : str
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+
+        filters : typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+
+        include_archived : typing.Optional[bool]
+            `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ProductDetail
+        SyncPager[Product, ProductList]
+            200
+
+        Examples
+        --------
+        from paid import Paid, SearchProductsCondition, SearchProductsGroup
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        response = client.products.search(
+            filters=[
+                SearchProductsCondition(
+                    field="active",
+                    op="eq",
+                    values=["true"],
+                ),
+                SearchProductsGroup(
+                    or_=[
+                        SearchProductsCondition(
+                            field="name",
+                            op="contains",
+                            values=["agent"],
+                        ),
+                        SearchProductsCondition(
+                            field="productCode",
+                            op="startsWith",
+                            values=["agt"],
+                        ),
+                    ],
+                ),
+            ],
+            limit=20,
+        )
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
+        """
+        return self._raw_client.search(
+            cursor=cursor,
+            filters=filters,
+            include_archived=include_archived,
+            limit=limit,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+
+    def retrieve(self, product: str, *, request_options: typing.Optional[RequestOptions] = None) -> Product:
+        """
+        Returns one product, archived or not. Its prices and rate cards aren't embedded; list them with the `product` filter. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Product
             200
 
         Examples
@@ -163,162 +276,68 @@ class ProductsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.products.get_product_by_id(
-            id="id",
+        client.products.retrieve(
+            product="product",
         )
         """
-        _response = self._raw_client.get_product_by_id(id, request_options=request_options)
+        _response = self._raw_client.retrieve(product, request_options=request_options)
         return _response.data
 
-    def update_product_by_id(
+    def update(
         self,
-        id: str,
+        product: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
         active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProductDetail:
+    ) -> Product:
         """
-        Update a product by ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
+        Changes only the fields sent; an update that changes nothing returns the product as it is and writes nothing. An archived product can't be changed: `resource_archived`. `metadata` replaces the whole map, and is refused (`invalid_request`) for a product whose saved metadata holds values other than strings. `externalId` can change but can't be cleared. A taken one is `resource_exists`, archived products included, and a change is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once for another product, and signals sent under it then count for that product. Past signals, orders and invoices stay with the product. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
-
-        name : typing.Optional[str]
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
         active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        ProductDetail
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.products.update_product_by_id(
-            id="id",
-        )
-        """
-        _response = self._raw_client.update_product_by_id(
-            id,
-            name=name,
-            display_name=display_name,
-            description=description,
-            active=active,
-            product_code=product_code,
-            external_id=external_id,
-            metadata=metadata,
-            product_attributes=product_attributes,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_product_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> ProductDetail:
-        """
-        Get a product by external ID, including its product attributes with pricing details
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        ProductDetail
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.products.get_product_by_external_id(
-            external_id="externalId",
-        )
-        """
-        _response = self._raw_client.get_product_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    def update_product_by_external_id(
-        self,
-        external_id_: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProductDetail:
-        """
-        Update a product by external ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
-
-        Parameters
-        ----------
-        external_id_ : str
-
-        name : typing.Optional[str]
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
+            Available for new orders and checkout.
 
         description : typing.Optional[str]
+            What the resource represents.
 
-        active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included; a taken one is `resource_exists`. Can't be cleared. Changing it is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once, and another product can take it; signals sent under it then count for that product. Past signals, orders and invoices stay with the product.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Replaces the whole map; `{}` clears it. Refused for a product whose saved metadata holds values other than strings.
 
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
+        name : typing.Optional[str]
+            The resource name.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ProductDetail
+        Product
             200
 
         Examples
@@ -326,24 +345,67 @@ class ProductsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.products.update_product_by_external_id(
-            external_id_="externalId",
+        client.products.update(
+            product="product",
         )
         """
-        _response = self._raw_client.update_product_by_external_id(
-            external_id_,
-            name=name,
-            display_name=display_name,
-            description=description,
+        _response = self._raw_client.update(
+            product,
             active=active,
-            product_code=product_code,
+            description=description,
+            display_name=display_name,
             external_id=external_id,
             metadata=metadata,
-            product_attributes=product_attributes,
+            name=name,
+            product_code=product_code,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
+        return _response.data
+
+    def archive(
+        self,
+        product: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Product:
+        """
+        Archives the product, which can't be undone through the API. Nothing blocks it. The product stays readable and on its invoices, running orders keep billing it, and its `externalId` stays reserved. Archiving an archived product is `status_conflict`; a retry with the same `Idempotency-Key` replays the first archive's response instead. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Product
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.products.archive(
+            product="product",
+        )
+        """
+        _response = self._raw_client.archive(product, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
 
@@ -362,40 +424,42 @@ class AsyncProductsClient:
         """
         return self._raw_client
 
-    async def list_products(
+    async def list(
         self,
         *,
+        active: typing.Optional[ListProductsRequestActive] = None,
+        cursor: typing.Optional[str] = None,
+        external_id: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListProductsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        name: typing.Optional[str] = None,
-        active: typing.Optional[bool] = None,
-        archived: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProductListResponse:
+    ) -> AsyncPager[Product, ProductList]:
         """
-        Get a list of products for the organization
+        Lists products newest first. Filter by `active` or `externalId`. Archived products are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
+        active : typing.Optional[ListProductsRequestActive]
+            Filter by availability.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters.
+
+        include_archived : typing.Optional[ListProductsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
         limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        name : typing.Optional[str]
-            Search by product name (case-insensitive, matches anywhere in the name).
-
-        active : typing.Optional[bool]
-            Filter by the product's active flag: true or false.
-
-        archived : typing.Optional[bool]
-            Filter by archived state: true returns only archived products, false only non-archived. Omit to include both.
+            How many objects to return, 1 to 100. Defaults to 10.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ProductListResponse
+        AsyncPager[Product, ProductList]
             200
 
         Examples
@@ -405,52 +469,73 @@ class AsyncProductsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.products.list_products()
+            response = await client.products.list()
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_products(
-            limit=limit, offset=offset, name=name, active=active, archived=archived, request_options=request_options
+        return await self._raw_client.list(
+            active=active,
+            cursor=cursor,
+            external_id=external_id,
+            include_archived=include_archived,
+            limit=limit,
+            request_options=request_options,
         )
-        return _response.data
 
-    async def create_product(
+    async def create(
         self,
         *,
         name: str,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
         active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Product:
         """
-        Creates a new product for the organization. Products are created without pricing: to create product attributes and set their pricing, call the update product endpoint (updateProductById / updateProductByExternalId), which upserts productAttributes.
+        Creates a product: the catalog entry that prices, rate cards, orders and events point at. A product has no pricing of its own; price it with prices or rate cards. `active` defaults to `true`. `externalId` is optional, and must be unique across your products, archived ones included, compared exactly, case included: a taken one is `resource_exists`.
 
         Parameters
         ----------
         name : str
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
+            The resource name.
 
         active : typing.Optional[bool]
+            Available for new orders and checkout; defaults to true.
 
-        product_code : typing.Optional[str]
+        description : typing.Optional[str]
+            What the resource represents.
+
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included. Can't be cleared once set.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -467,46 +552,142 @@ class AsyncProductsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.products.create_product(
+            await client.products.create(
                 name="name",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_product(
+        _response = await self._raw_client.create(
             name=name,
-            display_name=display_name,
-            description=description,
             active=active,
-            product_code=product_code,
+            description=description,
+            display_name=display_name,
             external_id=external_id,
             metadata=metadata,
+            product_code=product_code,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def get_product_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> ProductDetail:
+    async def search(
+        self,
+        *,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]] = OMIT,
+        include_archived: typing.Optional[bool] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncPager[Product, ProductList]:
         """
-        Get a product by ID, including its product attributes with pricing details
+        Finds products by conditions on their fields, such as part of a `name`, `productCode` or `description`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived products are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `products.list` when a list filter is all you need.
 
         Parameters
         ----------
-        id : str
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+
+        filters : typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+
+        include_archived : typing.Optional[bool]
+            `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ProductDetail
+        AsyncPager[Product, ProductList]
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid, SearchProductsCondition, SearchProductsGroup
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            response = await client.products.search(
+                filters=[
+                    SearchProductsCondition(
+                        field="active",
+                        op="eq",
+                        values=["true"],
+                    ),
+                    SearchProductsGroup(
+                        or_=[
+                            SearchProductsCondition(
+                                field="name",
+                                op="contains",
+                                values=["agent"],
+                            ),
+                            SearchProductsCondition(
+                                field="productCode",
+                                op="startsWith",
+                                values=["agt"],
+                            ),
+                        ],
+                    ),
+                ],
+                limit=20,
+            )
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
+
+
+        asyncio.run(main())
+        """
+        return await self._raw_client.search(
+            cursor=cursor,
+            filters=filters,
+            include_archived=include_archived,
+            limit=limit,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+
+    async def retrieve(self, product: str, *, request_options: typing.Optional[RequestOptions] = None) -> Product:
+        """
+        Returns one product, archived or not. Its prices and rate cards aren't embedded; list them with the `product` filter. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Product
             200
 
         Examples
@@ -516,184 +697,74 @@ class AsyncProductsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.products.get_product_by_id(
-                id="id",
+            await client.products.retrieve(
+                product="product",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.get_product_by_id(id, request_options=request_options)
+        _response = await self._raw_client.retrieve(product, request_options=request_options)
         return _response.data
 
-    async def update_product_by_id(
+    async def update(
         self,
-        id: str,
+        product: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
         active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProductDetail:
+    ) -> Product:
         """
-        Update a product by ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
+        Changes only the fields sent; an update that changes nothing returns the product as it is and writes nothing. An archived product can't be changed: `resource_archived`. `metadata` replaces the whole map, and is refused (`invalid_request`) for a product whose saved metadata holds values other than strings. `externalId` can change but can't be cleared. A taken one is `resource_exists`, archived products included, and a change is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once for another product, and signals sent under it then count for that product. Past signals, orders and invoices stay with the product. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
-
-        name : typing.Optional[str]
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
         active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        ProductDetail
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.products.update_product_by_id(
-                id="id",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.update_product_by_id(
-            id,
-            name=name,
-            display_name=display_name,
-            description=description,
-            active=active,
-            product_code=product_code,
-            external_id=external_id,
-            metadata=metadata,
-            product_attributes=product_attributes,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_product_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> ProductDetail:
-        """
-        Get a product by external ID, including its product attributes with pricing details
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        ProductDetail
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.products.get_product_by_external_id(
-                external_id="externalId",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_product_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    async def update_product_by_external_id(
-        self,
-        external_id_: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProductDetail:
-        """
-        Update a product by external ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
-
-        Parameters
-        ----------
-        external_id_ : str
-
-        name : typing.Optional[str]
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
+            Available for new orders and checkout.
 
         description : typing.Optional[str]
+            What the resource represents.
 
-        active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included; a taken one is `resource_exists`. Can't be cleared. Changing it is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once, and another product can take it; signals sent under it then count for that product. Past signals, orders and invoices stay with the product.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Replaces the whole map; `{}` clears it. Refused for a product whose saved metadata holds values other than strings.
 
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
+        name : typing.Optional[str]
+            The resource name.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ProductDetail
+        Product
             200
 
         Examples
@@ -703,28 +774,81 @@ class AsyncProductsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.products.update_product_by_external_id(
-                external_id_="externalId",
+            await client.products.update(
+                product="product",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_product_by_external_id(
-            external_id_,
-            name=name,
-            display_name=display_name,
-            description=description,
+        _response = await self._raw_client.update(
+            product,
             active=active,
-            product_code=product_code,
+            description=description,
+            display_name=display_name,
             external_id=external_id,
             metadata=metadata,
-            product_attributes=product_attributes,
+            name=name,
+            product_code=product_code,
+            idempotency_key=idempotency_key,
             request_options=request_options,
+        )
+        return _response.data
+
+    async def archive(
+        self,
+        product: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Product:
+        """
+        Archives the product, which can't be undone through the API. Nothing blocks it. The product stays readable and on its invoices, running orders keep billing it, and its `externalId` stays reserved. Archiving an archived product is `status_conflict`; a retry with the same `Idempotency-Key` replays the first archive's response instead. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Product
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.products.archive(
+                product="product",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.archive(
+            product, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data

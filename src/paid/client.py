@@ -9,31 +9,40 @@ from .core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from .environment import PaidEnvironment
 
 if typing.TYPE_CHECKING:
+    from .alerts.client import AlertsClient, AsyncAlertsClient
     from .amendments.client import AmendmentsClient, AsyncAmendmentsClient
-    from .analytics.client import AnalyticsClient, AsyncAnalyticsClient
-    from .analytics_experimental.client import AnalyticsExperimentalClient, AsyncAnalyticsExperimentalClient
-    from .checkout_sessions.client import AsyncCheckoutSessionsClient, CheckoutSessionsClient
-    from .checkouts.client import AsyncCheckoutsClient, CheckoutsClient
+    from .api_version.client import ApiVersionClient, AsyncApiVersionClient
+    from .betas.client import AsyncBetasClient, BetasClient
     from .contacts.client import AsyncContactsClient, ContactsClient
-    from .costs.client import AsyncCostsClient, CostsClient
-    from .credits.client import AsyncCreditsClient, CreditsClient
-    from .custom_views_experimental.client import AsyncCustomViewsExperimentalClient, CustomViewsExperimentalClient
-    from .customer_portals.client import AsyncCustomerPortalsClient, CustomerPortalsClient
+    from .credit_balances.client import AsyncCreditBalancesClient, CreditBalancesClient
+    from .credit_currencies.client import AsyncCreditCurrenciesClient, CreditCurrenciesClient
+    from .credit_grants.client import AsyncCreditGrantsClient, CreditGrantsClient
+    from .credit_notes.client import AsyncCreditNotesClient, CreditNotesClient
+    from .credit_transactions.client import AsyncCreditTransactionsClient, CreditTransactionsClient
+    from .currencies.client import AsyncCurrenciesClient, CurrenciesClient
+    from .customer_aliases.client import AsyncCustomerAliasesClient, CustomerAliasesClient
+    from .customer_units.client import AsyncCustomerUnitsClient, CustomerUnitsClient
     from .customers.client import AsyncCustomersClient, CustomersClient
-    from .delivered_value.client import AsyncDeliveredValueClient, DeliveredValueClient
+    from .events.client import AsyncEventsClient, EventsClient
     from .invoices.client import AsyncInvoicesClient, InvoicesClient
+    from .meters.client import AsyncMetersClient, MetersClient
+    from .metrics.client import AsyncMetricsClient, MetricsClient
+    from .migrations.client import AsyncMigrationsClient, MigrationsClient
     from .orders.client import AsyncOrdersClient, OrdersClient
     from .payment_allocations.client import AsyncPaymentAllocationsClient, PaymentAllocationsClient
+    from .payment_method_setups.client import AsyncPaymentMethodSetupsClient, PaymentMethodSetupsClient
     from .payment_methods.client import AsyncPaymentMethodsClient, PaymentMethodsClient
     from .payments.client import AsyncPaymentsClient, PaymentsClient
-    from .plans.client import AsyncPlansClient, PlansClient
-    from .pricing.client import AsyncPricingClient, PricingClient
     from .products.client import AsyncProductsClient, ProductsClient
-    from .signals.client import AsyncSignalsClient, SignalsClient
-    from .value_metrics.client import AsyncValueMetricsClient, ValueMetricsClient
-    from .value_models.client import AsyncValueModelsClient, ValueModelsClient
-    from .value_receipts.client import AsyncValueReceiptsClient, ValueReceiptsClient
-    from .webhooks.client import AsyncWebhooksClient, WebhooksClient
+    from .rate_cards.client import AsyncRateCardsClient, RateCardsClient
+    from .request_logs.client import AsyncRequestLogsClient, RequestLogsClient
+    from .segments.client import AsyncSegmentsClient, SegmentsClient
+    from .tax_codes.client import AsyncTaxCodesClient, TaxCodesClient
+    from .tax_settings.client import AsyncTaxSettingsClient, TaxSettingsClient
+    from .test_advances.client import AsyncTestAdvancesClient, TestAdvancesClient
+    from .webhook_endpoints.client import AsyncWebhookEndpointsClient, WebhookEndpointsClient
+    from .webhook_events.client import AsyncWebhookEventsClient, WebhookEventsClient
+    from .workflows.client import AsyncWorkflowsClient, WorkflowsClient
 
 
 class Paid:
@@ -54,6 +63,8 @@ class Paid:
 
 
 
+    beta : typing.Optional[str]
+    version : typing.Optional[str]
     token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
@@ -72,6 +83,8 @@ class Paid:
     from paid import Paid
 
     client = Paid(
+        beta="YOUR_BETA",
+        version="YOUR_VERSION",
         token="YOUR_TOKEN",
     )
     """
@@ -81,6 +94,8 @@ class Paid:
         *,
         base_url: typing.Optional[str] = None,
         environment: PaidEnvironment = PaidEnvironment.DEFAULT,
+        beta: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
@@ -92,6 +107,8 @@ class Paid:
         )
         self._client_wrapper = SyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
+            beta=beta,
+            version=version,
             token=token,
             headers=headers,
             httpx_client=httpx_client
@@ -101,47 +118,56 @@ class Paid:
             else httpx.Client(timeout=_defaulted_timeout),
             timeout=_defaulted_timeout,
         )
-        self._products: typing.Optional[ProductsClient] = None
-        self._plans: typing.Optional[PlansClient] = None
+        self._betas: typing.Optional[BetasClient] = None
+        self._api_version: typing.Optional[ApiVersionClient] = None
         self._customers: typing.Optional[CustomersClient] = None
+        self._customer_units: typing.Optional[CustomerUnitsClient] = None
+        self._customer_aliases: typing.Optional[CustomerAliasesClient] = None
         self._contacts: typing.Optional[ContactsClient] = None
-        self._orders: typing.Optional[OrdersClient] = None
         self._invoices: typing.Optional[InvoicesClient] = None
-        self._signals: typing.Optional[SignalsClient] = None
-        self._credits: typing.Optional[CreditsClient] = None
-        self._checkouts: typing.Optional[CheckoutsClient] = None
-        self._checkout_sessions: typing.Optional[CheckoutSessionsClient] = None
-        self._customer_portals: typing.Optional[CustomerPortalsClient] = None
-        self._value_receipts: typing.Optional[ValueReceiptsClient] = None
-        self._delivered_value: typing.Optional[DeliveredValueClient] = None
-        self._webhooks: typing.Optional[WebhooksClient] = None
-        self._pricing: typing.Optional[PricingClient] = None
-        self._costs: typing.Optional[CostsClient] = None
-        self._analytics: typing.Optional[AnalyticsClient] = None
-        self._custom_views_experimental: typing.Optional[CustomViewsExperimentalClient] = None
-        self._value_models: typing.Optional[ValueModelsClient] = None
-        self._value_metrics: typing.Optional[ValueMetricsClient] = None
+        self._orders: typing.Optional[OrdersClient] = None
+        self._amendments: typing.Optional[AmendmentsClient] = None
+        self._products: typing.Optional[ProductsClient] = None
+        self._segments: typing.Optional[SegmentsClient] = None
+        self._alerts: typing.Optional[AlertsClient] = None
+        self._credit_currencies: typing.Optional[CreditCurrenciesClient] = None
+        self._credit_balances: typing.Optional[CreditBalancesClient] = None
+        self._credit_grants: typing.Optional[CreditGrantsClient] = None
+        self._credit_transactions: typing.Optional[CreditTransactionsClient] = None
+        self._webhook_endpoints: typing.Optional[WebhookEndpointsClient] = None
+        self._webhook_events: typing.Optional[WebhookEventsClient] = None
+        self._events: typing.Optional[EventsClient] = None
+        self._credit_notes: typing.Optional[CreditNotesClient] = None
+        self._payment_allocations: typing.Optional[PaymentAllocationsClient] = None
+        self._payment_method_setups: typing.Optional[PaymentMethodSetupsClient] = None
         self._payment_methods: typing.Optional[PaymentMethodsClient] = None
         self._payments: typing.Optional[PaymentsClient] = None
-        self._payment_allocations: typing.Optional[PaymentAllocationsClient] = None
-        self._amendments: typing.Optional[AmendmentsClient] = None
-        self._analytics_experimental: typing.Optional[AnalyticsExperimentalClient] = None
+        self._workflows: typing.Optional[WorkflowsClient] = None
+        self._migrations: typing.Optional[MigrationsClient] = None
+        self._metrics: typing.Optional[MetricsClient] = None
+        self._meters: typing.Optional[MetersClient] = None
+        self._rate_cards: typing.Optional[RateCardsClient] = None
+        self._request_logs: typing.Optional[RequestLogsClient] = None
+        self._tax_codes: typing.Optional[TaxCodesClient] = None
+        self._tax_settings: typing.Optional[TaxSettingsClient] = None
+        self._currencies: typing.Optional[CurrenciesClient] = None
+        self._test_advances: typing.Optional[TestAdvancesClient] = None
 
     @property
-    def products(self):
-        if self._products is None:
-            from .products.client import ProductsClient  # noqa: E402
+    def betas(self):
+        if self._betas is None:
+            from .betas.client import BetasClient  # noqa: E402
 
-            self._products = ProductsClient(client_wrapper=self._client_wrapper)
-        return self._products
+            self._betas = BetasClient(client_wrapper=self._client_wrapper)
+        return self._betas
 
     @property
-    def plans(self):
-        if self._plans is None:
-            from .plans.client import PlansClient  # noqa: E402
+    def api_version(self):
+        if self._api_version is None:
+            from .api_version.client import ApiVersionClient  # noqa: E402
 
-            self._plans = PlansClient(client_wrapper=self._client_wrapper)
-        return self._plans
+            self._api_version = ApiVersionClient(client_wrapper=self._client_wrapper)
+        return self._api_version
 
     @property
     def customers(self):
@@ -152,20 +178,28 @@ class Paid:
         return self._customers
 
     @property
+    def customer_units(self):
+        if self._customer_units is None:
+            from .customer_units.client import CustomerUnitsClient  # noqa: E402
+
+            self._customer_units = CustomerUnitsClient(client_wrapper=self._client_wrapper)
+        return self._customer_units
+
+    @property
+    def customer_aliases(self):
+        if self._customer_aliases is None:
+            from .customer_aliases.client import CustomerAliasesClient  # noqa: E402
+
+            self._customer_aliases = CustomerAliasesClient(client_wrapper=self._client_wrapper)
+        return self._customer_aliases
+
+    @property
     def contacts(self):
         if self._contacts is None:
             from .contacts.client import ContactsClient  # noqa: E402
 
             self._contacts = ContactsClient(client_wrapper=self._client_wrapper)
         return self._contacts
-
-    @property
-    def orders(self):
-        if self._orders is None:
-            from .orders.client import OrdersClient  # noqa: E402
-
-            self._orders = OrdersClient(client_wrapper=self._client_wrapper)
-        return self._orders
 
     @property
     def invoices(self):
@@ -176,116 +210,124 @@ class Paid:
         return self._invoices
 
     @property
-    def signals(self):
-        if self._signals is None:
-            from .signals.client import SignalsClient  # noqa: E402
+    def orders(self):
+        if self._orders is None:
+            from .orders.client import OrdersClient  # noqa: E402
 
-            self._signals = SignalsClient(client_wrapper=self._client_wrapper)
-        return self._signals
-
-    @property
-    def credits(self):
-        if self._credits is None:
-            from .credits.client import CreditsClient  # noqa: E402
-
-            self._credits = CreditsClient(client_wrapper=self._client_wrapper)
-        return self._credits
+            self._orders = OrdersClient(client_wrapper=self._client_wrapper)
+        return self._orders
 
     @property
-    def checkouts(self):
-        if self._checkouts is None:
-            from .checkouts.client import CheckoutsClient  # noqa: E402
+    def amendments(self):
+        if self._amendments is None:
+            from .amendments.client import AmendmentsClient  # noqa: E402
 
-            self._checkouts = CheckoutsClient(client_wrapper=self._client_wrapper)
-        return self._checkouts
-
-    @property
-    def checkout_sessions(self):
-        if self._checkout_sessions is None:
-            from .checkout_sessions.client import CheckoutSessionsClient  # noqa: E402
-
-            self._checkout_sessions = CheckoutSessionsClient(client_wrapper=self._client_wrapper)
-        return self._checkout_sessions
+            self._amendments = AmendmentsClient(client_wrapper=self._client_wrapper)
+        return self._amendments
 
     @property
-    def customer_portals(self):
-        if self._customer_portals is None:
-            from .customer_portals.client import CustomerPortalsClient  # noqa: E402
+    def products(self):
+        if self._products is None:
+            from .products.client import ProductsClient  # noqa: E402
 
-            self._customer_portals = CustomerPortalsClient(client_wrapper=self._client_wrapper)
-        return self._customer_portals
-
-    @property
-    def value_receipts(self):
-        if self._value_receipts is None:
-            from .value_receipts.client import ValueReceiptsClient  # noqa: E402
-
-            self._value_receipts = ValueReceiptsClient(client_wrapper=self._client_wrapper)
-        return self._value_receipts
+            self._products = ProductsClient(client_wrapper=self._client_wrapper)
+        return self._products
 
     @property
-    def delivered_value(self):
-        if self._delivered_value is None:
-            from .delivered_value.client import DeliveredValueClient  # noqa: E402
+    def segments(self):
+        if self._segments is None:
+            from .segments.client import SegmentsClient  # noqa: E402
 
-            self._delivered_value = DeliveredValueClient(client_wrapper=self._client_wrapper)
-        return self._delivered_value
-
-    @property
-    def webhooks(self):
-        if self._webhooks is None:
-            from .webhooks.client import WebhooksClient  # noqa: E402
-
-            self._webhooks = WebhooksClient(client_wrapper=self._client_wrapper)
-        return self._webhooks
+            self._segments = SegmentsClient(client_wrapper=self._client_wrapper)
+        return self._segments
 
     @property
-    def pricing(self):
-        if self._pricing is None:
-            from .pricing.client import PricingClient  # noqa: E402
+    def alerts(self):
+        if self._alerts is None:
+            from .alerts.client import AlertsClient  # noqa: E402
 
-            self._pricing = PricingClient(client_wrapper=self._client_wrapper)
-        return self._pricing
-
-    @property
-    def costs(self):
-        if self._costs is None:
-            from .costs.client import CostsClient  # noqa: E402
-
-            self._costs = CostsClient(client_wrapper=self._client_wrapper)
-        return self._costs
+            self._alerts = AlertsClient(client_wrapper=self._client_wrapper)
+        return self._alerts
 
     @property
-    def analytics(self):
-        if self._analytics is None:
-            from .analytics.client import AnalyticsClient  # noqa: E402
+    def credit_currencies(self):
+        if self._credit_currencies is None:
+            from .credit_currencies.client import CreditCurrenciesClient  # noqa: E402
 
-            self._analytics = AnalyticsClient(client_wrapper=self._client_wrapper)
-        return self._analytics
-
-    @property
-    def custom_views_experimental(self):
-        if self._custom_views_experimental is None:
-            from .custom_views_experimental.client import CustomViewsExperimentalClient  # noqa: E402
-
-            self._custom_views_experimental = CustomViewsExperimentalClient(client_wrapper=self._client_wrapper)
-        return self._custom_views_experimental
+            self._credit_currencies = CreditCurrenciesClient(client_wrapper=self._client_wrapper)
+        return self._credit_currencies
 
     @property
-    def value_models(self):
-        if self._value_models is None:
-            from .value_models.client import ValueModelsClient  # noqa: E402
+    def credit_balances(self):
+        if self._credit_balances is None:
+            from .credit_balances.client import CreditBalancesClient  # noqa: E402
 
-            self._value_models = ValueModelsClient(client_wrapper=self._client_wrapper)
-        return self._value_models
+            self._credit_balances = CreditBalancesClient(client_wrapper=self._client_wrapper)
+        return self._credit_balances
 
     @property
-    def value_metrics(self):
-        if self._value_metrics is None:
-            from .value_metrics.client import ValueMetricsClient  # noqa: E402
+    def credit_grants(self):
+        if self._credit_grants is None:
+            from .credit_grants.client import CreditGrantsClient  # noqa: E402
 
-            self._value_metrics = ValueMetricsClient(client_wrapper=self._client_wrapper)
-        return self._value_metrics
+            self._credit_grants = CreditGrantsClient(client_wrapper=self._client_wrapper)
+        return self._credit_grants
+
+    @property
+    def credit_transactions(self):
+        if self._credit_transactions is None:
+            from .credit_transactions.client import CreditTransactionsClient  # noqa: E402
+
+            self._credit_transactions = CreditTransactionsClient(client_wrapper=self._client_wrapper)
+        return self._credit_transactions
+
+    @property
+    def webhook_endpoints(self):
+        if self._webhook_endpoints is None:
+            from .webhook_endpoints.client import WebhookEndpointsClient  # noqa: E402
+
+            self._webhook_endpoints = WebhookEndpointsClient(client_wrapper=self._client_wrapper)
+        return self._webhook_endpoints
+
+    @property
+    def webhook_events(self):
+        if self._webhook_events is None:
+            from .webhook_events.client import WebhookEventsClient  # noqa: E402
+
+            self._webhook_events = WebhookEventsClient(client_wrapper=self._client_wrapper)
+        return self._webhook_events
+
+    @property
+    def events(self):
+        if self._events is None:
+            from .events.client import EventsClient  # noqa: E402
+
+            self._events = EventsClient(client_wrapper=self._client_wrapper)
+        return self._events
+
+    @property
+    def credit_notes(self):
+        if self._credit_notes is None:
+            from .credit_notes.client import CreditNotesClient  # noqa: E402
+
+            self._credit_notes = CreditNotesClient(client_wrapper=self._client_wrapper)
+        return self._credit_notes
+
+    @property
+    def payment_allocations(self):
+        if self._payment_allocations is None:
+            from .payment_allocations.client import PaymentAllocationsClient  # noqa: E402
+
+            self._payment_allocations = PaymentAllocationsClient(client_wrapper=self._client_wrapper)
+        return self._payment_allocations
+
+    @property
+    def payment_method_setups(self):
+        if self._payment_method_setups is None:
+            from .payment_method_setups.client import PaymentMethodSetupsClient  # noqa: E402
+
+            self._payment_method_setups = PaymentMethodSetupsClient(client_wrapper=self._client_wrapper)
+        return self._payment_method_setups
 
     @property
     def payment_methods(self):
@@ -304,28 +346,84 @@ class Paid:
         return self._payments
 
     @property
-    def payment_allocations(self):
-        if self._payment_allocations is None:
-            from .payment_allocations.client import PaymentAllocationsClient  # noqa: E402
+    def workflows(self):
+        if self._workflows is None:
+            from .workflows.client import WorkflowsClient  # noqa: E402
 
-            self._payment_allocations = PaymentAllocationsClient(client_wrapper=self._client_wrapper)
-        return self._payment_allocations
-
-    @property
-    def amendments(self):
-        if self._amendments is None:
-            from .amendments.client import AmendmentsClient  # noqa: E402
-
-            self._amendments = AmendmentsClient(client_wrapper=self._client_wrapper)
-        return self._amendments
+            self._workflows = WorkflowsClient(client_wrapper=self._client_wrapper)
+        return self._workflows
 
     @property
-    def analytics_experimental(self):
-        if self._analytics_experimental is None:
-            from .analytics_experimental.client import AnalyticsExperimentalClient  # noqa: E402
+    def migrations(self):
+        if self._migrations is None:
+            from .migrations.client import MigrationsClient  # noqa: E402
 
-            self._analytics_experimental = AnalyticsExperimentalClient(client_wrapper=self._client_wrapper)
-        return self._analytics_experimental
+            self._migrations = MigrationsClient(client_wrapper=self._client_wrapper)
+        return self._migrations
+
+    @property
+    def metrics(self):
+        if self._metrics is None:
+            from .metrics.client import MetricsClient  # noqa: E402
+
+            self._metrics = MetricsClient(client_wrapper=self._client_wrapper)
+        return self._metrics
+
+    @property
+    def meters(self):
+        if self._meters is None:
+            from .meters.client import MetersClient  # noqa: E402
+
+            self._meters = MetersClient(client_wrapper=self._client_wrapper)
+        return self._meters
+
+    @property
+    def rate_cards(self):
+        if self._rate_cards is None:
+            from .rate_cards.client import RateCardsClient  # noqa: E402
+
+            self._rate_cards = RateCardsClient(client_wrapper=self._client_wrapper)
+        return self._rate_cards
+
+    @property
+    def request_logs(self):
+        if self._request_logs is None:
+            from .request_logs.client import RequestLogsClient  # noqa: E402
+
+            self._request_logs = RequestLogsClient(client_wrapper=self._client_wrapper)
+        return self._request_logs
+
+    @property
+    def tax_codes(self):
+        if self._tax_codes is None:
+            from .tax_codes.client import TaxCodesClient  # noqa: E402
+
+            self._tax_codes = TaxCodesClient(client_wrapper=self._client_wrapper)
+        return self._tax_codes
+
+    @property
+    def tax_settings(self):
+        if self._tax_settings is None:
+            from .tax_settings.client import TaxSettingsClient  # noqa: E402
+
+            self._tax_settings = TaxSettingsClient(client_wrapper=self._client_wrapper)
+        return self._tax_settings
+
+    @property
+    def currencies(self):
+        if self._currencies is None:
+            from .currencies.client import CurrenciesClient  # noqa: E402
+
+            self._currencies = CurrenciesClient(client_wrapper=self._client_wrapper)
+        return self._currencies
+
+    @property
+    def test_advances(self):
+        if self._test_advances is None:
+            from .test_advances.client import TestAdvancesClient  # noqa: E402
+
+            self._test_advances = TestAdvancesClient(client_wrapper=self._client_wrapper)
+        return self._test_advances
 
 
 class AsyncPaid:
@@ -346,6 +444,8 @@ class AsyncPaid:
 
 
 
+    beta : typing.Optional[str]
+    version : typing.Optional[str]
     token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
@@ -364,6 +464,8 @@ class AsyncPaid:
     from paid import AsyncPaid
 
     client = AsyncPaid(
+        beta="YOUR_BETA",
+        version="YOUR_VERSION",
         token="YOUR_TOKEN",
     )
     """
@@ -373,6 +475,8 @@ class AsyncPaid:
         *,
         base_url: typing.Optional[str] = None,
         environment: PaidEnvironment = PaidEnvironment.DEFAULT,
+        beta: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
@@ -384,6 +488,8 @@ class AsyncPaid:
         )
         self._client_wrapper = AsyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
+            beta=beta,
+            version=version,
             token=token,
             headers=headers,
             httpx_client=httpx_client
@@ -393,47 +499,56 @@ class AsyncPaid:
             else httpx.AsyncClient(timeout=_defaulted_timeout),
             timeout=_defaulted_timeout,
         )
-        self._products: typing.Optional[AsyncProductsClient] = None
-        self._plans: typing.Optional[AsyncPlansClient] = None
+        self._betas: typing.Optional[AsyncBetasClient] = None
+        self._api_version: typing.Optional[AsyncApiVersionClient] = None
         self._customers: typing.Optional[AsyncCustomersClient] = None
+        self._customer_units: typing.Optional[AsyncCustomerUnitsClient] = None
+        self._customer_aliases: typing.Optional[AsyncCustomerAliasesClient] = None
         self._contacts: typing.Optional[AsyncContactsClient] = None
-        self._orders: typing.Optional[AsyncOrdersClient] = None
         self._invoices: typing.Optional[AsyncInvoicesClient] = None
-        self._signals: typing.Optional[AsyncSignalsClient] = None
-        self._credits: typing.Optional[AsyncCreditsClient] = None
-        self._checkouts: typing.Optional[AsyncCheckoutsClient] = None
-        self._checkout_sessions: typing.Optional[AsyncCheckoutSessionsClient] = None
-        self._customer_portals: typing.Optional[AsyncCustomerPortalsClient] = None
-        self._value_receipts: typing.Optional[AsyncValueReceiptsClient] = None
-        self._delivered_value: typing.Optional[AsyncDeliveredValueClient] = None
-        self._webhooks: typing.Optional[AsyncWebhooksClient] = None
-        self._pricing: typing.Optional[AsyncPricingClient] = None
-        self._costs: typing.Optional[AsyncCostsClient] = None
-        self._analytics: typing.Optional[AsyncAnalyticsClient] = None
-        self._custom_views_experimental: typing.Optional[AsyncCustomViewsExperimentalClient] = None
-        self._value_models: typing.Optional[AsyncValueModelsClient] = None
-        self._value_metrics: typing.Optional[AsyncValueMetricsClient] = None
+        self._orders: typing.Optional[AsyncOrdersClient] = None
+        self._amendments: typing.Optional[AsyncAmendmentsClient] = None
+        self._products: typing.Optional[AsyncProductsClient] = None
+        self._segments: typing.Optional[AsyncSegmentsClient] = None
+        self._alerts: typing.Optional[AsyncAlertsClient] = None
+        self._credit_currencies: typing.Optional[AsyncCreditCurrenciesClient] = None
+        self._credit_balances: typing.Optional[AsyncCreditBalancesClient] = None
+        self._credit_grants: typing.Optional[AsyncCreditGrantsClient] = None
+        self._credit_transactions: typing.Optional[AsyncCreditTransactionsClient] = None
+        self._webhook_endpoints: typing.Optional[AsyncWebhookEndpointsClient] = None
+        self._webhook_events: typing.Optional[AsyncWebhookEventsClient] = None
+        self._events: typing.Optional[AsyncEventsClient] = None
+        self._credit_notes: typing.Optional[AsyncCreditNotesClient] = None
+        self._payment_allocations: typing.Optional[AsyncPaymentAllocationsClient] = None
+        self._payment_method_setups: typing.Optional[AsyncPaymentMethodSetupsClient] = None
         self._payment_methods: typing.Optional[AsyncPaymentMethodsClient] = None
         self._payments: typing.Optional[AsyncPaymentsClient] = None
-        self._payment_allocations: typing.Optional[AsyncPaymentAllocationsClient] = None
-        self._amendments: typing.Optional[AsyncAmendmentsClient] = None
-        self._analytics_experimental: typing.Optional[AsyncAnalyticsExperimentalClient] = None
+        self._workflows: typing.Optional[AsyncWorkflowsClient] = None
+        self._migrations: typing.Optional[AsyncMigrationsClient] = None
+        self._metrics: typing.Optional[AsyncMetricsClient] = None
+        self._meters: typing.Optional[AsyncMetersClient] = None
+        self._rate_cards: typing.Optional[AsyncRateCardsClient] = None
+        self._request_logs: typing.Optional[AsyncRequestLogsClient] = None
+        self._tax_codes: typing.Optional[AsyncTaxCodesClient] = None
+        self._tax_settings: typing.Optional[AsyncTaxSettingsClient] = None
+        self._currencies: typing.Optional[AsyncCurrenciesClient] = None
+        self._test_advances: typing.Optional[AsyncTestAdvancesClient] = None
 
     @property
-    def products(self):
-        if self._products is None:
-            from .products.client import AsyncProductsClient  # noqa: E402
+    def betas(self):
+        if self._betas is None:
+            from .betas.client import AsyncBetasClient  # noqa: E402
 
-            self._products = AsyncProductsClient(client_wrapper=self._client_wrapper)
-        return self._products
+            self._betas = AsyncBetasClient(client_wrapper=self._client_wrapper)
+        return self._betas
 
     @property
-    def plans(self):
-        if self._plans is None:
-            from .plans.client import AsyncPlansClient  # noqa: E402
+    def api_version(self):
+        if self._api_version is None:
+            from .api_version.client import AsyncApiVersionClient  # noqa: E402
 
-            self._plans = AsyncPlansClient(client_wrapper=self._client_wrapper)
-        return self._plans
+            self._api_version = AsyncApiVersionClient(client_wrapper=self._client_wrapper)
+        return self._api_version
 
     @property
     def customers(self):
@@ -444,20 +559,28 @@ class AsyncPaid:
         return self._customers
 
     @property
+    def customer_units(self):
+        if self._customer_units is None:
+            from .customer_units.client import AsyncCustomerUnitsClient  # noqa: E402
+
+            self._customer_units = AsyncCustomerUnitsClient(client_wrapper=self._client_wrapper)
+        return self._customer_units
+
+    @property
+    def customer_aliases(self):
+        if self._customer_aliases is None:
+            from .customer_aliases.client import AsyncCustomerAliasesClient  # noqa: E402
+
+            self._customer_aliases = AsyncCustomerAliasesClient(client_wrapper=self._client_wrapper)
+        return self._customer_aliases
+
+    @property
     def contacts(self):
         if self._contacts is None:
             from .contacts.client import AsyncContactsClient  # noqa: E402
 
             self._contacts = AsyncContactsClient(client_wrapper=self._client_wrapper)
         return self._contacts
-
-    @property
-    def orders(self):
-        if self._orders is None:
-            from .orders.client import AsyncOrdersClient  # noqa: E402
-
-            self._orders = AsyncOrdersClient(client_wrapper=self._client_wrapper)
-        return self._orders
 
     @property
     def invoices(self):
@@ -468,116 +591,124 @@ class AsyncPaid:
         return self._invoices
 
     @property
-    def signals(self):
-        if self._signals is None:
-            from .signals.client import AsyncSignalsClient  # noqa: E402
+    def orders(self):
+        if self._orders is None:
+            from .orders.client import AsyncOrdersClient  # noqa: E402
 
-            self._signals = AsyncSignalsClient(client_wrapper=self._client_wrapper)
-        return self._signals
-
-    @property
-    def credits(self):
-        if self._credits is None:
-            from .credits.client import AsyncCreditsClient  # noqa: E402
-
-            self._credits = AsyncCreditsClient(client_wrapper=self._client_wrapper)
-        return self._credits
+            self._orders = AsyncOrdersClient(client_wrapper=self._client_wrapper)
+        return self._orders
 
     @property
-    def checkouts(self):
-        if self._checkouts is None:
-            from .checkouts.client import AsyncCheckoutsClient  # noqa: E402
+    def amendments(self):
+        if self._amendments is None:
+            from .amendments.client import AsyncAmendmentsClient  # noqa: E402
 
-            self._checkouts = AsyncCheckoutsClient(client_wrapper=self._client_wrapper)
-        return self._checkouts
-
-    @property
-    def checkout_sessions(self):
-        if self._checkout_sessions is None:
-            from .checkout_sessions.client import AsyncCheckoutSessionsClient  # noqa: E402
-
-            self._checkout_sessions = AsyncCheckoutSessionsClient(client_wrapper=self._client_wrapper)
-        return self._checkout_sessions
+            self._amendments = AsyncAmendmentsClient(client_wrapper=self._client_wrapper)
+        return self._amendments
 
     @property
-    def customer_portals(self):
-        if self._customer_portals is None:
-            from .customer_portals.client import AsyncCustomerPortalsClient  # noqa: E402
+    def products(self):
+        if self._products is None:
+            from .products.client import AsyncProductsClient  # noqa: E402
 
-            self._customer_portals = AsyncCustomerPortalsClient(client_wrapper=self._client_wrapper)
-        return self._customer_portals
-
-    @property
-    def value_receipts(self):
-        if self._value_receipts is None:
-            from .value_receipts.client import AsyncValueReceiptsClient  # noqa: E402
-
-            self._value_receipts = AsyncValueReceiptsClient(client_wrapper=self._client_wrapper)
-        return self._value_receipts
+            self._products = AsyncProductsClient(client_wrapper=self._client_wrapper)
+        return self._products
 
     @property
-    def delivered_value(self):
-        if self._delivered_value is None:
-            from .delivered_value.client import AsyncDeliveredValueClient  # noqa: E402
+    def segments(self):
+        if self._segments is None:
+            from .segments.client import AsyncSegmentsClient  # noqa: E402
 
-            self._delivered_value = AsyncDeliveredValueClient(client_wrapper=self._client_wrapper)
-        return self._delivered_value
-
-    @property
-    def webhooks(self):
-        if self._webhooks is None:
-            from .webhooks.client import AsyncWebhooksClient  # noqa: E402
-
-            self._webhooks = AsyncWebhooksClient(client_wrapper=self._client_wrapper)
-        return self._webhooks
+            self._segments = AsyncSegmentsClient(client_wrapper=self._client_wrapper)
+        return self._segments
 
     @property
-    def pricing(self):
-        if self._pricing is None:
-            from .pricing.client import AsyncPricingClient  # noqa: E402
+    def alerts(self):
+        if self._alerts is None:
+            from .alerts.client import AsyncAlertsClient  # noqa: E402
 
-            self._pricing = AsyncPricingClient(client_wrapper=self._client_wrapper)
-        return self._pricing
-
-    @property
-    def costs(self):
-        if self._costs is None:
-            from .costs.client import AsyncCostsClient  # noqa: E402
-
-            self._costs = AsyncCostsClient(client_wrapper=self._client_wrapper)
-        return self._costs
+            self._alerts = AsyncAlertsClient(client_wrapper=self._client_wrapper)
+        return self._alerts
 
     @property
-    def analytics(self):
-        if self._analytics is None:
-            from .analytics.client import AsyncAnalyticsClient  # noqa: E402
+    def credit_currencies(self):
+        if self._credit_currencies is None:
+            from .credit_currencies.client import AsyncCreditCurrenciesClient  # noqa: E402
 
-            self._analytics = AsyncAnalyticsClient(client_wrapper=self._client_wrapper)
-        return self._analytics
-
-    @property
-    def custom_views_experimental(self):
-        if self._custom_views_experimental is None:
-            from .custom_views_experimental.client import AsyncCustomViewsExperimentalClient  # noqa: E402
-
-            self._custom_views_experimental = AsyncCustomViewsExperimentalClient(client_wrapper=self._client_wrapper)
-        return self._custom_views_experimental
+            self._credit_currencies = AsyncCreditCurrenciesClient(client_wrapper=self._client_wrapper)
+        return self._credit_currencies
 
     @property
-    def value_models(self):
-        if self._value_models is None:
-            from .value_models.client import AsyncValueModelsClient  # noqa: E402
+    def credit_balances(self):
+        if self._credit_balances is None:
+            from .credit_balances.client import AsyncCreditBalancesClient  # noqa: E402
 
-            self._value_models = AsyncValueModelsClient(client_wrapper=self._client_wrapper)
-        return self._value_models
+            self._credit_balances = AsyncCreditBalancesClient(client_wrapper=self._client_wrapper)
+        return self._credit_balances
 
     @property
-    def value_metrics(self):
-        if self._value_metrics is None:
-            from .value_metrics.client import AsyncValueMetricsClient  # noqa: E402
+    def credit_grants(self):
+        if self._credit_grants is None:
+            from .credit_grants.client import AsyncCreditGrantsClient  # noqa: E402
 
-            self._value_metrics = AsyncValueMetricsClient(client_wrapper=self._client_wrapper)
-        return self._value_metrics
+            self._credit_grants = AsyncCreditGrantsClient(client_wrapper=self._client_wrapper)
+        return self._credit_grants
+
+    @property
+    def credit_transactions(self):
+        if self._credit_transactions is None:
+            from .credit_transactions.client import AsyncCreditTransactionsClient  # noqa: E402
+
+            self._credit_transactions = AsyncCreditTransactionsClient(client_wrapper=self._client_wrapper)
+        return self._credit_transactions
+
+    @property
+    def webhook_endpoints(self):
+        if self._webhook_endpoints is None:
+            from .webhook_endpoints.client import AsyncWebhookEndpointsClient  # noqa: E402
+
+            self._webhook_endpoints = AsyncWebhookEndpointsClient(client_wrapper=self._client_wrapper)
+        return self._webhook_endpoints
+
+    @property
+    def webhook_events(self):
+        if self._webhook_events is None:
+            from .webhook_events.client import AsyncWebhookEventsClient  # noqa: E402
+
+            self._webhook_events = AsyncWebhookEventsClient(client_wrapper=self._client_wrapper)
+        return self._webhook_events
+
+    @property
+    def events(self):
+        if self._events is None:
+            from .events.client import AsyncEventsClient  # noqa: E402
+
+            self._events = AsyncEventsClient(client_wrapper=self._client_wrapper)
+        return self._events
+
+    @property
+    def credit_notes(self):
+        if self._credit_notes is None:
+            from .credit_notes.client import AsyncCreditNotesClient  # noqa: E402
+
+            self._credit_notes = AsyncCreditNotesClient(client_wrapper=self._client_wrapper)
+        return self._credit_notes
+
+    @property
+    def payment_allocations(self):
+        if self._payment_allocations is None:
+            from .payment_allocations.client import AsyncPaymentAllocationsClient  # noqa: E402
+
+            self._payment_allocations = AsyncPaymentAllocationsClient(client_wrapper=self._client_wrapper)
+        return self._payment_allocations
+
+    @property
+    def payment_method_setups(self):
+        if self._payment_method_setups is None:
+            from .payment_method_setups.client import AsyncPaymentMethodSetupsClient  # noqa: E402
+
+            self._payment_method_setups = AsyncPaymentMethodSetupsClient(client_wrapper=self._client_wrapper)
+        return self._payment_method_setups
 
     @property
     def payment_methods(self):
@@ -596,28 +727,84 @@ class AsyncPaid:
         return self._payments
 
     @property
-    def payment_allocations(self):
-        if self._payment_allocations is None:
-            from .payment_allocations.client import AsyncPaymentAllocationsClient  # noqa: E402
+    def workflows(self):
+        if self._workflows is None:
+            from .workflows.client import AsyncWorkflowsClient  # noqa: E402
 
-            self._payment_allocations = AsyncPaymentAllocationsClient(client_wrapper=self._client_wrapper)
-        return self._payment_allocations
-
-    @property
-    def amendments(self):
-        if self._amendments is None:
-            from .amendments.client import AsyncAmendmentsClient  # noqa: E402
-
-            self._amendments = AsyncAmendmentsClient(client_wrapper=self._client_wrapper)
-        return self._amendments
+            self._workflows = AsyncWorkflowsClient(client_wrapper=self._client_wrapper)
+        return self._workflows
 
     @property
-    def analytics_experimental(self):
-        if self._analytics_experimental is None:
-            from .analytics_experimental.client import AsyncAnalyticsExperimentalClient  # noqa: E402
+    def migrations(self):
+        if self._migrations is None:
+            from .migrations.client import AsyncMigrationsClient  # noqa: E402
 
-            self._analytics_experimental = AsyncAnalyticsExperimentalClient(client_wrapper=self._client_wrapper)
-        return self._analytics_experimental
+            self._migrations = AsyncMigrationsClient(client_wrapper=self._client_wrapper)
+        return self._migrations
+
+    @property
+    def metrics(self):
+        if self._metrics is None:
+            from .metrics.client import AsyncMetricsClient  # noqa: E402
+
+            self._metrics = AsyncMetricsClient(client_wrapper=self._client_wrapper)
+        return self._metrics
+
+    @property
+    def meters(self):
+        if self._meters is None:
+            from .meters.client import AsyncMetersClient  # noqa: E402
+
+            self._meters = AsyncMetersClient(client_wrapper=self._client_wrapper)
+        return self._meters
+
+    @property
+    def rate_cards(self):
+        if self._rate_cards is None:
+            from .rate_cards.client import AsyncRateCardsClient  # noqa: E402
+
+            self._rate_cards = AsyncRateCardsClient(client_wrapper=self._client_wrapper)
+        return self._rate_cards
+
+    @property
+    def request_logs(self):
+        if self._request_logs is None:
+            from .request_logs.client import AsyncRequestLogsClient  # noqa: E402
+
+            self._request_logs = AsyncRequestLogsClient(client_wrapper=self._client_wrapper)
+        return self._request_logs
+
+    @property
+    def tax_codes(self):
+        if self._tax_codes is None:
+            from .tax_codes.client import AsyncTaxCodesClient  # noqa: E402
+
+            self._tax_codes = AsyncTaxCodesClient(client_wrapper=self._client_wrapper)
+        return self._tax_codes
+
+    @property
+    def tax_settings(self):
+        if self._tax_settings is None:
+            from .tax_settings.client import AsyncTaxSettingsClient  # noqa: E402
+
+            self._tax_settings = AsyncTaxSettingsClient(client_wrapper=self._client_wrapper)
+        return self._tax_settings
+
+    @property
+    def currencies(self):
+        if self._currencies is None:
+            from .currencies.client import AsyncCurrenciesClient  # noqa: E402
+
+            self._currencies = AsyncCurrenciesClient(client_wrapper=self._client_wrapper)
+        return self._currencies
+
+    @property
+    def test_advances(self):
+        if self._test_advances is None:
+            from .test_advances.client import AsyncTestAdvancesClient  # noqa: E402
+
+            self._test_advances = AsyncTestAdvancesClient(client_wrapper=self._client_wrapper)
+        return self._test_advances
 
 
 def _get_base_url(*, base_url: typing.Optional[str] = None, environment: PaidEnvironment) -> str:

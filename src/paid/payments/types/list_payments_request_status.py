@@ -3,5 +3,5 @@
 import typing
 
 ListPaymentsRequestStatus = typing.Union[
-    typing.Literal["draft", "posted", "processing", "requiresAction", "failed", "canceled"], typing.Any
+    typing.Literal["processing", "requiresAction", "succeeded", "failed", "voided"], typing.Any
 ]

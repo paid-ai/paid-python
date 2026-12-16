@@ -7,94 +7,139 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .order_billing_frequency_override import OrderBillingFrequencyOverride
-from .order_creation_state import OrderCreationState
+from .negotiated_pricing_entry import NegotiatedPricingEntry
+from .order_line import OrderLine
+from .order_object import OrderObject
+from .order_payment_terms import OrderPaymentTerms
+from .order_status import OrderStatus
+from .stored_order_billing_cycle import StoredOrderBillingCycle
+from .stored_order_invoice_settings import StoredOrderInvoiceSettings
 
 
 class Order(UniversalBaseModel):
-    id: str
-    customer_id: typing_extensions.Annotated[str, FieldMetadata(alias="customerId"), pydantic.Field(alias="customerId")]
-    billing_customer_id: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="billingCustomerId"), pydantic.Field(alias="billingCustomerId")
-    ] = None
-    billing_contact_ids: typing_extensions.Annotated[
-        typing.List[str], FieldMetadata(alias="billingContactIds"), pydantic.Field(alias="billingContactIds")
-    ]
+    """
+    A Order resource.
+    """
+
+    id: str = pydantic.Field()
+    """
+    The Order ID.
+    """
+
+    object: OrderObject = pydantic.Field()
+    """
+    The type of object. Always `order`.
+    """
+
     created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
-    updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
-    ]
-    end_date: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="endDate"), pydantic.Field(alias="endDate")
+    activated_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="activatedAt"),
+        pydantic.Field(
+            alias="activatedAt",
+            description="When the order last became active. Null for a draft, and for an order activated before the time was recorded.",
+        ),
     ] = None
-    name: str
-    start_date: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="startDate"), pydantic.Field(alias="startDate")
+    billing_contacts: typing_extensions.Annotated[
+        typing.List[str],
+        FieldMetadata(alias="billingContacts"),
+        pydantic.Field(alias="billingContacts", description="Billing contact IDs."),
     ]
-    subscription_terms: typing_extensions.Annotated[
-        typing.Optional[int], FieldMetadata(alias="subscriptionTerms"), pydantic.Field(alias="subscriptionTerms")
-    ] = None
-    billed_amount_no_tax: typing_extensions.Annotated[
-        float, FieldMetadata(alias="billedAmountNoTax"), pydantic.Field(alias="billedAmountNoTax")
+    billing_cycle: typing_extensions.Annotated[
+        StoredOrderBillingCycle, FieldMetadata(alias="billingCycle"), pydantic.Field(alias="billingCycle")
     ]
-    billed_tax: typing_extensions.Annotated[float, FieldMetadata(alias="billedTax"), pydantic.Field(alias="billedTax")]
-    estimated_tax: typing_extensions.Annotated[
-        float, FieldMetadata(alias="estimatedTax"), pydantic.Field(alias="estimatedTax")
-    ]
-    order_amount: typing_extensions.Annotated[
-        float, FieldMetadata(alias="orderAmount"), pydantic.Field(alias="orderAmount")
-    ]
-    pending_billing_amount: typing_extensions.Annotated[
-        float, FieldMetadata(alias="pendingBillingAmount"), pydantic.Field(alias="pendingBillingAmount")
-    ]
-    total_amount: typing_extensions.Annotated[
-        float, FieldMetadata(alias="totalAmount"), pydantic.Field(alias="totalAmount")
-    ]
-    total_billed_amount: typing_extensions.Annotated[
-        float, FieldMetadata(alias="totalBilledAmount"), pydantic.Field(alias="totalBilledAmount")
-    ]
-    creation_state: typing_extensions.Annotated[
-        OrderCreationState, FieldMetadata(alias="creationState"), pydantic.Field(alias="creationState")
-    ]
-    payment_terms: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="paymentTerms"), pydantic.Field(alias="paymentTerms")
-    ] = None
-    number: float
-    metadata: typing.Optional[typing.Dict[str, typing.Any]] = None
-    show_payment_link: typing_extensions.Annotated[
-        typing.Optional[bool], FieldMetadata(alias="showPaymentLink"), pydantic.Field(alias="showPaymentLink")
-    ] = None
-    show_bank_details: typing_extensions.Annotated[
-        typing.Optional[bool], FieldMetadata(alias="showBankDetails"), pydantic.Field(alias="showBankDetails")
-    ] = None
-    auto_post_invoices: typing_extensions.Annotated[
-        typing.Optional[bool], FieldMetadata(alias="autoPostInvoices"), pydantic.Field(alias="autoPostInvoices")
-    ] = None
-    auto_send_billing_emails: typing_extensions.Annotated[
-        typing.Optional[bool],
-        FieldMetadata(alias="autoSendBillingEmails"),
-        pydantic.Field(alias="autoSendBillingEmails"),
-    ] = None
-    auto_send_payment_emails: typing_extensions.Annotated[
-        typing.Optional[bool],
-        FieldMetadata(alias="autoSendPaymentEmails"),
-        pydantic.Field(alias="autoSendPaymentEmails"),
-    ] = None
-    version: int
-    billing_frequency_overridden: typing_extensions.Annotated[
-        bool, FieldMetadata(alias="billingFrequencyOverridden"), pydantic.Field(alias="billingFrequencyOverridden")
-    ]
-    billing_frequency_override: typing_extensions.Annotated[
-        typing.Optional[OrderBillingFrequencyOverride],
-        FieldMetadata(alias="billingFrequencyOverride"),
-        pydantic.Field(alias="billingFrequencyOverride"),
-    ] = None
-    purchase_order_reference: typing_extensions.Annotated[
+    bill_to: typing_extensions.Annotated[
         typing.Optional[str],
-        FieldMetadata(alias="purchaseOrderReference"),
-        pydantic.Field(alias="purchaseOrderReference"),
+        FieldMetadata(alias="billTo"),
+        pydantic.Field(
+            alias="billTo",
+            description="The customer who pays for the order. Defaults to the customer's `parent` when the order is created, then the customer itself.",
+        ),
+    ] = None
+    currency: str = pydantic.Field()
+    """
+    Lowercase ISO 4217 currency code, e.g. `usd`.
+    """
+
+    customer: str = pydantic.Field()
+    """
+    A Paid ID, external ID or resource key, as supported by the referenced resource.
+    """
+
+    ends_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="endsAt"),
+        pydantic.Field(alias="endsAt", description="Exclusive end; null means no end."),
+    ] = None
+    external_id: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="externalId"),
+        pydantic.Field(alias="externalId", description="Your stable identifier, 1 to 255 characters."),
+    ] = None
+    invoice_settings: typing_extensions.Annotated[
+        StoredOrderInvoiceSettings, FieldMetadata(alias="invoiceSettings"), pydantic.Field(alias="invoiceSettings")
+    ]
+    lines: typing.List[OrderLine] = pydantic.Field()
+    """
+    Order lines, including ended lines.
+    """
+
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    """
+
+    name: str = pydantic.Field()
+    """
+    The resource name.
+    """
+
+    negotiated_pricing: typing_extensions.Annotated[
+        typing.List[NegotiatedPricingEntry],
+        FieldMetadata(alias="negotiatedPricing"),
+        pydantic.Field(
+            alias="negotiatedPricing",
+            description="Every negotiated pricing entry on the order, including ended and scheduled ones.",
+        ),
+    ]
+    purchase_order_number: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="purchaseOrderNumber"),
+        pydantic.Field(alias="purchaseOrderNumber", description="Purchase-order number printed on invoices."),
+    ] = None
+    starts_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="startsAt"),
+        pydantic.Field(alias="startsAt", description="When billing starts."),
+    ]
+    status: OrderStatus = pydantic.Field()
+    """
+    Order lifecycle state.
+    """
+
+    updated_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
+    ]
+    version: int = pydantic.Field()
+    """
+    Amendment concurrency version.
+    """
+
+    payment_terms: typing_extensions.Annotated[
+        typing.Optional[OrderPaymentTerms],
+        FieldMetadata(alias="paymentTerms"),
+        pydantic.Field(alias="paymentTerms", description="Invoice payment terms."),
     ] = None
 
     if IS_PYDANTIC_V2:

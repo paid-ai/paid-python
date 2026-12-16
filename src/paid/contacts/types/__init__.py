@@ -7,7 +7,15 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .create_contact_request_roles_item import CreateContactRequestRolesItem
-_dynamic_imports: typing.Dict[str, str] = {"CreateContactRequestRolesItem": ".create_contact_request_roles_item"}
+    from .list_contacts_request_include_archived import ListContactsRequestIncludeArchived
+    from .list_contacts_request_roles_item import ListContactsRequestRolesItem
+    from .update_contact_request_roles_item import UpdateContactRequestRolesItem
+_dynamic_imports: typing.Dict[str, str] = {
+    "CreateContactRequestRolesItem": ".create_contact_request_roles_item",
+    "ListContactsRequestIncludeArchived": ".list_contacts_request_include_archived",
+    "ListContactsRequestRolesItem": ".list_contacts_request_roles_item",
+    "UpdateContactRequestRolesItem": ".update_contact_request_roles_item",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +39,9 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["CreateContactRequestRolesItem"]
+__all__ = [
+    "CreateContactRequestRolesItem",
+    "ListContactsRequestIncludeArchived",
+    "ListContactsRequestRolesItem",
+    "UpdateContactRequestRolesItem",
+]

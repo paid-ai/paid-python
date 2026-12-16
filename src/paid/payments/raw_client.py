@@ -4,20 +4,29 @@ import datetime as dt
 import typing
 from json.decoder import JSONDecodeError
 
-from ..core.api_error import ApiError
+from ..core.api_error import ApiError as core_api_error_ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.datetime_utils import serialize_datetime
 from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
 from ..errors.bad_request_error import BadRequestError
+from ..errors.conflict_error import ConflictError
 from ..errors.forbidden_error import ForbiddenError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.not_found_error import NotFoundError
+from ..errors.service_unavailable_error import ServiceUnavailableError
+from ..errors.too_many_requests_error import TooManyRequestsError
+from ..errors.unauthorized_error import UnauthorizedError
+from ..types.api_error import ApiError as types_api_error_ApiError
 from ..types.payment import Payment
-from ..types.payment_create_status import PaymentCreateStatus
-from ..types.payment_list_response import PaymentListResponse
-from ..types.payment_type import PaymentType
+from ..types.payment_allocation_input import PaymentAllocationInput
+from ..types.payment_list import PaymentList
+from .types.create_payment_request_payment_method_type import CreatePaymentRequestPaymentMethodType
+from .types.list_payments_request_payment_method_type import ListPaymentsRequestPaymentMethodType
 from .types.list_payments_request_status import ListPaymentsRequestStatus
 
 # this is used as the default value for optional parameters
@@ -28,71 +37,137 @@ class RawPaymentsClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    def list_payments(
+    def list(
         self,
         *,
+        amount_unallocated_gt: typing.Optional[int] = None,
+        amount_unallocated_gte: typing.Optional[int] = None,
+        amount_unallocated_lt: typing.Optional[int] = None,
+        amount_unallocated_lte: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        payment_method: typing.Optional[str] = None,
+        payment_method_type: typing.Optional[ListPaymentsRequestPaymentMethodType] = None,
+        received_at_gte: typing.Optional[dt.datetime] = None,
+        received_at_lt: typing.Optional[dt.datetime] = None,
         status: typing.Optional[ListPaymentsRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[PaymentListResponse]:
+    ) -> SyncPager[Payment, PaymentList]:
         """
-        Lists payments for your organization
+        Lists payments, newest first by when they were recorded. Filter on `receivedAt` for when the money arrived. What paid an invoice is the payment allocations list.
 
         Parameters
         ----------
+        amount_unallocated_gt : typing.Optional[int]
+            More than this left to apply. `0` finds every payment with money left.
+
+        amount_unallocated_gte : typing.Optional[int]
+            At least this left to apply.
+
+        amount_unallocated_lt : typing.Optional[int]
+            Less than this left to apply.
+
+        amount_unallocated_lte : typing.Optional[int]
+            At most this left to apply.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        customer : typing.Optional[str]
+            Only this customer's payments: its `cus_` ID, your `externalId`, or one of its aliases.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
+        payment_method : typing.Optional[str]
+            Only payments made with this `pm_` payment method.
 
-        customer_id : typing.Optional[str]
-            Filter by Paid customer ID.
+        payment_method_type : typing.Optional[ListPaymentsRequestPaymentMethodType]
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Filter by your external customer ID.
+        received_at_gte : typing.Optional[dt.datetime]
+            Received at or after this time.
+
+        received_at_lt : typing.Optional[dt.datetime]
+            Received before this time.
 
         status : typing.Optional[ListPaymentsRequestStatus]
-            Filter by payment status.
+            `processing` while the processor works on a charge, `requiresAction` while the buyer owes a 3-D Secure step, `succeeded` once the money is in, `failed` when a charge didn't go through, `voided` once a recorded payment is voided. `failed` and `voided` are final. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[PaymentListResponse]
+        SyncPager[Payment, PaymentList]
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            "payments/",
+            "payments",
             method="GET",
             params={
+                "amountUnallocated[gt]": amount_unallocated_gt,
+                "amountUnallocated[gte]": amount_unallocated_gte,
+                "amountUnallocated[lt]": amount_unallocated_lt,
+                "amountUnallocated[lte]": amount_unallocated_lte,
+                "cursor": cursor,
+                "customer": customer,
                 "limit": limit,
-                "offset": offset,
-                "customerId": customer_id,
-                "externalCustomerId": external_customer_id,
+                "paymentMethod": payment_method,
+                "paymentMethodType": payment_method_type,
+                "receivedAt[gte]": serialize_datetime(received_at_gte) if received_at_gte is not None else None,
+                "receivedAt[lt]": serialize_datetime(received_at_lt) if received_at_lt is not None else None,
                 "status": status,
             },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    PaymentListResponse,
+                _parsed_response = typing.cast(
+                    PaymentList,
                     parse_obj_as(
-                        type_=PaymentListResponse,  # type: ignore
+                        type_=PaymentList,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return HttpResponse(response=_response, data=_data)
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+                _get_next = lambda: self.list(
+                    amount_unallocated_gt=amount_unallocated_gt,
+                    amount_unallocated_gte=amount_unallocated_gte,
+                    amount_unallocated_lt=amount_unallocated_lt,
+                    amount_unallocated_lte=amount_unallocated_lte,
+                    cursor=_parsed_next,
+                    customer=customer,
+                    limit=limit,
+                    payment_method=payment_method,
+                    payment_method_type=payment_method_type,
+                    received_at_gte=received_at_gte,
+                    received_at_lt=received_at_lt,
+                    status=status,
+                    request_options=request_options,
+                )
+                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
             if _response.status_code == 400:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -101,9 +176,9 @@ class RawPaymentsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -112,9 +187,31 @@ class RawPaymentsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -123,57 +220,77 @@ class RawPaymentsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def create_payment(
+    def create(
         self,
         *,
         amount: int,
         currency: str,
-        payment_type: PaymentType,
-        customer_id: typing.Optional[str] = OMIT,
-        external_customer_id: typing.Optional[str] = OMIT,
-        payment_date: typing.Optional[dt.datetime] = OMIT,
-        status: typing.Optional[PaymentCreateStatus] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        customer: str,
+        payment_method_type: CreatePaymentRequestPaymentMethodType,
+        allocations: typing.Optional[typing.Sequence[PaymentAllocationInput]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Payment]:
         """
-        Records a payment received from a customer, e.g. a bank transfer or check collected outside Paid. Allocate it to invoice lines with the payment allocations endpoints.
+        Records a payment received outside Paid, such as a wire or a check, as `succeeded`. `allocations` applies it to invoices in the same call, all or nothing. Payments through Paid's processor are created by Paid.
 
         Parameters
         ----------
         amount : int
-            Payment amount in cents (minor currency units).
+            What was paid, in minor units of `currency`.
 
         currency : str
-            Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
+            Lowercase ISO 4217 currency code, e.g. `usd`. One of your account's active currencies, or one the customer has an unpaid invoice in (finalized or written off, unpaid or partly paid), even if it is inactive or no longer on your account's list. The invoices of every customer under the same top-level parent count, as they do for `allocations`.
 
-        payment_type : PaymentType
+        customer : str
+            The customer who paid: its `cus_` ID, your `externalId`, or one of its aliases.
 
-        customer_id : typing.Optional[str]
-            Paid customer ID the payment belongs to.
+        payment_method_type : CreatePaymentRequestPaymentMethodType
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Your external customer ID the payment belongs to.
+        allocations : typing.Optional[typing.Sequence[PaymentAllocationInput]]
+            Invoices to apply the payment to, up to 50, in order. All or nothing: if one is refused, nothing is recorded.
 
-        payment_date : typing.Optional[dt.datetime]
-            When the payment was made (ISO 8601). Defaults to the current time.
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
 
-        status : typing.Optional[PaymentCreateStatus]
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Defaults to now; can't be in the future.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Key-value metadata stored on the payment.
+        reference : typing.Optional[str]
+            A check number, wire reference or remittance note, up to 255 characters.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -184,20 +301,23 @@ class RawPaymentsClient:
             201
         """
         _response = self._client_wrapper.httpx_client.request(
-            "payments/",
+            "payments",
             method="POST",
             json={
-                "customerId": customer_id,
-                "externalCustomerId": external_customer_id,
                 "amount": amount,
                 "currency": currency,
-                "paymentDate": payment_date,
-                "paymentType": payment_type,
-                "status": status,
+                "customer": customer,
+                "paymentMethodType": payment_method_type,
+                "allocations": convert_and_respect_annotation_metadata(
+                    object_=allocations, annotation=typing.Sequence[PaymentAllocationInput], direction="write"
+                ),
                 "metadata": metadata,
+                "receivedAt": received_at,
+                "reference": reference,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -216,9 +336,20 @@ class RawPaymentsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -227,9 +358,9 @@ class RawPaymentsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -238,9 +369,31 @@ class RawPaymentsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -249,25 +402,43 @@ class RawPaymentsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def get_payment(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> HttpResponse[Payment]:
+    def retrieve(
+        self, payment: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[Payment]:
         """
-        Get a payment by its ID
+        Returns one payment. `{payment}` takes the payment's `pay_` ID.
 
         Parameters
         ----------
-        id : str
+        payment : str
+            The payment's `pay_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -278,7 +449,7 @@ class RawPaymentsClient:
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            f"payments/{jsonable_encoder(id)}",
+            f"payments/{jsonable_encoder(payment)}",
             method="GET",
             request_options=request_options,
         )
@@ -296,9 +467,20 @@ class RawPaymentsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -307,9 +489,9 @@ class RawPaymentsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -318,9 +500,31 @@ class RawPaymentsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -329,88 +533,471 @@ class RawPaymentsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    def update(
+        self,
+        payment: str,
+        *,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[Payment]:
+        """
+        Changes `reference` and `metadata` on any payment, and `receivedAt` on a recorded one. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Only on a recorded payment; can't be in the future.
+
+        reference : typing.Optional[str]
+            A new reference, or `null` to clear it.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[Payment]
+            200
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"payments/{jsonable_encoder(payment)}",
+            method="PATCH",
+            json={
+                "metadata": metadata,
+                "receivedAt": received_at,
+                "reference": reference,
+            },
+            headers={
+                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    Payment,
+                    parse_obj_as(
+                        type_=Payment,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    def void(
+        self,
+        payment: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[Payment]:
+        """
+        Voids every allocation of a recorded payment, then the payment: its invoices owe what they did before it. Only a succeeded payment you recorded (`processor` is `null`); one through the processor is refunded there. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[Payment]
+            200
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"payments/{jsonable_encoder(payment)}/void",
+            method="POST",
+            headers={
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    Payment,
+                    parse_obj_as(
+                        type_=Payment,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
 
 class AsyncRawPaymentsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    async def list_payments(
+    async def list(
         self,
         *,
+        amount_unallocated_gt: typing.Optional[int] = None,
+        amount_unallocated_gte: typing.Optional[int] = None,
+        amount_unallocated_lt: typing.Optional[int] = None,
+        amount_unallocated_lte: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        payment_method: typing.Optional[str] = None,
+        payment_method_type: typing.Optional[ListPaymentsRequestPaymentMethodType] = None,
+        received_at_gte: typing.Optional[dt.datetime] = None,
+        received_at_lt: typing.Optional[dt.datetime] = None,
         status: typing.Optional[ListPaymentsRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[PaymentListResponse]:
+    ) -> AsyncPager[Payment, PaymentList]:
         """
-        Lists payments for your organization
+        Lists payments, newest first by when they were recorded. Filter on `receivedAt` for when the money arrived. What paid an invoice is the payment allocations list.
 
         Parameters
         ----------
+        amount_unallocated_gt : typing.Optional[int]
+            More than this left to apply. `0` finds every payment with money left.
+
+        amount_unallocated_gte : typing.Optional[int]
+            At least this left to apply.
+
+        amount_unallocated_lt : typing.Optional[int]
+            Less than this left to apply.
+
+        amount_unallocated_lte : typing.Optional[int]
+            At most this left to apply.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        customer : typing.Optional[str]
+            Only this customer's payments: its `cus_` ID, your `externalId`, or one of its aliases.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
+        payment_method : typing.Optional[str]
+            Only payments made with this `pm_` payment method.
 
-        customer_id : typing.Optional[str]
-            Filter by Paid customer ID.
+        payment_method_type : typing.Optional[ListPaymentsRequestPaymentMethodType]
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Filter by your external customer ID.
+        received_at_gte : typing.Optional[dt.datetime]
+            Received at or after this time.
+
+        received_at_lt : typing.Optional[dt.datetime]
+            Received before this time.
 
         status : typing.Optional[ListPaymentsRequestStatus]
-            Filter by payment status.
+            `processing` while the processor works on a charge, `requiresAction` while the buyer owes a 3-D Secure step, `succeeded` once the money is in, `failed` when a charge didn't go through, `voided` once a recorded payment is voided. `failed` and `voided` are final. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[PaymentListResponse]
+        AsyncPager[Payment, PaymentList]
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            "payments/",
+            "payments",
             method="GET",
             params={
+                "amountUnallocated[gt]": amount_unallocated_gt,
+                "amountUnallocated[gte]": amount_unallocated_gte,
+                "amountUnallocated[lt]": amount_unallocated_lt,
+                "amountUnallocated[lte]": amount_unallocated_lte,
+                "cursor": cursor,
+                "customer": customer,
                 "limit": limit,
-                "offset": offset,
-                "customerId": customer_id,
-                "externalCustomerId": external_customer_id,
+                "paymentMethod": payment_method,
+                "paymentMethodType": payment_method_type,
+                "receivedAt[gte]": serialize_datetime(received_at_gte) if received_at_gte is not None else None,
+                "receivedAt[lt]": serialize_datetime(received_at_lt) if received_at_lt is not None else None,
                 "status": status,
             },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    PaymentListResponse,
+                _parsed_response = typing.cast(
+                    PaymentList,
                     parse_obj_as(
-                        type_=PaymentListResponse,  # type: ignore
+                        type_=PaymentList,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return AsyncHttpResponse(response=_response, data=_data)
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+
+                async def _get_next():
+                    return await self.list(
+                        amount_unallocated_gt=amount_unallocated_gt,
+                        amount_unallocated_gte=amount_unallocated_gte,
+                        amount_unallocated_lt=amount_unallocated_lt,
+                        amount_unallocated_lte=amount_unallocated_lte,
+                        cursor=_parsed_next,
+                        customer=customer,
+                        limit=limit,
+                        payment_method=payment_method,
+                        payment_method_type=payment_method_type,
+                        received_at_gte=received_at_gte,
+                        received_at_lt=received_at_lt,
+                        status=status,
+                        request_options=request_options,
+                    )
+
+                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
             if _response.status_code == 400:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -419,9 +1006,9 @@ class AsyncRawPaymentsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -430,9 +1017,31 @@ class AsyncRawPaymentsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -441,57 +1050,77 @@ class AsyncRawPaymentsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def create_payment(
+    async def create(
         self,
         *,
         amount: int,
         currency: str,
-        payment_type: PaymentType,
-        customer_id: typing.Optional[str] = OMIT,
-        external_customer_id: typing.Optional[str] = OMIT,
-        payment_date: typing.Optional[dt.datetime] = OMIT,
-        status: typing.Optional[PaymentCreateStatus] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        customer: str,
+        payment_method_type: CreatePaymentRequestPaymentMethodType,
+        allocations: typing.Optional[typing.Sequence[PaymentAllocationInput]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Payment]:
         """
-        Records a payment received from a customer, e.g. a bank transfer or check collected outside Paid. Allocate it to invoice lines with the payment allocations endpoints.
+        Records a payment received outside Paid, such as a wire or a check, as `succeeded`. `allocations` applies it to invoices in the same call, all or nothing. Payments through Paid's processor are created by Paid.
 
         Parameters
         ----------
         amount : int
-            Payment amount in cents (minor currency units).
+            What was paid, in minor units of `currency`.
 
         currency : str
-            Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
+            Lowercase ISO 4217 currency code, e.g. `usd`. One of your account's active currencies, or one the customer has an unpaid invoice in (finalized or written off, unpaid or partly paid), even if it is inactive or no longer on your account's list. The invoices of every customer under the same top-level parent count, as they do for `allocations`.
 
-        payment_type : PaymentType
+        customer : str
+            The customer who paid: its `cus_` ID, your `externalId`, or one of its aliases.
 
-        customer_id : typing.Optional[str]
-            Paid customer ID the payment belongs to.
+        payment_method_type : CreatePaymentRequestPaymentMethodType
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Your external customer ID the payment belongs to.
+        allocations : typing.Optional[typing.Sequence[PaymentAllocationInput]]
+            Invoices to apply the payment to, up to 50, in order. All or nothing: if one is refused, nothing is recorded.
 
-        payment_date : typing.Optional[dt.datetime]
-            When the payment was made (ISO 8601). Defaults to the current time.
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
 
-        status : typing.Optional[PaymentCreateStatus]
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Defaults to now; can't be in the future.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Key-value metadata stored on the payment.
+        reference : typing.Optional[str]
+            A check number, wire reference or remittance note, up to 255 characters.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -502,20 +1131,23 @@ class AsyncRawPaymentsClient:
             201
         """
         _response = await self._client_wrapper.httpx_client.request(
-            "payments/",
+            "payments",
             method="POST",
             json={
-                "customerId": customer_id,
-                "externalCustomerId": external_customer_id,
                 "amount": amount,
                 "currency": currency,
-                "paymentDate": payment_date,
-                "paymentType": payment_type,
-                "status": status,
+                "customer": customer,
+                "paymentMethodType": payment_method_type,
+                "allocations": convert_and_respect_annotation_metadata(
+                    object_=allocations, annotation=typing.Sequence[PaymentAllocationInput], direction="write"
+                ),
                 "metadata": metadata,
+                "receivedAt": received_at,
+                "reference": reference,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -534,9 +1166,20 @@ class AsyncRawPaymentsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -545,9 +1188,9 @@ class AsyncRawPaymentsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -556,9 +1199,31 @@ class AsyncRawPaymentsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -567,27 +1232,43 @@ class AsyncRawPaymentsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def get_payment(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+    async def retrieve(
+        self, payment: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[Payment]:
         """
-        Get a payment by its ID
+        Returns one payment. `{payment}` takes the payment's `pay_` ID.
 
         Parameters
         ----------
-        id : str
+        payment : str
+            The payment's `pay_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -598,7 +1279,7 @@ class AsyncRawPaymentsClient:
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            f"payments/{jsonable_encoder(id)}",
+            f"payments/{jsonable_encoder(payment)}",
             method="GET",
             request_options=request_options,
         )
@@ -616,9 +1297,20 @@ class AsyncRawPaymentsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -627,9 +1319,9 @@ class AsyncRawPaymentsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -638,9 +1330,31 @@ class AsyncRawPaymentsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -649,14 +1363,328 @@ class AsyncRawPaymentsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    async def update(
+        self,
+        payment: str,
+        *,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[Payment]:
+        """
+        Changes `reference` and `metadata` on any payment, and `receivedAt` on a recorded one. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Only on a recorded payment; can't be in the future.
+
+        reference : typing.Optional[str]
+            A new reference, or `null` to clear it.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[Payment]
+            200
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"payments/{jsonable_encoder(payment)}",
+            method="PATCH",
+            json={
+                "metadata": metadata,
+                "receivedAt": received_at,
+                "reference": reference,
+            },
+            headers={
+                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    Payment,
+                    parse_obj_as(
+                        type_=Payment,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    async def void(
+        self,
+        payment: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[Payment]:
+        """
+        Voids every allocation of a recorded payment, then the payment: its invoices owe what they did before it. Only a succeeded payment you recorded (`processor` is `null`); one through the processor is refunded there. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[Payment]
+            200
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"payments/{jsonable_encoder(payment)}/void",
+            method="POST",
+            headers={
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    Payment,
+                    parse_obj_as(
+                        type_=Payment,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )

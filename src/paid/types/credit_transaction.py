@@ -7,78 +7,111 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .credit_transaction_currency import CreditTransactionCurrency
-from .credit_transaction_customer import CreditTransactionCustomer
-from .credit_transaction_product import CreditTransactionProduct
+from .credit_transaction_object import CreditTransactionObject
+from .credit_transaction_reason import CreditTransactionReason
 from .credit_transaction_type import CreditTransactionType
 
 
 class CreditTransaction(UniversalBaseModel):
+    """
+    One entry in the credit ledger: credits granted, spent, expired, or a void of one of those, on one of a customer's grants.
+    """
+
     id: str = pydantic.Field()
     """
-    Unique identifier for this credit transaction.
+    The credit transaction's ID.
     """
 
-    customer: CreditTransactionCustomer
-    credit_currency: typing_extensions.Annotated[
-        CreditTransactionCurrency, FieldMetadata(alias="creditCurrency"), pydantic.Field(alias="creditCurrency")
-    ]
-    type: CreditTransactionType = pydantic.Field()
+    object: CreditTransactionObject = pydantic.Field()
     """
-    Transaction type: `grant` adds credits, `spend` consumes them (negative amount), except a reversal, which is a `spend` with a positive amount that undoes an earlier spend, `pendingGrant` records credits awaiting payment.
+    The type of object. Always `creditTransaction`.
     """
 
-    amount: str = pydantic.Field()
-    """
-    Exact signed transaction amount in credits, as a decimal string: positive for grants, negative for spends, except a reversal, which is a `spend` with a positive amount. Exact at any magnitude, and at the full 6 decimal places.
-    """
-
-    origin_code: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="originCode"),
-        pydantic.Field(
-            alias="originCode",
-            description="Origin of the credit pool this transaction touched (e.g. `purchased`, or a custom label). `unknown` when the transaction is not linked to a pool with an origin.",
-        ),
-    ]
-    event_name: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="eventName"),
-        pydantic.Field(
-            alias="eventName",
-            description="Usage event that produced this spend. Null for grants and non-signal spends.",
-        ),
-    ] = None
-    signal_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="signalId"),
-        pydantic.Field(
-            alias="signalId",
-            description="ID of the usage signal that produced this spend, resolvable via `GET /api/v2/signals/{id}`, or in bulk for a whole page via `POST /api/v2/signals/lookup` (both include the signal's data payload). Null for grants and non-signal spends.",
-        ),
-    ] = None
-    reverses_transaction_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="reversesTransactionId"),
-        pydantic.Field(
-            alias="reversesTransactionId",
-            description="ID of the spend transaction this row reverses: the `id` of that spend, which may be on another page or outside the date range of the same request. Set only on the reversal that undoes the spend of a voided signal (a `spend` row with a positive amount); null on every other row. A reversal undoes the spend, but does not by itself mean spendable credits were restored: credits that have already expired are not.",
-        ),
-    ] = None
-    order_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="orderId"),
-        pydantic.Field(alias="orderId", description="Paid order display ID this transaction is linked to, if any."),
-    ] = None
-    product: typing.Optional[CreditTransactionProduct] = None
     created_at: typing_extensions.Annotated[
         dt.datetime,
         FieldMetadata(alias="createdAt"),
         pydantic.Field(
             alias="createdAt",
-            description="When the originating signal was recorded, or when the transaction was recorded if it has no signal. For a reversal, when the reversal was recorded: the time of the void, which is the date the list filters and orders it by.",
+            description="When the entry is listed, which can differ from `occurredAt`. The list is ordered by it.",
         ),
     ]
+    amount: str = pydantic.Field()
+    """
+    The credits that moved, signed from the grant's side: negative when credits leave the grant (a spend, an expiry, a grant's void), positive when they come in (a grant, a spend's void, or a `grantVoid` or `expiry` that late usage takes part of back).
+    """
+
+    credit_currency: typing_extensions.Annotated[
+        str,
+        FieldMetadata(alias="creditCurrency"),
+        pydantic.Field(alias="creditCurrency", description="The key of the credit currency the credits are in."),
+    ]
+    customer: str = pydantic.Field()
+    """
+    The `cus_` ID of the customer whose credits moved.
+    """
+
+    customer_unit: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="customerUnit"),
+        pydantic.Field(
+            alias="customerUnit",
+            description="The `cu_` ID of the customer unit the usage behind a spend, or behind the spend a void undoes, named; null when it named none, names no unit of the customer, or the spend is `migrated`.",
+        ),
+    ] = None
+    event_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="eventName"),
+        pydantic.Field(
+            alias="eventName",
+            description="The name of the event whose usage a spend, or the spend a void undoes, was for; null on a `migrated` spend, the void of one, usage that was not an event, and every other entry.",
+        ),
+    ] = None
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    occurred_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="occurredAt"),
+        pydantic.Field(
+            alias="occurredAt",
+            description="When the entry applies: when the usage happened, when the grant started counting, or when the credits expired.",
+        ),
+    ]
+    order: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The `ord_` ID of the order whose usage a spend, or the spend a void undoes, was for; null on a `migrated` spend, the void of one, and every other entry.
+    """
+
+    product: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The `prod_` ID of the product the entry is for, or null when it names none.
+    """
+
+    reason: CreditTransactionReason = pydantic.Field()
+    """
+    Why the entry was written; never null. A `grant` is `purchased`, `promotion` or `manual`, or `lateUsage` for a grant that pays for usage that arrived late. A `grantVoid` is `orderDeactivated`, `seatRemoved`, `invoiceVoided`, `amendment`, `promotion`, `migrated` (taken back before the account moved to Paid's current ledger, with no cause recorded) or `lateUsage` when a late-usage grant is taken back. A `spend` is `usage`, `overage` for usage beyond the customer's grants, or `migrated` for usage from before the account's migration, which names no order, event or unit. A `spendVoid` is `eventVoided` when the event behind the usage was voided, or `coveredByGrant` when a later grant paid for overage; whether the spend it undid was overage is that spend's reason, through `voids`. An `expiry` is `periodEnd`, `windowEnd` or `migrated`. A positive `grantVoid` or `expiry` with `voids` set is usage dated before the ending taking part of it back, and keeps the reason of the ending it takes back. More reasons may be added.
+    """
+
+    type: CreditTransactionType = pydantic.Field()
+    """
+    What the entry does to the grant's credits: `grant` adds them, `grantVoid` takes back what a grant gave, `spend` uses them, `spendVoid` undoes a spend, and `expiry` forfeits what was left when a grant ended. More types may be added.
+    """
+
+    voids: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The `ctxn_` ID of the entry this one undoes: the spend a `spendVoid` undoes, the `grantVoid` a positive `grantVoid` takes part of back, or the `expiry` a positive `expiry` takes part of back. Null on every other entry.
+    """
+
+    credit_grant: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="creditGrant"),
+        pydantic.Field(
+            alias="creditGrant",
+            description="The `cgr_` ID of the credit grant this entry moved credits on, or `null` for entries on a grant that pays for late usage, which `/v1/credit-grants` doesn't list. Requires `Paid-Beta: credit_grants=v1`.",
+        ),
+    ] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

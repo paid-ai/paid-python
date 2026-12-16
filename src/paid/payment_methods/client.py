@@ -3,12 +3,14 @@
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
-from ..types.empty_response import EmptyResponse
+from ..types.create_payment_method_request import CreatePaymentMethodRequest
 from ..types.payment_method import PaymentMethod
-from ..types.payment_method_list_response import PaymentMethodListResponse
-from ..types.payment_method_setup import PaymentMethodSetup
+from ..types.payment_method_list import PaymentMethodList
 from .raw_client import AsyncRawPaymentMethodsClient, RawPaymentMethodsClient
+from .types.list_payment_methods_request_include_archived import ListPaymentMethodsRequestIncludeArchived
+from .types.list_payment_methods_request_type import ListPaymentMethodsRequestType
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -29,36 +31,42 @@ class PaymentMethodsClient:
         """
         return self._raw_client
 
-    def list_payment_methods(
+    def list(
         self,
         *,
+        customer: str,
+        cursor: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListPaymentMethodsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        type: typing.Optional[ListPaymentMethodsRequestType] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentMethodListResponse:
+    ) -> SyncPager[PaymentMethod, PaymentMethodList]:
         """
-        Lists the payment methods saved for a customer
+        Lists a customer's payment methods, newest first. Archived ones are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
+        customer : str
+            The customer whose payment methods to list: its `cus_` ID, your `externalId`, or one of its aliases.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        include_archived : typing.Optional[ListPaymentMethodsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
-
-        customer_id : typing.Optional[str]
-            Filter by Paid customer ID.
-
-        external_customer_id : typing.Optional[str]
-            Filter by your external customer ID.
+        type : typing.Optional[ListPaymentMethodsRequestType]
+            The kind of payment method, and the name of the sub-object that describes it. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentMethodListResponse
+        SyncPager[PaymentMethod, PaymentMethodList]
             200
 
         Examples
@@ -66,151 +74,93 @@ class PaymentMethodsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payment_methods.list_payment_methods(
-            customer_id="cus_1234abcd",
+        response = client.payment_methods.list(
+            customer="cus_W4bT3c",
         )
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_payment_methods(
+        return self._raw_client.list(
+            customer=customer,
+            cursor=cursor,
+            include_archived=include_archived,
             limit=limit,
-            offset=offset,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
+            type=type,
             request_options=request_options,
         )
-        return _response.data
 
-    def create_payment_method(
+    def create(
         self,
         *,
-        confirmation_token: str,
-        customer_id: typing.Optional[str] = OMIT,
-        external_customer_id: typing.Optional[str] = OMIT,
-        return_url: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        request: CreatePaymentMethodRequest,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentMethodSetup:
-        """
-        Starts attaching a payment method to a customer by exchanging a client-side confirmation token for a setup intent. Complete any additional authentication client-side using the returned client secret.
-
-        Parameters
-        ----------
-        confirmation_token : str
-            Confirmation token generated client-side by the payment processor's elements (e.g. a Stripe ConfirmationToken ID).
-
-        customer_id : typing.Optional[str]
-            Paid customer ID to attach the payment method to.
-
-        external_customer_id : typing.Optional[str]
-            Your external customer ID to attach the payment method to.
-
-        return_url : typing.Optional[str]
-            URL the customer is redirected to after completing any additional authentication step (e.g. 3-D Secure).
-
-        metadata : typing.Optional[typing.Dict[str, str]]
-            Key-value metadata stored on the setup intent.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        PaymentMethodSetup
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.payment_methods.create_payment_method(
-            confirmation_token="ctoken_1NXWPnLkdIwHu7ix",
-        )
-        """
-        _response = self._raw_client.create_payment_method(
-            confirmation_token=confirmation_token,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
-            return_url=return_url,
-            metadata=metadata,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_payment_method(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> PaymentMethod:
-        """
-        Get a payment method by its ID
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        PaymentMethod
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.payment_methods.get_payment_method(
-            id="id",
-        )
-        """
-        _response = self._raw_client.get_payment_method(id, request_options=request_options)
-        return _response.data
-
-    def delete_payment_method(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Detaches a payment method from the customer and removes it from the payment processor
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.payment_methods.delete_payment_method(
-            id="id",
-        )
-        """
-        _response = self._raw_client.delete_payment_method(id, request_options=request_options)
-        return _response.data
-
-    def update_default_payment_method(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> PaymentMethod:
         """
-        Makes this payment method the customer's default for future charges
+        Adds a payment method that needs no buyer step: a card already attached to the customer at the processor (`type: card`), or a dedicated bank transfer account (`type: bankTransfer`), which returns the existing account for that currency with a 200 if there is one, un-archiving it if needed. Bank transfer accounts are in early access: an account without them gets 403 `feature_not_enabled` with `param: "type"` (500 `api_error` when Paid can't check), before the customer is looked up. To collect a new card, create a payment method setup.
 
         Parameters
         ----------
-        id : str
+        request : CreatePaymentMethodRequest
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentMethod
+            200
+
+        Examples
+        --------
+        from paid import (
+            CreatePaymentMethodRequest_Card,
+            CreatePaymentMethodRequestCardCard,
+            CreatePaymentMethodRequestCardCardProcessor,
+            Paid,
+        )
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payment_methods.create(
+            request=CreatePaymentMethodRequest_Card(
+                card=CreatePaymentMethodRequestCardCard(
+                    processor=CreatePaymentMethodRequestCardCardProcessor(
+                        id="pm_1QxR2a",
+                        type="stripe",
+                    ),
+                ),
+                customer="cus_W4bT3c",
+            ),
+        )
+        """
+        _response = self._raw_client.create(
+            request=request, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    def retrieve(
+        self, payment_method: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> PaymentMethod:
+        """
+        Returns one payment method, archived or not. `{paymentMethod}` takes the payment method's `pm_` ID.
+
+        Parameters
+        ----------
+        payment_method : str
+            The payment method's `pm_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -225,13 +175,58 @@ class PaymentMethodsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payment_methods.update_default_payment_method(
-            id="id",
+        client.payment_methods.retrieve(
+            payment_method="paymentMethod",
         )
         """
-        _response = self._raw_client.update_default_payment_method(id, request_options=request_options)
+        _response = self._raw_client.retrieve(payment_method, request_options=request_options)
+        return _response.data
+
+    def archive(
+        self,
+        payment_method: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentMethod:
+        """
+        Withdraws the instruction: a card is detached at the processor so it can't be charged again, and a bank transfer account leaves new invoices but keeps receiving transfers. It stays readable, so past payments still resolve it. Archiving the default moves it to the newest remaining card, otherwise the newest bank transfer account. `{paymentMethod}` takes the payment method's `pm_` ID.
+
+        Parameters
+        ----------
+        payment_method : str
+            The payment method's `pm_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentMethod
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payment_methods.archive(
+            payment_method="paymentMethod",
+        )
+        """
+        _response = self._raw_client.archive(
+            payment_method, idempotency_key=idempotency_key, request_options=request_options
+        )
         return _response.data
 
 
@@ -250,36 +245,42 @@ class AsyncPaymentMethodsClient:
         """
         return self._raw_client
 
-    async def list_payment_methods(
+    async def list(
         self,
         *,
+        customer: str,
+        cursor: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListPaymentMethodsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        type: typing.Optional[ListPaymentMethodsRequestType] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentMethodListResponse:
+    ) -> AsyncPager[PaymentMethod, PaymentMethodList]:
         """
-        Lists the payment methods saved for a customer
+        Lists a customer's payment methods, newest first. Archived ones are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
+        customer : str
+            The customer whose payment methods to list: its `cus_` ID, your `externalId`, or one of its aliases.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        include_archived : typing.Optional[ListPaymentMethodsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
-
-        customer_id : typing.Optional[str]
-            Filter by Paid customer ID.
-
-        external_customer_id : typing.Optional[str]
-            Filter by your external customer ID.
+        type : typing.Optional[ListPaymentMethodsRequestType]
+            The kind of payment method, and the name of the sub-object that describes it. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentMethodListResponse
+        AsyncPager[PaymentMethod, PaymentMethodList]
             200
 
         Examples
@@ -289,103 +290,108 @@ class AsyncPaymentMethodsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payment_methods.list_payment_methods(
-                customer_id="cus_1234abcd",
+            response = await client.payment_methods.list(
+                customer="cus_W4bT3c",
             )
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_payment_methods(
+        return await self._raw_client.list(
+            customer=customer,
+            cursor=cursor,
+            include_archived=include_archived,
             limit=limit,
-            offset=offset,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
+            type=type,
             request_options=request_options,
         )
-        return _response.data
 
-    async def create_payment_method(
+    async def create(
         self,
         *,
-        confirmation_token: str,
-        customer_id: typing.Optional[str] = OMIT,
-        external_customer_id: typing.Optional[str] = OMIT,
-        return_url: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        request: CreatePaymentMethodRequest,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentMethodSetup:
+    ) -> PaymentMethod:
         """
-        Starts attaching a payment method to a customer by exchanging a client-side confirmation token for a setup intent. Complete any additional authentication client-side using the returned client secret.
+        Adds a payment method that needs no buyer step: a card already attached to the customer at the processor (`type: card`), or a dedicated bank transfer account (`type: bankTransfer`), which returns the existing account for that currency with a 200 if there is one, un-archiving it if needed. Bank transfer accounts are in early access: an account without them gets 403 `feature_not_enabled` with `param: "type"` (500 `api_error` when Paid can't check), before the customer is looked up. To collect a new card, create a payment method setup.
 
         Parameters
         ----------
-        confirmation_token : str
-            Confirmation token generated client-side by the payment processor's elements (e.g. a Stripe ConfirmationToken ID).
+        request : CreatePaymentMethodRequest
 
-        customer_id : typing.Optional[str]
-            Paid customer ID to attach the payment method to.
-
-        external_customer_id : typing.Optional[str]
-            Your external customer ID to attach the payment method to.
-
-        return_url : typing.Optional[str]
-            URL the customer is redirected to after completing any additional authentication step (e.g. 3-D Secure).
-
-        metadata : typing.Optional[typing.Dict[str, str]]
-            Key-value metadata stored on the setup intent.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentMethodSetup
-            201
+        PaymentMethod
+            200
 
         Examples
         --------
         import asyncio
 
-        from paid import AsyncPaid
+        from paid import (
+            AsyncPaid,
+            CreatePaymentMethodRequest_Card,
+            CreatePaymentMethodRequestCardCard,
+            CreatePaymentMethodRequestCardCardProcessor,
+        )
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payment_methods.create_payment_method(
-                confirmation_token="ctoken_1NXWPnLkdIwHu7ix",
+            await client.payment_methods.create(
+                request=CreatePaymentMethodRequest_Card(
+                    card=CreatePaymentMethodRequestCardCard(
+                        processor=CreatePaymentMethodRequestCardCardProcessor(
+                            id="pm_1QxR2a",
+                            type="stripe",
+                        ),
+                    ),
+                    customer="cus_W4bT3c",
+                ),
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_payment_method(
-            confirmation_token=confirmation_token,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
-            return_url=return_url,
-            metadata=metadata,
-            request_options=request_options,
+        _response = await self._raw_client.create(
+            request=request, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data
 
-    async def get_payment_method(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+    async def retrieve(
+        self, payment_method: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> PaymentMethod:
         """
-        Get a payment method by its ID
+        Returns one payment method, archived or not. `{paymentMethod}` takes the payment method's `pm_` ID.
 
         Parameters
         ----------
-        id : str
+        payment_method : str
+            The payment method's `pm_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -402,70 +408,39 @@ class AsyncPaymentMethodsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payment_methods.get_payment_method(
-                id="id",
+            await client.payment_methods.retrieve(
+                payment_method="paymentMethod",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.get_payment_method(id, request_options=request_options)
+        _response = await self._raw_client.retrieve(payment_method, request_options=request_options)
         return _response.data
 
-    async def delete_payment_method(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Detaches a payment method from the customer and removes it from the payment processor
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.payment_methods.delete_payment_method(
-                id="id",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_payment_method(id, request_options=request_options)
-        return _response.data
-
-    async def update_default_payment_method(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+    async def archive(
+        self,
+        payment_method: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> PaymentMethod:
         """
-        Makes this payment method the customer's default for future charges
+        Withdraws the instruction: a card is detached at the processor so it can't be charged again, and a bank transfer account leaves new invoices but keeps receiving transfers. It stays readable, so past payments still resolve it. Archiving the default moves it to the newest remaining card, otherwise the newest bank transfer account. `{paymentMethod}` takes the payment method's `pm_` ID.
 
         Parameters
         ----------
-        id : str
+        payment_method : str
+            The payment method's `pm_` ID.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -482,17 +457,21 @@ class AsyncPaymentMethodsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payment_methods.update_default_payment_method(
-                id="id",
+            await client.payment_methods.archive(
+                payment_method="paymentMethod",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_default_payment_method(id, request_options=request_options)
+        _response = await self._raw_client.archive(
+            payment_method, idempotency_key=idempotency_key, request_options=request_options
+        )
         return _response.data

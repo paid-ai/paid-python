@@ -3,11 +3,14 @@
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
-from ..types.payment_allocation_create_response import PaymentAllocationCreateResponse
-from ..types.payment_allocation_input import PaymentAllocationInput
-from ..types.payment_allocation_list_response import PaymentAllocationListResponse
+from ..types.payment_allocation import PaymentAllocation
+from ..types.payment_allocation_list import PaymentAllocationList
 from .raw_client import AsyncRawPaymentAllocationsClient, RawPaymentAllocationsClient
+from .types.list_payment_allocations_request_expand_item import ListPaymentAllocationsRequestExpandItem
+from .types.list_payment_allocations_request_status import ListPaymentAllocationsRequestStatus
+from .types.retrieve_payment_allocations_request_expand_item import RetrievePaymentAllocationsRequestExpandItem
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -28,36 +31,50 @@ class PaymentAllocationsClient:
         """
         return self._raw_client
 
-    def list_payment_allocations(
+    def list(
         self,
         *,
+        cursor: typing.Optional[str] = None,
+        expand: typing.Optional[
+            typing.Union[
+                ListPaymentAllocationsRequestExpandItem, typing.Sequence[ListPaymentAllocationsRequestExpandItem]
+            ]
+        ] = None,
+        invoice: typing.Optional[str] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        payment_id: typing.Optional[str] = None,
-        invoice_id: typing.Optional[str] = None,
+        payment: typing.Optional[str] = None,
+        status: typing.Optional[ListPaymentAllocationsRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentAllocationListResponse:
+    ) -> SyncPager[PaymentAllocation, PaymentAllocationList]:
         """
-        Lists payment allocations for a payment or an invoice
+        Lists where one payment went (`payment`) or what paid one invoice (`invoice`), newest first, voided allocations included.
 
         Parameters
         ----------
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        expand : typing.Optional[typing.Union[ListPaymentAllocationsRequestExpandItem, typing.Sequence[ListPaymentAllocationsRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+
+        invoice : typing.Optional[str]
+            What paid this `inv_`. Send exactly one of `payment` and `invoice`.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
+        payment : typing.Optional[str]
+            Where this `pay_` went. Send exactly one of `payment` and `invoice`.
 
-        payment_id : typing.Optional[str]
-            Filter by the payment the amounts were allocated from.
-
-        invoice_id : typing.Optional[str]
-            Filter by the invoice the allocated lines belong to.
+        status : typing.Optional[ListPaymentAllocationsRequestStatus]
+            `active` while the money is applied to the invoice, `voided` once `void` reverses it, which is final. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentAllocationListResponse
+        SyncPager[PaymentAllocation, PaymentAllocationList]
             200
 
         Examples
@@ -65,63 +82,222 @@ class PaymentAllocationsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payment_allocations.list_payment_allocations(
-            payment_id="pay_1234abcd",
-            invoice_id="inv_1234abcd",
-        )
+        response = client.payment_allocations.list()
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_payment_allocations(
-            limit=limit, offset=offset, payment_id=payment_id, invoice_id=invoice_id, request_options=request_options
+        return self._raw_client.list(
+            cursor=cursor,
+            expand=expand,
+            invoice=invoice,
+            limit=limit,
+            payment=payment,
+            status=status,
+            request_options=request_options,
         )
-        return _response.data
 
-    def create_payment_allocation(
+    def create(
         self,
         *,
-        payment_id: str,
-        allocations: typing.Sequence[PaymentAllocationInput],
+        invoice: str,
+        payment: str,
+        amount: typing.Optional[int] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentAllocationCreateResponse:
+    ) -> PaymentAllocation:
         """
-        Allocates a payment across one or more invoice lines of posted invoices, in the payment's currency. When an invoice becomes fully paid, its credit entitlements are processed. Returns 409 when a concurrent allocation has already spent the balance.
+        Applies a succeeded payment to a finalized or written-off (`uncollectible`) invoice of the same customer, in the payment's currency. Leave out `amount` to pay what the invoice still owes, up to what's left of the payment. Paid spreads it across the invoice's open lines, and an invoice paid in full becomes `paid`; a written-off one paid in full is `finalized` again.
 
         Parameters
         ----------
-        payment_id : str
-            The payment to allocate from.
+        invoice : str
+            The `inv_` to pay. It must be finalized or written off (`uncollectible`).
 
-        allocations : typing.Sequence[PaymentAllocationInput]
-            Invoice lines to allocate the payment to.
+        payment : str
+            The `pay_` to apply. It must have succeeded.
+
+        amount : typing.Optional[int]
+            Minor units of the payment's currency. Leave it out to pay what the invoice still owes, up to what's left of the payment.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentAllocationCreateResponse
+        PaymentAllocation
             201
 
         Examples
         --------
-        from paid import Paid, PaymentAllocationInput
+        from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payment_allocations.create_payment_allocation(
-            payment_id="pay_1234abcd",
-            allocations=[
-                PaymentAllocationInput(
-                    invoice_line_id="invoiceLineId",
-                    amount=15000,
-                )
-            ],
+        client.payment_allocations.create(
+            invoice="inv_3Sa90Kd",
+            payment="pay_7Lq2Xn",
         )
         """
-        _response = self._raw_client.create_payment_allocation(
-            payment_id=payment_id, allocations=allocations, request_options=request_options
+        _response = self._raw_client.create(
+            invoice=invoice,
+            payment=payment,
+            amount=amount,
+            metadata=metadata,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def retrieve(
+        self,
+        payment_allocation: str,
+        *,
+        expand: typing.Optional[
+            typing.Union[
+                RetrievePaymentAllocationsRequestExpandItem,
+                typing.Sequence[RetrievePaymentAllocationsRequestExpandItem],
+            ]
+        ] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentAllocation:
+        """
+        Returns one payment allocation, active or voided. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+
+        Parameters
+        ----------
+        payment_allocation : str
+            The payment allocation's `palloc_` ID.
+
+        expand : typing.Optional[typing.Union[RetrievePaymentAllocationsRequestExpandItem, typing.Sequence[RetrievePaymentAllocationsRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentAllocation
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payment_allocations.retrieve(
+            payment_allocation="paymentAllocation",
+        )
+        """
+        _response = self._raw_client.retrieve(payment_allocation, expand=expand, request_options=request_options)
+        return _response.data
+
+    def update(
+        self,
+        payment_allocation: str,
+        *,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentAllocation:
+        """
+        Changes `metadata`, the only field that can change. To move money, void the allocation and allocate again. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+
+        Parameters
+        ----------
+        payment_allocation : str
+            The payment allocation's `palloc_` ID.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentAllocation
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payment_allocations.update(
+            payment_allocation="paymentAllocation",
+        )
+        """
+        _response = self._raw_client.update(
+            payment_allocation, metadata=metadata, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    def void(
+        self,
+        payment_allocation: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentAllocation:
+        """
+        Reverses all of it: the invoice owes it again and the payment has it to apply elsewhere. Credit grants an invoice's payment already triggered stay. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+
+        Parameters
+        ----------
+        payment_allocation : str
+            The payment allocation's `palloc_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentAllocation
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payment_allocations.void(
+            payment_allocation="paymentAllocation",
+        )
+        """
+        _response = self._raw_client.void(
+            payment_allocation, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data
 
@@ -141,36 +317,50 @@ class AsyncPaymentAllocationsClient:
         """
         return self._raw_client
 
-    async def list_payment_allocations(
+    async def list(
         self,
         *,
+        cursor: typing.Optional[str] = None,
+        expand: typing.Optional[
+            typing.Union[
+                ListPaymentAllocationsRequestExpandItem, typing.Sequence[ListPaymentAllocationsRequestExpandItem]
+            ]
+        ] = None,
+        invoice: typing.Optional[str] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        payment_id: typing.Optional[str] = None,
-        invoice_id: typing.Optional[str] = None,
+        payment: typing.Optional[str] = None,
+        status: typing.Optional[ListPaymentAllocationsRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentAllocationListResponse:
+    ) -> AsyncPager[PaymentAllocation, PaymentAllocationList]:
         """
-        Lists payment allocations for a payment or an invoice
+        Lists where one payment went (`payment`) or what paid one invoice (`invoice`), newest first, voided allocations included.
 
         Parameters
         ----------
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        expand : typing.Optional[typing.Union[ListPaymentAllocationsRequestExpandItem, typing.Sequence[ListPaymentAllocationsRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+
+        invoice : typing.Optional[str]
+            What paid this `inv_`. Send exactly one of `payment` and `invoice`.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
+        payment : typing.Optional[str]
+            Where this `pay_` went. Send exactly one of `payment` and `invoice`.
 
-        payment_id : typing.Optional[str]
-            Filter by the payment the amounts were allocated from.
-
-        invoice_id : typing.Optional[str]
-            Filter by the invoice the allocated lines belong to.
+        status : typing.Optional[ListPaymentAllocationsRequestStatus]
+            `active` while the money is applied to the invoice, `voided` once `void` reverses it, which is final. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentAllocationListResponse
+        AsyncPager[PaymentAllocation, PaymentAllocationList]
             200
 
         Examples
@@ -180,76 +370,260 @@ class AsyncPaymentAllocationsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payment_allocations.list_payment_allocations(
-                payment_id="pay_1234abcd",
-                invoice_id="inv_1234abcd",
-            )
+            response = await client.payment_allocations.list()
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_payment_allocations(
-            limit=limit, offset=offset, payment_id=payment_id, invoice_id=invoice_id, request_options=request_options
+        return await self._raw_client.list(
+            cursor=cursor,
+            expand=expand,
+            invoice=invoice,
+            limit=limit,
+            payment=payment,
+            status=status,
+            request_options=request_options,
         )
-        return _response.data
 
-    async def create_payment_allocation(
+    async def create(
         self,
         *,
-        payment_id: str,
-        allocations: typing.Sequence[PaymentAllocationInput],
+        invoice: str,
+        payment: str,
+        amount: typing.Optional[int] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentAllocationCreateResponse:
+    ) -> PaymentAllocation:
         """
-        Allocates a payment across one or more invoice lines of posted invoices, in the payment's currency. When an invoice becomes fully paid, its credit entitlements are processed. Returns 409 when a concurrent allocation has already spent the balance.
+        Applies a succeeded payment to a finalized or written-off (`uncollectible`) invoice of the same customer, in the payment's currency. Leave out `amount` to pay what the invoice still owes, up to what's left of the payment. Paid spreads it across the invoice's open lines, and an invoice paid in full becomes `paid`; a written-off one paid in full is `finalized` again.
 
         Parameters
         ----------
-        payment_id : str
-            The payment to allocate from.
+        invoice : str
+            The `inv_` to pay. It must be finalized or written off (`uncollectible`).
 
-        allocations : typing.Sequence[PaymentAllocationInput]
-            Invoice lines to allocate the payment to.
+        payment : str
+            The `pay_` to apply. It must have succeeded.
+
+        amount : typing.Optional[int]
+            Minor units of the payment's currency. Leave it out to pay what the invoice still owes, up to what's left of the payment.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentAllocationCreateResponse
+        PaymentAllocation
             201
 
         Examples
         --------
         import asyncio
 
-        from paid import AsyncPaid, PaymentAllocationInput
+        from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payment_allocations.create_payment_allocation(
-                payment_id="pay_1234abcd",
-                allocations=[
-                    PaymentAllocationInput(
-                        invoice_line_id="invoiceLineId",
-                        amount=15000,
-                    )
-                ],
+            await client.payment_allocations.create(
+                invoice="inv_3Sa90Kd",
+                payment="pay_7Lq2Xn",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_payment_allocation(
-            payment_id=payment_id, allocations=allocations, request_options=request_options
+        _response = await self._raw_client.create(
+            invoice=invoice,
+            payment=payment,
+            amount=amount,
+            metadata=metadata,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def retrieve(
+        self,
+        payment_allocation: str,
+        *,
+        expand: typing.Optional[
+            typing.Union[
+                RetrievePaymentAllocationsRequestExpandItem,
+                typing.Sequence[RetrievePaymentAllocationsRequestExpandItem],
+            ]
+        ] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentAllocation:
+        """
+        Returns one payment allocation, active or voided. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+
+        Parameters
+        ----------
+        payment_allocation : str
+            The payment allocation's `palloc_` ID.
+
+        expand : typing.Optional[typing.Union[RetrievePaymentAllocationsRequestExpandItem, typing.Sequence[RetrievePaymentAllocationsRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentAllocation
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.payment_allocations.retrieve(
+                payment_allocation="paymentAllocation",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.retrieve(payment_allocation, expand=expand, request_options=request_options)
+        return _response.data
+
+    async def update(
+        self,
+        payment_allocation: str,
+        *,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentAllocation:
+        """
+        Changes `metadata`, the only field that can change. To move money, void the allocation and allocate again. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+
+        Parameters
+        ----------
+        payment_allocation : str
+            The payment allocation's `palloc_` ID.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentAllocation
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.payment_allocations.update(
+                payment_allocation="paymentAllocation",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.update(
+            payment_allocation, metadata=metadata, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    async def void(
+        self,
+        payment_allocation: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> PaymentAllocation:
+        """
+        Reverses all of it: the invoice owes it again and the payment has it to apply elsewhere. Credit grants an invoice's payment already triggered stay. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+
+        Parameters
+        ----------
+        payment_allocation : str
+            The payment allocation's `palloc_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        PaymentAllocation
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.payment_allocations.void(
+                payment_allocation="paymentAllocation",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.void(
+            payment_allocation, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data

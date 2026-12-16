@@ -7,60 +7,76 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .payment_allocation_object import PaymentAllocationObject
+from .payment_allocation_payment import PaymentAllocationPayment
+from .payment_allocation_status import PaymentAllocationStatus
 
 
 class PaymentAllocation(UniversalBaseModel):
-    id: str = pydantic.Field()
     """
-    Unique payment allocation identifier.
+    A payment's money applied to one invoice. Paid spreads it across the invoice's open lines.
     """
 
-    payment_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="paymentId"),
-        pydantic.Field(alias="paymentId", description="The payment the amount was allocated from."),
-    ]
-    invoice_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="invoiceId"),
-        pydantic.Field(alias="invoiceId", description="The invoice the allocated line belongs to."),
-    ]
-    invoice_line_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="invoiceLineId"),
-        pydantic.Field(
-            alias="invoiceLineId",
-            description="The invoice line the amount was allocated to, as returned by the invoice lines endpoint.",
-        ),
+    id: str = pydantic.Field()
+    """
+    The payment allocation's ID.
+    """
+
+    object: PaymentAllocationObject = pydantic.Field()
+    """
+    The type of object. Always `paymentAllocation`.
+    """
+
+    created_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
     amount: int = pydantic.Field()
     """
-    Allocated amount in cents (minor currency units).
+    Minor units of `currency`.
     """
 
     currency: str = pydantic.Field()
     """
-    Three-letter ISO currency code.
+    Lowercase ISO 4217 currency code, e.g. `usd`.
     """
 
-    type: str = pydantic.Field()
+    invoice: str = pydantic.Field()
     """
-    Allocation type: allocated or unallocated.
-    """
-
-    status: str = pydantic.Field()
-    """
-    Allocation status: posted, applied, or cancelled.
+    The `inv_` it pays.
     """
 
-    allocation_date: typing_extensions.Annotated[
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    """
+
+    payment: PaymentAllocationPayment = pydantic.Field()
+    """
+    The `pay_` whose money it applies. Expandable: `expand=payment` returns the payment. The full payment object when the request expands `payment`.
+    """
+
+    status: PaymentAllocationStatus = pydantic.Field()
+    """
+    `active` while the money is applied to the invoice, `voided` once `void` reverses it, which is final. Expect new values.
+    """
+
+    updated_at: typing_extensions.Annotated[
         dt.datetime,
-        FieldMetadata(alias="allocationDate"),
-        pydantic.Field(alias="allocationDate", description="When the allocation was made."),
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
     ]
-    created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
-    ]
+    voided_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="voidedAt"),
+        pydantic.Field(alias="voidedAt", description="When the allocation was voided, or `null`."),
+    ] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

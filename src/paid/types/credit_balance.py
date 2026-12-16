@@ -7,61 +7,73 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .credit_balance_recipient import CreditBalanceRecipient
-from .credit_grant import CreditGrant
+from .credit_balance_next_expiry import CreditBalanceNextExpiry
+from .credit_balance_object import CreditBalanceObject
 
 
 class CreditBalance(UniversalBaseModel):
-    credits_currency_id: typing_extensions.Annotated[
-        str, FieldMetadata(alias="creditsCurrencyId"), pydantic.Field(alias="creditsCurrencyId")
-    ]
-    currency_name: typing_extensions.Annotated[
-        str, FieldMetadata(alias="currencyName"), pydantic.Field(alias="currencyName")
-    ]
-    currency_key: typing_extensions.Annotated[
-        str, FieldMetadata(alias="currencyKey"), pydantic.Field(alias="currencyKey")
-    ]
-    available: float = pydantic.Field()
     """
-    Effective spendable balance across all grants in this pool, rollover-capped during rollover windows. Equals sum(grants[].available). JSON number; exact within ±2^53 — balances are sums and can legitimately exceed it.
+    What one customer has to spend in one credit currency, summed over its grants that can be spent now.
     """
 
-    used: float = pydantic.Field()
+    object: CreditBalanceObject = pydantic.Field()
     """
-    JSON number; exact within ±2^53 — balances are sums and can legitimately exceed it.
-    """
-
-    total: float = pydantic.Field()
-    """
-    JSON number; exact within ±2^53 — balances are sums and can legitimately exceed it.
+    The type of object. Always `creditBalance`.
     """
 
-    period_start: typing_extensions.Annotated[
-        typing.Optional[dt.datetime],
-        FieldMetadata(alias="periodStart"),
+    as_of: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="asOf"),
         pydantic.Field(
-            alias="periodStart",
-            description="Aggregate min(periodStart) across grants in this pool. Does not correspond to any real billing period when grants overlap. Use grants[].periodStart instead. Will be removed in a future API version.",
+            alias="asOf",
+            description="The list's `asOf`, on every page: the time that fixes which grants count. The figures are read when the page is read.",
+        ),
+    ]
+    available: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    What the customer can spend now. It is `granted` less `used`, except in a rollover window, where only what rolls over can be spent. Null when a grant is unlimited.
+    """
+
+    credit_currency: typing_extensions.Annotated[
+        str,
+        FieldMetadata(alias="creditCurrency"),
+        pydantic.Field(alias="creditCurrency", description="The credit currency's `key`."),
+    ]
+    customer: str = pydantic.Field()
+    """
+    The customer's `cus_` ID.
+    """
+
+    granted: str = pydantic.Field()
+    """
+    What the customer's grants that can be spent now were granted, less what was voided.
+    """
+
+    next_expiry: typing_extensions.Annotated[
+        typing.Optional[CreditBalanceNextExpiry],
+        FieldMetadata(alias="nextExpiry"),
+        pydantic.Field(
+            alias="nextExpiry",
+            description="The next time credits are forfeited, and how many. Credits that roll over are forfeited when the rollover window ends; at the period's end only what exceeds the rollover cap is. Null when no grant ends.",
         ),
     ] = None
-    period_end: typing_extensions.Annotated[
-        typing.Optional[dt.datetime],
-        FieldMetadata(alias="periodEnd"),
+    overage: str = pydantic.Field()
+    """
+    Usage beyond what the grants could pay, on those same grants.
+    """
+
+    percent_available: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="percentAvailable"),
         pydantic.Field(
-            alias="periodEnd",
-            description="Aggregate max(periodEnd) across grants in this pool. Does not correspond to any real billing period when grants overlap. Use grants[].periodEnd or grants[].expiresAt instead. Will be removed in a future API version.",
+            alias="percentAvailable",
+            description='available ÷ granted × 100, up to 15 decimal places. `"0"` when nothing is granted. Null when a grant is unlimited.',
         ),
     ] = None
-    rollover_end_date: typing_extensions.Annotated[
-        typing.Optional[dt.datetime],
-        FieldMetadata(alias="rolloverEndDate"),
-        pydantic.Field(
-            alias="rolloverEndDate",
-            description="Aggregate max(rolloverEndDate) across grants in this pool. Use grants[].rolloverEndDate or grants[].expiresAt instead. Will be removed in a future API version.",
-        ),
-    ] = None
-    recipient: CreditBalanceRecipient
-    grants: typing.List[CreditGrant]
+    used: str = pydantic.Field()
+    """
+    What those grants have spent. Usage beyond the grants is `overage`, never counted here.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

@@ -2,6 +2,4 @@
 
 import typing
 
-InvoiceTaxStatus = typing.Union[
-    typing.Literal["not_applicable", "calculated", "committed", "failed", "voided"], typing.Any
-]
+InvoiceTaxStatus = typing.Union[typing.Literal["notApplicable", "pending", "calculated", "failed"], typing.Any]

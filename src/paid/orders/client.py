@@ -4,28 +4,21 @@ import datetime as dt
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
-from ..types.batch_seat_assignments_response import BatchSeatAssignmentsResponse
-from ..types.create_order_line_request import CreateOrderLineRequest
-from ..types.empty_response import EmptyResponse
+from ..types.deleted_resource import DeletedResource
+from ..types.negotiated_pricing_entry_input import NegotiatedPricingEntryInput
 from ..types.order import Order
-from ..types.order_billing_frequency_override import OrderBillingFrequencyOverride
-from ..types.order_creation_state import OrderCreationState
-from ..types.order_lines_response import OrderLinesResponse
-from ..types.order_list_response import OrderListResponse
-from ..types.order_seat import OrderSeat
-from ..types.order_seat_list_response import OrderSeatListResponse
-from ..types.provision_contact import ProvisionContact
-from ..types.provision_customer import ProvisionCustomer
-from ..types.provision_external_reference import ProvisionExternalReference
-from ..types.provision_order import ProvisionOrder
-from ..types.provision_response import ProvisionResponse
+from ..types.order_invoice_settings import OrderInvoiceSettings
+from ..types.order_list import OrderList
+from ..types.update_order_invoice_settings import UpdateOrderInvoiceSettings
 from .raw_client import AsyncRawOrdersClient, RawOrdersClient
-from .types.batch_seat_assignments_request_assignments_item import BatchSeatAssignmentsRequestAssignmentsItem
-from .types.create_order_request_payment_terms import CreateOrderRequestPaymentTerms
-from .types.list_order_seats_request_status import ListOrderSeatsRequestStatus
-from .types.list_orders_request_creation_state import ListOrdersRequestCreationState
-from .types.order_status_filter import OrderStatusFilter
+from .types.create_rate_card_order_request_billing_cycle import CreateRateCardOrderRequestBillingCycle
+from .types.create_rate_card_order_request_lines_item import CreateRateCardOrderRequestLinesItem
+from .types.create_rate_card_order_request_payment_terms import CreateRateCardOrderRequestPaymentTerms
+from .types.list_orders_request_include_ended import ListOrdersRequestIncludeEnded
+from .types.list_orders_request_status import ListOrdersRequestStatus
+from .types.search_orders_request_filters_item import SearchOrdersRequestFiltersItem
 from .types.update_order_request_payment_terms import UpdateOrderRequestPaymentTerms
 
 # this is used as the default value for optional parameters
@@ -47,64 +40,54 @@ class OrdersClient:
         """
         return self._raw_client
 
-    def list_orders(
+    def list(
         self,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
+        ends_at_lt: typing.Optional[dt.datetime] = None,
         external_id: typing.Optional[str] = None,
-        creation_state: typing.Optional[ListOrdersRequestCreationState] = None,
-        status: typing.Optional[OrderStatusFilter] = None,
-        start_date_from: typing.Optional[str] = None,
-        start_date_to: typing.Optional[str] = None,
-        end_date_from: typing.Optional[str] = None,
-        end_date_to: typing.Optional[str] = None,
+        include_ended: typing.Optional[ListOrdersRequestIncludeEnded] = None,
+        limit: typing.Optional[int] = None,
+        starts_at_gte: typing.Optional[dt.datetime] = None,
+        status: typing.Optional[ListOrdersRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderListResponse:
+    ) -> SyncPager[Order, OrderList]:
         """
-        Get a list of orders for the organization
+        Lists orders newest first, each with all its lines, ended ones included. Filter by `customer`, `status`, `externalId`, `startsAt[gte]` or `endsAt[lt]`. Ended orders are included unless `includeEnded` is `false`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        customer : typing.Optional[str]
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        customer_id : typing.Optional[str]
-            Filter by customer ID.
-
-        external_customer_id : typing.Optional[str]
-            Filter by customer external ID.
+        ends_at_lt : typing.Optional[dt.datetime]
+            Exclusive end filter.
 
         external_id : typing.Optional[str]
-            Filter by the order's external ID (exact match).
+            Your stable identifier, 1 to 255 characters.
 
-        creation_state : typing.Optional[ListOrdersRequestCreationState]
-            Filter by creation state: draft or active.
+        include_ended : typing.Optional[ListOrdersRequestIncludeEnded]
+            Include ended orders; defaults to true.
 
-        status : typing.Optional[OrderStatusFilter]
-            Filter by derived order status. draft: not yet activated. paused: billing is paused. ended: end date is in the past. active: activated, not paused, and not ended.
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        start_date_from : typing.Optional[str]
-            Only orders whose start date is on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+        starts_at_gte : typing.Optional[dt.datetime]
+            Inclusive start filter.
 
-        start_date_to : typing.Optional[str]
-            Only orders whose start date is on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-
-        end_date_from : typing.Optional[str]
-            Only orders whose end date is on or after this date. Orders without an end date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-
-        end_date_to : typing.Optional[str]
-            Only orders whose end date is on or before this date. Orders without an end date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+        status : typing.Optional[ListOrdersRequestStatus]
+            Order lifecycle state.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderListResponse
+        SyncPager[Order, OrderList]
             200
 
         Examples
@@ -112,94 +95,96 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.list_orders()
+        response = client.orders.list()
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_orders(
-            limit=limit,
-            offset=offset,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
+        return self._raw_client.list(
+            cursor=cursor,
+            customer=customer,
+            ends_at_lt=ends_at_lt,
             external_id=external_id,
-            creation_state=creation_state,
+            include_ended=include_ended,
+            limit=limit,
+            starts_at_gte=starts_at_gte,
             status=status,
-            start_date_from=start_date_from,
-            start_date_to=start_date_to,
-            end_date_from=end_date_from,
-            end_date_to=end_date_to,
             request_options=request_options,
         )
-        return _response.data
 
-    def create_order(
+    def create(
         self,
         *,
-        customer_id: str,
-        billing_customer_id: typing.Optional[str] = OMIT,
-        billing_contact_ids: typing.Optional[typing.Sequence[str]] = OMIT,
-        name: typing.Optional[str] = OMIT,
-        start_date: typing.Optional[dt.datetime] = OMIT,
-        end_date: typing.Optional[dt.datetime] = OMIT,
-        subscription_terms: typing.Optional[int] = OMIT,
-        creation_state: typing.Optional[OrderCreationState] = OMIT,
-        billing_anchor: typing.Optional[int] = OMIT,
-        payment_terms: typing.Optional[CreateOrderRequestPaymentTerms] = OMIT,
+        currency: str,
+        customer: str,
+        lines: typing.Sequence[CreateRateCardOrderRequestLinesItem],
+        starts_at: dt.datetime,
+        billing_contacts: typing.Optional[typing.Sequence[str]] = OMIT,
+        billing_cycle: typing.Optional[CreateRateCardOrderRequestBillingCycle] = OMIT,
+        ends_at: typing.Optional[dt.datetime] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        currency: typing.Optional[str] = OMIT,
-        auto_post_invoices: typing.Optional[bool] = OMIT,
-        auto_send_billing_emails: typing.Optional[bool] = OMIT,
-        auto_send_payment_emails: typing.Optional[bool] = OMIT,
-        lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
-        billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
-        purchase_order_reference: typing.Optional[str] = OMIT,
+        invoice_settings: typing.Optional[OrderInvoiceSettings] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        negotiated_pricing: typing.Optional[typing.Sequence[NegotiatedPricingEntryInput]] = OMIT,
+        payment_terms: typing.Optional[CreateRateCardOrderRequestPaymentTerms] = OMIT,
+        purchase_order_number: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Creates a new order for the organization
+        Creates a draft order and attaches the version in effect at each line's start. An `invoiceSettings` setting left out takes the account's; `includeVirtualBankAccount` needs virtual bank accounts enabled for the account (403 `feature_not_enabled` otherwise, 500 `api_error` when Paid can't check), and the order returned shows it only when they are. The order is returned as a `draft`, with `activatedAt` null, and bills nothing until `activate` is called. The customer who pays (the customer's `parent`, else the customer) needs a complete billing address, which its `addressComplete` tells; without one the order is refused with `billing_address_missing`. Send an Idempotency-Key to create the order and retry if billing cannot confirm the result.
 
         Parameters
         ----------
-        customer_id : str
+        currency : str
+            Required. The currency the order bills in, as a lowercase ISO 4217 code, e.g. `usd`. Must be one of the account's active currencies; an order keeps its currency if the currency is made inactive later.
 
-        billing_customer_id : typing.Optional[str]
+        customer : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        billing_contact_ids : typing.Optional[typing.Sequence[str]]
+        lines : typing.Sequence[CreateRateCardOrderRequestLinesItem]
+            The rate card lines assigned before activation, and any recurring price lines, such as a flat platform fee or a price that grants credits. At least one rate card line is required, and a price can appear once.
 
-        name : typing.Optional[str]
+        starts_at : dt.datetime
+            When billing starts.
 
-        start_date : typing.Optional[dt.datetime]
+        billing_contacts : typing.Optional[typing.Sequence[str]]
+            Up to 100 `con_` contacts of the customer who pays (the customer's `parent`, else the customer), who receive the order's invoice emails. Left out or `[]`, the order lists none and its emails go to the customer's billing and accounts payable contacts. Another customer's contact is `customer_mismatch` and an archived one `resource_archived`, both with `param: billingContacts[i]`.
 
-        end_date : typing.Optional[dt.datetime]
+        billing_cycle : typing.Optional[CreateRateCardOrderRequestBillingCycle]
+            When the order invoices: every calendar month, on `anchorDay`, or on the day it starts when `anchorDay` is left out.
 
-        subscription_terms : typing.Optional[int]
-
-        creation_state : typing.Optional[OrderCreationState]
-
-        billing_anchor : typing.Optional[int]
-            Day of month for billing anchor (1-31). Defaults to start date day if not provided.
-
-        payment_terms : typing.Optional[CreateOrderRequestPaymentTerms]
+        ends_at : typing.Optional[dt.datetime]
+            Exclusive end; null means no end.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        invoice_settings : typing.Optional[OrderInvoiceSettings]
 
-        currency : typing.Optional[str]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
 
-        auto_post_invoices : typing.Optional[bool]
+        name : typing.Optional[str]
+            The resource name.
 
-        auto_send_billing_emails : typing.Optional[bool]
+        negotiated_pricing : typing.Optional[typing.Sequence[NegotiatedPricingEntryInput]]
+            Changes to the list price for this deal: contracted prices, discounts and surcharges. They belong to the order: deleting a draft order deletes them, and on a running order only an amendment adds or ends entries. Defaults to none.
 
-        auto_send_payment_emails : typing.Optional[bool]
+        payment_terms : typing.Optional[CreateRateCardOrderRequestPaymentTerms]
+            Invoice payment terms.
 
-        lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
+        purchase_order_number : typing.Optional[str]
+            Purchase-order number printed on invoices.
 
-        billing_frequency_override : typing.Optional[OrderBillingFrequencyOverride]
-
-        purchase_order_reference : typing.Optional[str]
-            Purchase order number printed on invoices generated from this order.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -211,46 +196,144 @@ class OrdersClient:
 
         Examples
         --------
-        from paid import Paid
+        import datetime
+
+        from paid import CreateRateCardOrderPriceLinePrice, Paid
+        from paid.orders import CreateRateCardOrderRequestLinesItem_Price
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.create_order(
-            customer_id="customerId",
+        client.orders.create(
+            currency="usd",
+            customer="customer",
+            lines=[
+                CreateRateCardOrderRequestLinesItem_Price(
+                    price=CreateRateCardOrderPriceLinePrice(
+                        price="price",
+                    ),
+                )
+            ],
+            starts_at=datetime.datetime.fromisoformat(
+                "2024-01-15 09:30:00+00:00",
+            ),
         )
         """
-        _response = self._raw_client.create_order(
-            customer_id=customer_id,
-            billing_customer_id=billing_customer_id,
-            billing_contact_ids=billing_contact_ids,
-            name=name,
-            start_date=start_date,
-            end_date=end_date,
-            subscription_terms=subscription_terms,
-            creation_state=creation_state,
-            billing_anchor=billing_anchor,
-            payment_terms=payment_terms,
-            external_id=external_id,
-            metadata=metadata,
+        _response = self._raw_client.create(
             currency=currency,
-            auto_post_invoices=auto_post_invoices,
-            auto_send_billing_emails=auto_send_billing_emails,
-            auto_send_payment_emails=auto_send_payment_emails,
+            customer=customer,
             lines=lines,
-            billing_frequency_override=billing_frequency_override,
-            purchase_order_reference=purchase_order_reference,
+            starts_at=starts_at,
+            billing_contacts=billing_contacts,
+            billing_cycle=billing_cycle,
+            ends_at=ends_at,
+            external_id=external_id,
+            invoice_settings=invoice_settings,
+            metadata=metadata,
+            name=name,
+            negotiated_pricing=negotiated_pricing,
+            payment_terms=payment_terms,
+            purchase_order_number=purchase_order_number,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def get_order_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Order:
+    def search(
+        self,
+        *,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchOrdersRequestFiltersItem]] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> SyncPager[Order, OrderList]:
         """
-        Get an order by ID
+        Finds orders by conditions on their fields, such as `status`, part of the customer's name or email, a date range or a metadata value, with `or` groups, and returns them as the list does: a page, newest first, each with all its lines. Every entry of `filters` must hold. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `orders.list` when a list filter is all you need.
 
         Parameters
         ----------
-        id : str
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+
+        filters : typing.Optional[typing.Sequence[SearchOrdersRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        SyncPager[Order, OrderList]
+            200
+
+        Examples
+        --------
+        from paid import Paid, SearchOrdersCondition, SearchOrdersGroup
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        response = client.orders.search(
+            filters=[
+                SearchOrdersCondition(
+                    field="status",
+                    op="eq",
+                    values=["active"],
+                ),
+                SearchOrdersCondition(
+                    field="currency",
+                    op="eq",
+                    values=["usd"],
+                ),
+                SearchOrdersGroup(
+                    or_=[
+                        SearchOrdersCondition(
+                            field="customer.name",
+                            op="contains",
+                            values=["northwind"],
+                        ),
+                        SearchOrdersCondition(
+                            field="customer.email",
+                            op="contains",
+                            values=["northwind"],
+                        ),
+                    ],
+                ),
+            ],
+            limit=20,
+        )
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
+        """
+        return self._raw_client.search(
+            cursor=cursor,
+            filters=filters,
+            limit=limit,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+
+    def retrieve(self, order: str, *, request_options: typing.Optional[RequestOptions] = None) -> Order:
+        """
+        Returns one order in any status, with all its lines, ended ones included. `{order}` takes the order's `ord_` ID.
+
+        Parameters
+        ----------
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -265,74 +348,97 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.get_order_by_id(
-            id="id",
+        client.orders.retrieve(
+            order="order",
         )
         """
-        _response = self._raw_client.get_order_by_id(id, request_options=request_options)
+        _response = self._raw_client.retrieve(order, request_options=request_options)
         return _response.data
 
-    def update_order_by_id(
+    def delete(self, order: str, *, request_options: typing.Optional[RequestOptions] = None) -> DeletedResource:
+        """
+        Permanently deletes a draft order and its lines, with or without a rate card line. A rate card line's link to its card's version is removed; the rate card and its versions are kept. Deleting an order that isn't a `draft` is `status_conflict`, and a draft that an invoice of any status names, or an invoice line names through one of its lines, is `resource_in_use`, so an invoice never loses its order. So is a draft with a rate card line whose version changes after its first, which a failed delete couldn't restore. A rate card draft on an account without rate cards is `invalid_request`. When billing doesn't confirm it released the draft's credits and rate card lines, nothing is deleted and the answer is `billing_unavailable`; retry the delete. While another change to the order is in progress it is `order_locked`. `{order}` takes the order's `ord_` ID.
+
+        Parameters
+        ----------
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DeletedResource
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.orders.delete(
+            order="order",
+        )
+        """
+        _response = self._raw_client.delete(order, request_options=request_options)
+        return _response.data
+
+    def update(
         self,
-        id: str,
+        order: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        start_date: typing.Optional[dt.datetime] = OMIT,
-        end_date: typing.Optional[dt.datetime] = OMIT,
-        subscription_terms: typing.Optional[int] = OMIT,
-        creation_state: typing.Optional[OrderCreationState] = OMIT,
-        billing_anchor: typing.Optional[int] = OMIT,
-        payment_terms: typing.Optional[UpdateOrderRequestPaymentTerms] = OMIT,
+        billing_contacts: typing.Optional[typing.Sequence[str]] = OMIT,
+        bill_to: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billing_customer_id: typing.Optional[str] = OMIT,
-        billing_contact_ids: typing.Optional[typing.Sequence[str]] = OMIT,
-        auto_post_invoices: typing.Optional[bool] = OMIT,
-        auto_send_billing_emails: typing.Optional[bool] = OMIT,
-        auto_send_payment_emails: typing.Optional[bool] = OMIT,
-        purchase_order_reference: typing.Optional[str] = OMIT,
+        invoice_settings: typing.Optional[UpdateOrderInvoiceSettings] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        payment_terms: typing.Optional[UpdateOrderRequestPaymentTerms] = OMIT,
+        purchase_order_number: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Changes an order's `name`, `externalId`, `metadata`, `purchaseOrderNumber`, `paymentTerms`, `billTo`, `billingContacts` or `invoiceSettings`, in any status; a field left out keeps its value, and `null` clears a nullable one; for `invoiceSettings.autoFinalize` and `autoSend` it follows the account's setting again, and `invoiceSettings.includePaymentInstructions`, `includePaymentLink` and `includeVirtualBankAccount` take no `null`; `includeVirtualBankAccount` needs virtual bank accounts enabled for the account (403 `feature_not_enabled` otherwise, 500 `api_error` when Paid can't check, before anything is written), and an order shows it only when they are. `metadata` and `billingContacts` replace the whole map or list. Any other field is `invalid_request` naming it: change lines, dates, currency or the billing cycle with an amendment; for a fee priced by a rate card, delete and recreate a draft order, or move an active order to another version with a migration. An `externalId` another order of the account holds for overlapping dates is `resource_exists`. An update that changes nothing writes nothing. While another change to the order is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        name : typing.Optional[str]
+        billing_contacts : typing.Optional[typing.Sequence[str]]
+            Replaces the list, up to 100: `con_` contacts of the customer who pays, who receive its invoice emails from now on, including later emails about invoices already made; `[]` removes them all. Another customer's contact is `customer_mismatch` and an archived one not already listed `resource_archived`, both with `param: billingContacts[i]`.
 
-        start_date : typing.Optional[dt.datetime]
-
-        end_date : typing.Optional[dt.datetime]
-
-        subscription_terms : typing.Optional[int]
-
-        creation_state : typing.Optional[OrderCreationState]
-
-        billing_anchor : typing.Optional[int]
-            Day of month for billing anchor (1-31). Defaults to start date day if not provided.
-
-        payment_terms : typing.Optional[UpdateOrderRequestPaymentTerms]
+        bill_to : typing.Optional[str]
+            The customer who pays for invoices issued from now on; null bills the order's customer.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters; null removes it. One another order of the account holds for overlapping dates is `resource_exists`.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        invoice_settings : typing.Optional[UpdateOrderInvoiceSettings]
 
-        billing_customer_id : typing.Optional[str]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the whole map; `{}` removes every key. Values up to 500 characters.
 
-        billing_contact_ids : typing.Optional[typing.Sequence[str]]
+        name : typing.Optional[str]
+            The resource name.
 
-        auto_post_invoices : typing.Optional[bool]
+        payment_terms : typing.Optional[UpdateOrderRequestPaymentTerms]
+            Payment terms of invoices issued from now on. An order that stores none bills on net30.
 
-        auto_send_billing_emails : typing.Optional[bool]
+        purchase_order_number : typing.Optional[str]
+            Purchase-order number printed on invoices issued from now on; null removes it.
 
-        auto_send_payment_emails : typing.Optional[bool]
-
-        purchase_order_reference : typing.Optional[str]
-            Purchase order number printed on invoices generated from this order.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -347,70 +453,49 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.update_order_by_id(
-            id="id",
+        client.orders.update(
+            order="order",
         )
         """
-        _response = self._raw_client.update_order_by_id(
-            id,
-            name=name,
-            start_date=start_date,
-            end_date=end_date,
-            subscription_terms=subscription_terms,
-            creation_state=creation_state,
-            billing_anchor=billing_anchor,
-            payment_terms=payment_terms,
+        _response = self._raw_client.update(
+            order,
+            billing_contacts=billing_contacts,
+            bill_to=bill_to,
             external_id=external_id,
+            invoice_settings=invoice_settings,
             metadata=metadata,
-            billing_customer_id=billing_customer_id,
-            billing_contact_ids=billing_contact_ids,
-            auto_post_invoices=auto_post_invoices,
-            auto_send_billing_emails=auto_send_billing_emails,
-            auto_send_payment_emails=auto_send_payment_emails,
-            purchase_order_reference=purchase_order_reference,
+            name=name,
+            payment_terms=payment_terms,
+            purchase_order_number=purchase_order_number,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def delete_order_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> EmptyResponse:
+    def pause(
+        self,
+        order: str,
+        *,
+        reason: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Order:
         """
-        Delete an order by ID
+        Stops invoicing an active order without ending it. Usage is still recorded while it is paused. Pausing an order that isn't `active` is `status_conflict`; pausing one with a fee priced by a rate card is `beta_not_enabled` unless the account is in the `rate_cards` beta; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order, now `paused`; if it is paused but can't be read back, it is `order_read_back_failed`, which the same key replays: retrieve the order rather than retry. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, also replayed: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
+        reason : typing.Optional[str]
+            Why invoicing is paused, recorded with the pause and in the audit log. Up to 500 characters. When none is sent, `Paused through the API` is recorded.
 
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.orders.delete_order_by_id(
-            id="id",
-        )
-        """
-        _response = self._raw_client.delete_order_by_id(id, request_options=request_options)
-        return _response.data
-
-    def activate_order_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Order:
-        """
-        Activate a draft order by ID. Activation starts billing for the order using the same validation and side effects as the dashboard activation flow.
-
-        Parameters
-        ----------
-        id : str
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -425,40 +510,42 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.activate_order_by_id(
-            id="id",
+        client.orders.pause(
+            order="order",
         )
         """
-        _response = self._raw_client.activate_order_by_id(id, request_options=request_options)
+        _response = self._raw_client.pause(
+            order, reason=reason, idempotency_key=idempotency_key, request_options=request_options
+        )
         return _response.data
 
-    def get_order_lines(
+    def resume(
         self,
-        id: str,
+        order: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderLinesResponse:
+    ) -> Order:
         """
-        Get the order lines for an order by ID
+        Restarts invoicing a paused order, including one still `activating`. Resuming an order whose invoicing isn't paused is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order as it now stands; if it is resumed but can't be read back, it is `order_read_back_failed`, which the same key replays: retrieve the order rather than retry. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, also replayed: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderLinesResponse
+        Order
             200
 
         Examples
@@ -466,46 +553,40 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.get_order_lines(
-            id="id",
+        client.orders.resume(
+            order="order",
         )
         """
-        _response = self._raw_client.get_order_lines(id, limit=limit, offset=offset, request_options=request_options)
+        _response = self._raw_client.resume(order, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
-    def list_order_seats(
+    def activate(
         self,
-        id: str,
+        order: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        product_external_id: typing.Optional[str] = None,
-        status: typing.Optional[ListOrderSeatsRequestStatus] = None,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderSeatListResponse:
+    ) -> Order:
         """
-        List seats for an order
+        Starts billing a draft order. Returns `200` with the order `active`, or `202` with it `activating` while billing finishes setting up a rate card order. A rate card order billing set up but whose credits due at activation it hasn't confirmed (a `503` `rate_card_order_unconfirmed`) gets them when activate is retried. Activating any other order that isn't a `draft` is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. A churned, archived or missing customer, or an order with no lines, is `invalid_request`; a `draft` customer's order can be activated. An order whose payer (`billTo`, else its customer) has no complete billing address is `billing_address_missing`. When billing refuses, the order stays a draft and the refusal is returned. If billing can't be reached, the order stays a draft and it is `billing_unavailable`, retried with the same key. If billing fails, or its answer doesn't arrive, while setting up an order without rate card lines, the order stays `active` and it is `order_change_unconfirmed`, which the same key replays: retrieve the order rather than activate it again. Gated with create, by `rate_cards=v1`. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        product_external_id : typing.Optional[str]
-
-        status : typing.Optional[ListOrderSeatsRequestStatus]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderSeatListResponse
+        Order
             200
 
         Examples
@@ -513,47 +594,40 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.list_order_seats(
-            id="id",
+        client.orders.activate(
+            order="order",
         )
         """
-        _response = self._raw_client.list_order_seats(
-            id,
-            limit=limit,
-            offset=offset,
-            product_external_id=product_external_id,
-            status=status,
-            request_options=request_options,
-        )
+        _response = self._raw_client.activate(order, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
-    def update_order_seat_assignment(
+    def deactivate(
         self,
-        id: str,
-        seat_id: str,
+        order: str,
         *,
-        user_external_id: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderSeat:
+    ) -> Order:
         """
-        Assign or unassign a single seat on an order
+        Returns an active order to `draft` and voids its credit grants. An order with a fee priced by a rate card can't return to draft and returns `order_has_rate_card_fee` — use pre-start amendments, End, or Cancel instead. For other orders, deactivate is only allowed before anything is billed: an order that has started, or has an invoice of any status, is `order_already_billed`; change it with an amendment instead. Deactivating an order that isn't `active` is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order, now a `draft` with `activatedAt` null. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, which the same key replays: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        seat_id : str
-
-        user_external_id : typing.Optional[str]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderSeat
+        Order
             200
 
         Examples
@@ -561,209 +635,15 @@ class OrdersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.orders.update_order_seat_assignment(
-            id="id",
-            seat_id="seatId",
+        client.orders.deactivate(
+            order="order",
         )
         """
-        _response = self._raw_client.update_order_seat_assignment(
-            id, seat_id, user_external_id=user_external_id, request_options=request_options
-        )
-        return _response.data
-
-    def batch_order_seat_assignments(
-        self,
-        id: str,
-        *,
-        assignments: typing.Sequence[BatchSeatAssignmentsRequestAssignmentsItem],
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> BatchSeatAssignmentsResponse:
-        """
-        Assign or unassign seats in batch for an order
-
-        Parameters
-        ----------
-        id : str
-
-        assignments : typing.Sequence[BatchSeatAssignmentsRequestAssignmentsItem]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        BatchSeatAssignmentsResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-        from paid.orders import BatchSeatAssignmentsRequestAssignmentsItem
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.orders.batch_order_seat_assignments(
-            id="id",
-            assignments=[
-                BatchSeatAssignmentsRequestAssignmentsItem(
-                    seat_id="seatId",
-                )
-            ],
-        )
-        """
-        _response = self._raw_client.batch_order_seat_assignments(
-            id, assignments=assignments, request_options=request_options
-        )
-        return _response.data
-
-    def upsert_order_by_external_id(
-        self,
-        *,
-        idempotency_key: str,
-        external_reference: ProvisionExternalReference,
-        customer: ProvisionCustomer,
-        order: ProvisionOrder,
-        contact: typing.Optional[ProvisionContact] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProvisionResponse:
-        """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
-
-        Parameters
-        ----------
-        idempotency_key : str
-
-        external_reference : ProvisionExternalReference
-
-        customer : ProvisionCustomer
-
-        order : ProvisionOrder
-
-        contact : typing.Optional[ProvisionContact]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        ProvisionResponse
-            200
-
-        Examples
-        --------
-        import datetime
-
-        from paid import (
-            CustomerBillingAddressInput,
-            Paid,
-            ProvisionCustomer,
-            ProvisionExternalReference,
-            ProvisionOrder,
-            ProvisionOrderLine,
-            ProvisionProduct,
-            ProvisionProductAttributesItem,
-            ProvisionProductAttributesItemPricing,
-            ProvisionProductAttributesItemPricingPricePoints,
-        )
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.orders.upsert_order_by_external_id(
-            idempotency_key="deal_88213-2026-09-30T14:05:00Z",
-            external_reference=ProvisionExternalReference(
-                source="standard",
-                metadata={"crmDealId": "deal_88213", "crmAccountId": "acct_4410"},
-            ),
-            customer=ProvisionCustomer(
-                external_id="acct_4410",
-                name="Northwind Logistics",
-                email="billing@northwind.example",
-                billing_address=CustomerBillingAddressInput(
-                    line1="200 Harbor Way",
-                    city="Seattle",
-                    state="WA",
-                    zip_code="98101",
-                    country="US",
-                ),
-            ),
-            order=ProvisionOrder(
-                external_id="deal_88213",
-                name="Northwind Logistics - Growth plan",
-                currency="USD",
-                start_date=datetime.datetime.fromisoformat(
-                    "2026-10-01 00:00:00+00:00",
-                ),
-                lines=[
-                    ProvisionOrderLine(
-                        external_id="deal_88213_platform",
-                        start_date=datetime.datetime.fromisoformat(
-                            "2026-10-01 00:00:00+00:00",
-                        ),
-                        product=ProvisionProduct(
-                            external_id="growth_plan",
-                            name="Growth plan",
-                            attributes=[
-                                ProvisionProductAttributesItem(
-                                    name="Platform fee",
-                                    pricing=ProvisionProductAttributesItemPricing(
-                                        charge_type="recurring",
-                                        pricing_model="perUnit",
-                                        billing_frequency="monthly",
-                                        billing_type="advance",
-                                        price_points=ProvisionProductAttributesItemPricingPricePoints(
-                                            currency="USD",
-                                            unit_price=49900,
-                                        ),
-                                    ),
-                                )
-                            ],
-                        ),
-                    ),
-                    ProvisionOrderLine(
-                        external_id="deal_88213_launch_discount",
-                        line_type="CREDIT",
-                        start_date=datetime.datetime.fromisoformat(
-                            "2026-10-01 00:00:00+00:00",
-                        ),
-                        end_date=datetime.datetime.fromisoformat(
-                            "2027-01-01 00:00:00+00:00",
-                        ),
-                        product=ProvisionProduct(
-                            external_id="launch_discount",
-                            name="Launch discount",
-                            attributes=[
-                                ProvisionProductAttributesItem(
-                                    name="Launch discount",
-                                    pricing=ProvisionProductAttributesItemPricing(
-                                        charge_type="recurring",
-                                        pricing_model="perUnit",
-                                        billing_frequency="monthly",
-                                        billing_type="advance",
-                                        price_points=ProvisionProductAttributesItemPricingPricePoints(
-                                            currency="USD",
-                                            unit_price=10000,
-                                        ),
-                                    ),
-                                )
-                            ],
-                        ),
-                    ),
-                ],
-            ),
-        )
-        """
-        _response = self._raw_client.upsert_order_by_external_id(
-            idempotency_key=idempotency_key,
-            external_reference=external_reference,
-            customer=customer,
-            order=order,
-            contact=contact,
-            request_options=request_options,
-        )
+        _response = self._raw_client.deactivate(order, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
 
@@ -782,64 +662,54 @@ class AsyncOrdersClient:
         """
         return self._raw_client
 
-    async def list_orders(
+    async def list(
         self,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
+        ends_at_lt: typing.Optional[dt.datetime] = None,
         external_id: typing.Optional[str] = None,
-        creation_state: typing.Optional[ListOrdersRequestCreationState] = None,
-        status: typing.Optional[OrderStatusFilter] = None,
-        start_date_from: typing.Optional[str] = None,
-        start_date_to: typing.Optional[str] = None,
-        end_date_from: typing.Optional[str] = None,
-        end_date_to: typing.Optional[str] = None,
+        include_ended: typing.Optional[ListOrdersRequestIncludeEnded] = None,
+        limit: typing.Optional[int] = None,
+        starts_at_gte: typing.Optional[dt.datetime] = None,
+        status: typing.Optional[ListOrdersRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderListResponse:
+    ) -> AsyncPager[Order, OrderList]:
         """
-        Get a list of orders for the organization
+        Lists orders newest first, each with all its lines, ended ones included. Filter by `customer`, `status`, `externalId`, `startsAt[gte]` or `endsAt[lt]`. Ended orders are included unless `includeEnded` is `false`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        customer : typing.Optional[str]
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        customer_id : typing.Optional[str]
-            Filter by customer ID.
-
-        external_customer_id : typing.Optional[str]
-            Filter by customer external ID.
+        ends_at_lt : typing.Optional[dt.datetime]
+            Exclusive end filter.
 
         external_id : typing.Optional[str]
-            Filter by the order's external ID (exact match).
+            Your stable identifier, 1 to 255 characters.
 
-        creation_state : typing.Optional[ListOrdersRequestCreationState]
-            Filter by creation state: draft or active.
+        include_ended : typing.Optional[ListOrdersRequestIncludeEnded]
+            Include ended orders; defaults to true.
 
-        status : typing.Optional[OrderStatusFilter]
-            Filter by derived order status. draft: not yet activated. paused: billing is paused. ended: end date is in the past. active: activated, not paused, and not ended.
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        start_date_from : typing.Optional[str]
-            Only orders whose start date is on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+        starts_at_gte : typing.Optional[dt.datetime]
+            Inclusive start filter.
 
-        start_date_to : typing.Optional[str]
-            Only orders whose start date is on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-
-        end_date_from : typing.Optional[str]
-            Only orders whose end date is on or after this date. Orders without an end date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-
-        end_date_to : typing.Optional[str]
-            Only orders whose end date is on or before this date. Orders without an end date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+        status : typing.Optional[ListOrdersRequestStatus]
+            Order lifecycle state.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderListResponse
+        AsyncPager[Order, OrderList]
             200
 
         Examples
@@ -849,100 +719,103 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.list_orders()
+            response = await client.orders.list()
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_orders(
-            limit=limit,
-            offset=offset,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
+        return await self._raw_client.list(
+            cursor=cursor,
+            customer=customer,
+            ends_at_lt=ends_at_lt,
             external_id=external_id,
-            creation_state=creation_state,
+            include_ended=include_ended,
+            limit=limit,
+            starts_at_gte=starts_at_gte,
             status=status,
-            start_date_from=start_date_from,
-            start_date_to=start_date_to,
-            end_date_from=end_date_from,
-            end_date_to=end_date_to,
             request_options=request_options,
         )
-        return _response.data
 
-    async def create_order(
+    async def create(
         self,
         *,
-        customer_id: str,
-        billing_customer_id: typing.Optional[str] = OMIT,
-        billing_contact_ids: typing.Optional[typing.Sequence[str]] = OMIT,
-        name: typing.Optional[str] = OMIT,
-        start_date: typing.Optional[dt.datetime] = OMIT,
-        end_date: typing.Optional[dt.datetime] = OMIT,
-        subscription_terms: typing.Optional[int] = OMIT,
-        creation_state: typing.Optional[OrderCreationState] = OMIT,
-        billing_anchor: typing.Optional[int] = OMIT,
-        payment_terms: typing.Optional[CreateOrderRequestPaymentTerms] = OMIT,
+        currency: str,
+        customer: str,
+        lines: typing.Sequence[CreateRateCardOrderRequestLinesItem],
+        starts_at: dt.datetime,
+        billing_contacts: typing.Optional[typing.Sequence[str]] = OMIT,
+        billing_cycle: typing.Optional[CreateRateCardOrderRequestBillingCycle] = OMIT,
+        ends_at: typing.Optional[dt.datetime] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        currency: typing.Optional[str] = OMIT,
-        auto_post_invoices: typing.Optional[bool] = OMIT,
-        auto_send_billing_emails: typing.Optional[bool] = OMIT,
-        auto_send_payment_emails: typing.Optional[bool] = OMIT,
-        lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
-        billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
-        purchase_order_reference: typing.Optional[str] = OMIT,
+        invoice_settings: typing.Optional[OrderInvoiceSettings] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        negotiated_pricing: typing.Optional[typing.Sequence[NegotiatedPricingEntryInput]] = OMIT,
+        payment_terms: typing.Optional[CreateRateCardOrderRequestPaymentTerms] = OMIT,
+        purchase_order_number: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Creates a new order for the organization
+        Creates a draft order and attaches the version in effect at each line's start. An `invoiceSettings` setting left out takes the account's; `includeVirtualBankAccount` needs virtual bank accounts enabled for the account (403 `feature_not_enabled` otherwise, 500 `api_error` when Paid can't check), and the order returned shows it only when they are. The order is returned as a `draft`, with `activatedAt` null, and bills nothing until `activate` is called. The customer who pays (the customer's `parent`, else the customer) needs a complete billing address, which its `addressComplete` tells; without one the order is refused with `billing_address_missing`. Send an Idempotency-Key to create the order and retry if billing cannot confirm the result.
 
         Parameters
         ----------
-        customer_id : str
+        currency : str
+            Required. The currency the order bills in, as a lowercase ISO 4217 code, e.g. `usd`. Must be one of the account's active currencies; an order keeps its currency if the currency is made inactive later.
 
-        billing_customer_id : typing.Optional[str]
+        customer : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        billing_contact_ids : typing.Optional[typing.Sequence[str]]
+        lines : typing.Sequence[CreateRateCardOrderRequestLinesItem]
+            The rate card lines assigned before activation, and any recurring price lines, such as a flat platform fee or a price that grants credits. At least one rate card line is required, and a price can appear once.
 
-        name : typing.Optional[str]
+        starts_at : dt.datetime
+            When billing starts.
 
-        start_date : typing.Optional[dt.datetime]
+        billing_contacts : typing.Optional[typing.Sequence[str]]
+            Up to 100 `con_` contacts of the customer who pays (the customer's `parent`, else the customer), who receive the order's invoice emails. Left out or `[]`, the order lists none and its emails go to the customer's billing and accounts payable contacts. Another customer's contact is `customer_mismatch` and an archived one `resource_archived`, both with `param: billingContacts[i]`.
 
-        end_date : typing.Optional[dt.datetime]
+        billing_cycle : typing.Optional[CreateRateCardOrderRequestBillingCycle]
+            When the order invoices: every calendar month, on `anchorDay`, or on the day it starts when `anchorDay` is left out.
 
-        subscription_terms : typing.Optional[int]
-
-        creation_state : typing.Optional[OrderCreationState]
-
-        billing_anchor : typing.Optional[int]
-            Day of month for billing anchor (1-31). Defaults to start date day if not provided.
-
-        payment_terms : typing.Optional[CreateOrderRequestPaymentTerms]
+        ends_at : typing.Optional[dt.datetime]
+            Exclusive end; null means no end.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        invoice_settings : typing.Optional[OrderInvoiceSettings]
 
-        currency : typing.Optional[str]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
 
-        auto_post_invoices : typing.Optional[bool]
+        name : typing.Optional[str]
+            The resource name.
 
-        auto_send_billing_emails : typing.Optional[bool]
+        negotiated_pricing : typing.Optional[typing.Sequence[NegotiatedPricingEntryInput]]
+            Changes to the list price for this deal: contracted prices, discounts and surcharges. They belong to the order: deleting a draft order deletes them, and on a running order only an amendment adds or ends entries. Defaults to none.
 
-        auto_send_payment_emails : typing.Optional[bool]
+        payment_terms : typing.Optional[CreateRateCardOrderRequestPaymentTerms]
+            Invoice payment terms.
 
-        lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
+        purchase_order_number : typing.Optional[str]
+            Purchase-order number printed on invoices.
 
-        billing_frequency_override : typing.Optional[OrderBillingFrequencyOverride]
-
-        purchase_order_reference : typing.Optional[str]
-            Purchase order number printed on invoices generated from this order.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -955,53 +828,159 @@ class AsyncOrdersClient:
         Examples
         --------
         import asyncio
+        import datetime
 
-        from paid import AsyncPaid
+        from paid import AsyncPaid, CreateRateCardOrderPriceLinePrice
+        from paid.orders import CreateRateCardOrderRequestLinesItem_Price
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.create_order(
-                customer_id="customerId",
+            await client.orders.create(
+                currency="usd",
+                customer="customer",
+                lines=[
+                    CreateRateCardOrderRequestLinesItem_Price(
+                        price=CreateRateCardOrderPriceLinePrice(
+                            price="price",
+                        ),
+                    )
+                ],
+                starts_at=datetime.datetime.fromisoformat(
+                    "2024-01-15 09:30:00+00:00",
+                ),
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_order(
-            customer_id=customer_id,
-            billing_customer_id=billing_customer_id,
-            billing_contact_ids=billing_contact_ids,
-            name=name,
-            start_date=start_date,
-            end_date=end_date,
-            subscription_terms=subscription_terms,
-            creation_state=creation_state,
-            billing_anchor=billing_anchor,
-            payment_terms=payment_terms,
-            external_id=external_id,
-            metadata=metadata,
+        _response = await self._raw_client.create(
             currency=currency,
-            auto_post_invoices=auto_post_invoices,
-            auto_send_billing_emails=auto_send_billing_emails,
-            auto_send_payment_emails=auto_send_payment_emails,
+            customer=customer,
             lines=lines,
-            billing_frequency_override=billing_frequency_override,
-            purchase_order_reference=purchase_order_reference,
+            starts_at=starts_at,
+            billing_contacts=billing_contacts,
+            billing_cycle=billing_cycle,
+            ends_at=ends_at,
+            external_id=external_id,
+            invoice_settings=invoice_settings,
+            metadata=metadata,
+            name=name,
+            negotiated_pricing=negotiated_pricing,
+            payment_terms=payment_terms,
+            purchase_order_number=purchase_order_number,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def get_order_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Order:
+    async def search(
+        self,
+        *,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchOrdersRequestFiltersItem]] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncPager[Order, OrderList]:
         """
-        Get an order by ID
+        Finds orders by conditions on their fields, such as `status`, part of the customer's name or email, a date range or a metadata value, with `or` groups, and returns them as the list does: a page, newest first, each with all its lines. Every entry of `filters` must hold. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `orders.list` when a list filter is all you need.
 
         Parameters
         ----------
-        id : str
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+
+        filters : typing.Optional[typing.Sequence[SearchOrdersRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncPager[Order, OrderList]
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid, SearchOrdersCondition, SearchOrdersGroup
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            response = await client.orders.search(
+                filters=[
+                    SearchOrdersCondition(
+                        field="status",
+                        op="eq",
+                        values=["active"],
+                    ),
+                    SearchOrdersCondition(
+                        field="currency",
+                        op="eq",
+                        values=["usd"],
+                    ),
+                    SearchOrdersGroup(
+                        or_=[
+                            SearchOrdersCondition(
+                                field="customer.name",
+                                op="contains",
+                                values=["northwind"],
+                            ),
+                            SearchOrdersCondition(
+                                field="customer.email",
+                                op="contains",
+                                values=["northwind"],
+                            ),
+                        ],
+                    ),
+                ],
+                limit=20,
+            )
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
+
+
+        asyncio.run(main())
+        """
+        return await self._raw_client.search(
+            cursor=cursor,
+            filters=filters,
+            limit=limit,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+
+    async def retrieve(self, order: str, *, request_options: typing.Optional[RequestOptions] = None) -> Order:
+        """
+        Returns one order in any status, with all its lines, ended ones included. `{order}` takes the order's `ord_` ID.
+
+        Parameters
+        ----------
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1018,80 +997,111 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.get_order_by_id(
-                id="id",
+            await client.orders.retrieve(
+                order="order",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.get_order_by_id(id, request_options=request_options)
+        _response = await self._raw_client.retrieve(order, request_options=request_options)
         return _response.data
 
-    async def update_order_by_id(
+    async def delete(self, order: str, *, request_options: typing.Optional[RequestOptions] = None) -> DeletedResource:
+        """
+        Permanently deletes a draft order and its lines, with or without a rate card line. A rate card line's link to its card's version is removed; the rate card and its versions are kept. Deleting an order that isn't a `draft` is `status_conflict`, and a draft that an invoice of any status names, or an invoice line names through one of its lines, is `resource_in_use`, so an invoice never loses its order. So is a draft with a rate card line whose version changes after its first, which a failed delete couldn't restore. A rate card draft on an account without rate cards is `invalid_request`. When billing doesn't confirm it released the draft's credits and rate card lines, nothing is deleted and the answer is `billing_unavailable`; retry the delete. While another change to the order is in progress it is `order_locked`. `{order}` takes the order's `ord_` ID.
+
+        Parameters
+        ----------
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DeletedResource
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.orders.delete(
+                order="order",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.delete(order, request_options=request_options)
+        return _response.data
+
+    async def update(
         self,
-        id: str,
+        order: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        start_date: typing.Optional[dt.datetime] = OMIT,
-        end_date: typing.Optional[dt.datetime] = OMIT,
-        subscription_terms: typing.Optional[int] = OMIT,
-        creation_state: typing.Optional[OrderCreationState] = OMIT,
-        billing_anchor: typing.Optional[int] = OMIT,
-        payment_terms: typing.Optional[UpdateOrderRequestPaymentTerms] = OMIT,
+        billing_contacts: typing.Optional[typing.Sequence[str]] = OMIT,
+        bill_to: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billing_customer_id: typing.Optional[str] = OMIT,
-        billing_contact_ids: typing.Optional[typing.Sequence[str]] = OMIT,
-        auto_post_invoices: typing.Optional[bool] = OMIT,
-        auto_send_billing_emails: typing.Optional[bool] = OMIT,
-        auto_send_payment_emails: typing.Optional[bool] = OMIT,
-        purchase_order_reference: typing.Optional[str] = OMIT,
+        invoice_settings: typing.Optional[UpdateOrderInvoiceSettings] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        payment_terms: typing.Optional[UpdateOrderRequestPaymentTerms] = OMIT,
+        purchase_order_number: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Changes an order's `name`, `externalId`, `metadata`, `purchaseOrderNumber`, `paymentTerms`, `billTo`, `billingContacts` or `invoiceSettings`, in any status; a field left out keeps its value, and `null` clears a nullable one; for `invoiceSettings.autoFinalize` and `autoSend` it follows the account's setting again, and `invoiceSettings.includePaymentInstructions`, `includePaymentLink` and `includeVirtualBankAccount` take no `null`; `includeVirtualBankAccount` needs virtual bank accounts enabled for the account (403 `feature_not_enabled` otherwise, 500 `api_error` when Paid can't check, before anything is written), and an order shows it only when they are. `metadata` and `billingContacts` replace the whole map or list. Any other field is `invalid_request` naming it: change lines, dates, currency or the billing cycle with an amendment; for a fee priced by a rate card, delete and recreate a draft order, or move an active order to another version with a migration. An `externalId` another order of the account holds for overlapping dates is `resource_exists`. An update that changes nothing writes nothing. While another change to the order is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        name : typing.Optional[str]
+        billing_contacts : typing.Optional[typing.Sequence[str]]
+            Replaces the list, up to 100: `con_` contacts of the customer who pays, who receive its invoice emails from now on, including later emails about invoices already made; `[]` removes them all. Another customer's contact is `customer_mismatch` and an archived one not already listed `resource_archived`, both with `param: billingContacts[i]`.
 
-        start_date : typing.Optional[dt.datetime]
-
-        end_date : typing.Optional[dt.datetime]
-
-        subscription_terms : typing.Optional[int]
-
-        creation_state : typing.Optional[OrderCreationState]
-
-        billing_anchor : typing.Optional[int]
-            Day of month for billing anchor (1-31). Defaults to start date day if not provided.
-
-        payment_terms : typing.Optional[UpdateOrderRequestPaymentTerms]
+        bill_to : typing.Optional[str]
+            The customer who pays for invoices issued from now on; null bills the order's customer.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters; null removes it. One another order of the account holds for overlapping dates is `resource_exists`.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        invoice_settings : typing.Optional[UpdateOrderInvoiceSettings]
 
-        billing_customer_id : typing.Optional[str]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the whole map; `{}` removes every key. Values up to 500 characters.
 
-        billing_contact_ids : typing.Optional[typing.Sequence[str]]
+        name : typing.Optional[str]
+            The resource name.
 
-        auto_post_invoices : typing.Optional[bool]
+        payment_terms : typing.Optional[UpdateOrderRequestPaymentTerms]
+            Payment terms of invoices issued from now on. An order that stores none bills on net30.
 
-        auto_send_billing_emails : typing.Optional[bool]
+        purchase_order_number : typing.Optional[str]
+            Purchase-order number printed on invoices issued from now on; null removes it.
 
-        auto_send_payment_emails : typing.Optional[bool]
-
-        purchase_order_reference : typing.Optional[str]
-            Purchase order number printed on invoices generated from this order.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1108,86 +1118,55 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.update_order_by_id(
-                id="id",
+            await client.orders.update(
+                order="order",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_order_by_id(
-            id,
-            name=name,
-            start_date=start_date,
-            end_date=end_date,
-            subscription_terms=subscription_terms,
-            creation_state=creation_state,
-            billing_anchor=billing_anchor,
-            payment_terms=payment_terms,
+        _response = await self._raw_client.update(
+            order,
+            billing_contacts=billing_contacts,
+            bill_to=bill_to,
             external_id=external_id,
+            invoice_settings=invoice_settings,
             metadata=metadata,
-            billing_customer_id=billing_customer_id,
-            billing_contact_ids=billing_contact_ids,
-            auto_post_invoices=auto_post_invoices,
-            auto_send_billing_emails=auto_send_billing_emails,
-            auto_send_payment_emails=auto_send_payment_emails,
-            purchase_order_reference=purchase_order_reference,
+            name=name,
+            payment_terms=payment_terms,
+            purchase_order_number=purchase_order_number,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def delete_order_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
+    async def pause(
+        self,
+        order: str,
+        *,
+        reason: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Order:
         """
-        Delete an order by ID
+        Stops invoicing an active order without ending it. Usage is still recorded while it is paused. Pausing an order that isn't `active` is `status_conflict`; pausing one with a fee priced by a rate card is `beta_not_enabled` unless the account is in the `rate_cards` beta; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order, now `paused`; if it is paused but can't be read back, it is `order_read_back_failed`, which the same key replays: retrieve the order rather than retry. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, also replayed: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
+        reason : typing.Optional[str]
+            Why invoicing is paused, recorded with the pause and in the audit log. Up to 500 characters. When none is sent, `Paused through the API` is recorded.
 
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.orders.delete_order_by_id(
-                id="id",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_order_by_id(id, request_options=request_options)
-        return _response.data
-
-    async def activate_order_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Order:
-        """
-        Activate a draft order by ID. Activation starts billing for the order using the same validation and side effects as the dashboard activation flow.
-
-        Parameters
-        ----------
-        id : str
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1204,46 +1183,48 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.activate_order_by_id(
-                id="id",
+            await client.orders.pause(
+                order="order",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.activate_order_by_id(id, request_options=request_options)
+        _response = await self._raw_client.pause(
+            order, reason=reason, idempotency_key=idempotency_key, request_options=request_options
+        )
         return _response.data
 
-    async def get_order_lines(
+    async def resume(
         self,
-        id: str,
+        order: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderLinesResponse:
+    ) -> Order:
         """
-        Get the order lines for an order by ID
+        Restarts invoicing a paused order, including one still `activating`. Resuming an order whose invoicing isn't paused is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order as it now stands; if it is resumed but can't be read back, it is `order_read_back_failed`, which the same key replays: retrieve the order rather than retry. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, also replayed: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderLinesResponse
+        Order
             200
 
         Examples
@@ -1253,54 +1234,48 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.get_order_lines(
-                id="id",
+            await client.orders.resume(
+                order="order",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.get_order_lines(
-            id, limit=limit, offset=offset, request_options=request_options
+        _response = await self._raw_client.resume(
+            order, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data
 
-    async def list_order_seats(
+    async def activate(
         self,
-        id: str,
+        order: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        product_external_id: typing.Optional[str] = None,
-        status: typing.Optional[ListOrderSeatsRequestStatus] = None,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderSeatListResponse:
+    ) -> Order:
         """
-        List seats for an order
+        Starts billing a draft order. Returns `200` with the order `active`, or `202` with it `activating` while billing finishes setting up a rate card order. A rate card order billing set up but whose credits due at activation it hasn't confirmed (a `503` `rate_card_order_unconfirmed`) gets them when activate is retried. Activating any other order that isn't a `draft` is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. A churned, archived or missing customer, or an order with no lines, is `invalid_request`; a `draft` customer's order can be activated. An order whose payer (`billTo`, else its customer) has no complete billing address is `billing_address_missing`. When billing refuses, the order stays a draft and the refusal is returned. If billing can't be reached, the order stays a draft and it is `billing_unavailable`, retried with the same key. If billing fails, or its answer doesn't arrive, while setting up an order without rate card lines, the order stays `active` and it is `order_change_unconfirmed`, which the same key replays: retrieve the order rather than activate it again. Gated with create, by `rate_cards=v1`. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        product_external_id : typing.Optional[str]
-
-        status : typing.Optional[ListOrderSeatsRequestStatus]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderSeatListResponse
+        Order
             200
 
         Examples
@@ -1310,53 +1285,48 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.list_order_seats(
-                id="id",
+            await client.orders.activate(
+                order="order",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_order_seats(
-            id,
-            limit=limit,
-            offset=offset,
-            product_external_id=product_external_id,
-            status=status,
-            request_options=request_options,
+        _response = await self._raw_client.activate(
+            order, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data
 
-    async def update_order_seat_assignment(
+    async def deactivate(
         self,
-        id: str,
-        seat_id: str,
+        order: str,
         *,
-        user_external_id: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> OrderSeat:
+    ) -> Order:
         """
-        Assign or unassign a single seat on an order
+        Returns an active order to `draft` and voids its credit grants. An order with a fee priced by a rate card can't return to draft and returns `order_has_rate_card_fee` — use pre-start amendments, End, or Cancel instead. For other orders, deactivate is only allowed before anything is billed: an order that has started, or has an invoice of any status, is `order_already_billed`; change it with an amendment instead. Deactivating an order that isn't `active` is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order, now a `draft` with `activatedAt` null. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, which the same key replays: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
 
         Parameters
         ----------
-        id : str
+        order : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        seat_id : str
-
-        user_external_id : typing.Optional[str]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        OrderSeat
+        Order
             200
 
         Examples
@@ -1366,228 +1336,21 @@ class AsyncOrdersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.orders.update_order_seat_assignment(
-                id="id",
-                seat_id="seatId",
+            await client.orders.deactivate(
+                order="order",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_order_seat_assignment(
-            id, seat_id, user_external_id=user_external_id, request_options=request_options
-        )
-        return _response.data
-
-    async def batch_order_seat_assignments(
-        self,
-        id: str,
-        *,
-        assignments: typing.Sequence[BatchSeatAssignmentsRequestAssignmentsItem],
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> BatchSeatAssignmentsResponse:
-        """
-        Assign or unassign seats in batch for an order
-
-        Parameters
-        ----------
-        id : str
-
-        assignments : typing.Sequence[BatchSeatAssignmentsRequestAssignmentsItem]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        BatchSeatAssignmentsResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-        from paid.orders import BatchSeatAssignmentsRequestAssignmentsItem
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.orders.batch_order_seat_assignments(
-                id="id",
-                assignments=[
-                    BatchSeatAssignmentsRequestAssignmentsItem(
-                        seat_id="seatId",
-                    )
-                ],
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.batch_order_seat_assignments(
-            id, assignments=assignments, request_options=request_options
-        )
-        return _response.data
-
-    async def upsert_order_by_external_id(
-        self,
-        *,
-        idempotency_key: str,
-        external_reference: ProvisionExternalReference,
-        customer: ProvisionCustomer,
-        order: ProvisionOrder,
-        contact: typing.Optional[ProvisionContact] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> ProvisionResponse:
-        """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
-
-        Parameters
-        ----------
-        idempotency_key : str
-
-        external_reference : ProvisionExternalReference
-
-        customer : ProvisionCustomer
-
-        order : ProvisionOrder
-
-        contact : typing.Optional[ProvisionContact]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        ProvisionResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-        import datetime
-
-        from paid import (
-            AsyncPaid,
-            CustomerBillingAddressInput,
-            ProvisionCustomer,
-            ProvisionExternalReference,
-            ProvisionOrder,
-            ProvisionOrderLine,
-            ProvisionProduct,
-            ProvisionProductAttributesItem,
-            ProvisionProductAttributesItemPricing,
-            ProvisionProductAttributesItemPricingPricePoints,
-        )
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.orders.upsert_order_by_external_id(
-                idempotency_key="deal_88213-2026-09-30T14:05:00Z",
-                external_reference=ProvisionExternalReference(
-                    source="standard",
-                    metadata={"crmDealId": "deal_88213", "crmAccountId": "acct_4410"},
-                ),
-                customer=ProvisionCustomer(
-                    external_id="acct_4410",
-                    name="Northwind Logistics",
-                    email="billing@northwind.example",
-                    billing_address=CustomerBillingAddressInput(
-                        line1="200 Harbor Way",
-                        city="Seattle",
-                        state="WA",
-                        zip_code="98101",
-                        country="US",
-                    ),
-                ),
-                order=ProvisionOrder(
-                    external_id="deal_88213",
-                    name="Northwind Logistics - Growth plan",
-                    currency="USD",
-                    start_date=datetime.datetime.fromisoformat(
-                        "2026-10-01 00:00:00+00:00",
-                    ),
-                    lines=[
-                        ProvisionOrderLine(
-                            external_id="deal_88213_platform",
-                            start_date=datetime.datetime.fromisoformat(
-                                "2026-10-01 00:00:00+00:00",
-                            ),
-                            product=ProvisionProduct(
-                                external_id="growth_plan",
-                                name="Growth plan",
-                                attributes=[
-                                    ProvisionProductAttributesItem(
-                                        name="Platform fee",
-                                        pricing=ProvisionProductAttributesItemPricing(
-                                            charge_type="recurring",
-                                            pricing_model="perUnit",
-                                            billing_frequency="monthly",
-                                            billing_type="advance",
-                                            price_points=ProvisionProductAttributesItemPricingPricePoints(
-                                                currency="USD",
-                                                unit_price=49900,
-                                            ),
-                                        ),
-                                    )
-                                ],
-                            ),
-                        ),
-                        ProvisionOrderLine(
-                            external_id="deal_88213_launch_discount",
-                            line_type="CREDIT",
-                            start_date=datetime.datetime.fromisoformat(
-                                "2026-10-01 00:00:00+00:00",
-                            ),
-                            end_date=datetime.datetime.fromisoformat(
-                                "2027-01-01 00:00:00+00:00",
-                            ),
-                            product=ProvisionProduct(
-                                external_id="launch_discount",
-                                name="Launch discount",
-                                attributes=[
-                                    ProvisionProductAttributesItem(
-                                        name="Launch discount",
-                                        pricing=ProvisionProductAttributesItemPricing(
-                                            charge_type="recurring",
-                                            pricing_model="perUnit",
-                                            billing_frequency="monthly",
-                                            billing_type="advance",
-                                            price_points=ProvisionProductAttributesItemPricingPricePoints(
-                                                currency="USD",
-                                                unit_price=10000,
-                                            ),
-                                        ),
-                                    )
-                                ],
-                            ),
-                        ),
-                    ],
-                ),
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.upsert_order_by_external_id(
-            idempotency_key=idempotency_key,
-            external_reference=external_reference,
-            customer=customer,
-            order=order,
-            contact=contact,
-            request_options=request_options,
+        _response = await self._raw_client.deactivate(
+            order, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data

@@ -2,4 +2,4 @@
 
 import typing
 
-CreditTransactionType = typing.Union[typing.Literal["grant", "spend", "pendingGrant"], typing.Any]
+CreditTransactionType = typing.Union[typing.Literal["grant", "grantVoid", "spend", "spendVoid", "expiry"], typing.Any]

@@ -7,70 +7,45 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .customer_unit_status import CustomerUnitStatus
+from .customer_unit_object import CustomerUnitObject
 
 
 class CustomerUnit(UniversalBaseModel):
+    """
+    A part of one customer, such as a team, workspace, environment or person. A customer's units form a tree under its root unit.
+    """
+
     id: str = pydantic.Field()
     """
-    Paid's id for the unit (`cu_…`), unique within the organization and stable across renames of the customer. For reference only: no unit route accepts it, and routes and signals name a unit by its `externalId`.
+    The unit's ID.
     """
 
-    external_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="externalId"),
-        pydantic.Field(
-            alias="externalId",
-            description="Your own id for the unit, unique within the customer; the identifier every unit route takes.",
-        ),
+    object: CustomerUnitObject = pydantic.Field()
+    """
+    The type of object. Always `customerUnit`.
+    """
+
+    created_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
-    customer_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="customerId"),
+    archived_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="archivedAt"),
         pydantic.Field(
-            alias="customerId",
-            description="Paid's id of the customer the unit belongs to (`cus_…`). `null` only for a legacy customer that has no Paid id; `customerExternalId` still names it.",
+            alias="archivedAt",
+            description="When the unit was archived, or null. An archived unit stays readable and in reports, and its `externalId` stays reserved.",
         ),
     ] = None
-    customer_external_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="customerExternalId"),
-        pydantic.Field(alias="customerExternalId", description="Your external id of that customer, when it has one."),
-    ] = None
-    name: str = pydantic.Field()
-    """
-    Display name. Never used to address the unit.
-    """
-
-    external_type: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="externalType"),
-        pydantic.Field(alias="externalType", description="Your structural vocabulary for the unit."),
-    ] = None
-    status: CustomerUnitStatus = pydantic.Field()
-    """
-    ACTIVE, or DELETED after a soft delete (one-way).
-    """
-
-    parent_external_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="parentExternalId"),
-        pydantic.Field(
-            alias="parentExternalId",
-            description="`externalId` of the parent unit; `null` only on the customer's root unit.",
-        ),
-    ] = None
-    is_root: typing_extensions.Annotated[
-        bool,
-        FieldMetadata(alias="isRoot"),
-        pydantic.Field(
-            alias="isRoot",
-            description="Whether this unit is the customer's root: the one unit without a parent. Derived from the missing parent, not stored. At most one active root per customer; the root cannot be moved, and once deleted a new root can be created.",
-        ),
-    ]
     billable: bool = pydantic.Field()
     """
-    The unit's own setting, as last created or updated: `false` marks it, and every unit under it, non-billable. Always `true` on the root. `effectiveBillable` says whether the unit is billable once its ancestors are counted. Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
+    The unit's own setting: whether usage on it is billable. The root is always billable.
+    """
+
+    customer: str = pydantic.Field()
+    """
+    The customer the unit belongs to, by its `cus_` ID.
     """
 
     effective_billable: typing_extensions.Annotated[
@@ -78,15 +53,54 @@ class CustomerUnit(UniversalBaseModel):
         FieldMetadata(alias="effectiveBillable"),
         pydantic.Field(
             alias="effectiveBillable",
-            description="Read-only. Whether the unit is billable in effect: `false` when the unit or any unit above it has `billable: false`. A unit cannot make itself billable under a non-billable ancestor, and moving a unit under one makes it non-billable.",
+            description="Whether usage on the unit is billed: `false` when the unit or any unit above it has `billable: false`. Usage on a unit that isn't billable is recorded and reported, but costs nothing.",
         ),
     ]
-    metadata: typing.Optional[typing.Dict[str, typing.Any]] = None
-    created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
+    external_id: typing_extensions.Annotated[
+        str,
+        FieldMetadata(alias="externalId"),
+        pydantic.Field(
+            alias="externalId",
+            description="Your ID for the unit, unique across your account ignoring letter case, among unit IDs, customer external IDs and aliases. Only the root may share its customer's `externalId`. Can't change.",
+        ),
     ]
+    is_root: typing_extensions.Annotated[
+        bool,
+        FieldMetadata(alias="isRoot"),
+        pydantic.Field(
+            alias="isRoot",
+            description="Whether this is the customer's root unit, which stands for the whole customer. A customer created with an `externalId` gets its root automatically.",
+        ),
+    ]
+    kind: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Your label for the unit's level, such as `team`, `environment` or `user`, or null. Paid gives it no meaning.
+    """
+
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own. Values saved before the Date Versioned API that aren't strings, numbers or booleans are left out.
+    """
+
+    name: str = pydantic.Field()
+    """
+    Shown in the dashboard and reports. Never used to look the unit up.
+    """
+
+    parent: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The unit this one sits under, in the same customer. Null for the root. By `cu_` ID.
+    """
+
     updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
+        dt.datetime,
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
     ]
 
     if IS_PYDANTIC_V2:

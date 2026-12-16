@@ -6,10 +6,10 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import UnifiedAmendmentExecuteRequestDefaultTreatment, UnifiedAmendmentPreviewRequestDefaultTreatment
+    from .types import CreateAmendmentRequestProration, PreviewAmendmentRequestProration
 _dynamic_imports: typing.Dict[str, str] = {
-    "UnifiedAmendmentExecuteRequestDefaultTreatment": ".types",
-    "UnifiedAmendmentPreviewRequestDefaultTreatment": ".types",
+    "CreateAmendmentRequestProration": ".types",
+    "PreviewAmendmentRequestProration": ".types",
 }
 
 
@@ -34,4 +34,4 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["UnifiedAmendmentExecuteRequestDefaultTreatment", "UnifiedAmendmentPreviewRequestDefaultTreatment"]
+__all__ = ["CreateAmendmentRequestProration", "PreviewAmendmentRequestProration"]

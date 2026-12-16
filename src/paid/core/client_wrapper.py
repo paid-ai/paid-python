@@ -10,11 +10,15 @@ class BaseClientWrapper:
     def __init__(
         self,
         *,
+        beta: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         base_url: str,
         timeout: typing.Optional[float] = None,
     ):
+        self._beta = beta
+        self._version = version
         self._token = token
         self._headers = headers
         self._base_url = base_url
@@ -24,14 +28,18 @@ class BaseClientWrapper:
         import platform
 
         headers: typing.Dict[str, str] = {
-            "User-Agent": "paid-python/2.16.0",
+            "User-Agent": "paid-python/3.0.0-beta.1",
             "X-Fern-Language": "Python",
             "X-Fern-Runtime": f"python/{platform.python_version()}",
             "X-Fern-Platform": f"{platform.system().lower()}/{platform.release()}",
             "X-Fern-SDK-Name": "paid-python",
-            "X-Fern-SDK-Version": "2.16.0",
+            "X-Fern-SDK-Version": "3.0.0b1",
             **(self.get_custom_headers() or {}),
         }
+        if self._beta is not None:
+            headers["Paid-Beta"] = self._beta
+        if self._version is not None:
+            headers["Paid-Version"] = self._version
         headers["Authorization"] = f"Bearer {self._get_token()}"
         return headers
 
@@ -55,13 +63,15 @@ class SyncClientWrapper(BaseClientWrapper):
     def __init__(
         self,
         *,
+        beta: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         base_url: str,
         timeout: typing.Optional[float] = None,
         httpx_client: httpx.Client,
     ):
-        super().__init__(token=token, headers=headers, base_url=base_url, timeout=timeout)
+        super().__init__(beta=beta, version=version, token=token, headers=headers, base_url=base_url, timeout=timeout)
         self.httpx_client = HttpClient(
             httpx_client=httpx_client,
             base_headers=self.get_headers,
@@ -74,6 +84,8 @@ class AsyncClientWrapper(BaseClientWrapper):
     def __init__(
         self,
         *,
+        beta: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         base_url: str,
@@ -81,7 +93,7 @@ class AsyncClientWrapper(BaseClientWrapper):
         async_token: typing.Optional[typing.Callable[[], typing.Awaitable[str]]] = None,
         httpx_client: httpx.AsyncClient,
     ):
-        super().__init__(token=token, headers=headers, base_url=base_url, timeout=timeout)
+        super().__init__(beta=beta, version=version, token=token, headers=headers, base_url=base_url, timeout=timeout)
         self._async_token = async_token
         self.httpx_client = AsyncHttpClient(
             httpx_client=httpx_client,

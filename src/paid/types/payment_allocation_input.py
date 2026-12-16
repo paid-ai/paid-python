@@ -3,27 +3,27 @@
 import typing
 
 import pydantic
-import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from ..core.serialization import FieldMetadata
 
 
 class PaymentAllocationInput(UniversalBaseModel):
-    invoice_line_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="invoiceLineId"),
-        pydantic.Field(
-            alias="invoiceLineId", description="Invoice line to allocate to, as returned by the invoice lines endpoint."
-        ),
-    ]
-    amount: int = pydantic.Field()
     """
-    Amount to allocate in cents (minor currency units).
+    One invoice to apply the payment to.
     """
 
-    currency: typing.Optional[str] = pydantic.Field(default=None)
+    invoice: str = pydantic.Field()
     """
-    Three-letter ISO currency code. Defaults to the payment's currency.
+    The invoice to pay: its `inv_` ID. It must be finalized or written off (`uncollectible`).
+    """
+
+    amount: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Minor units of the payment's currency. Leave it out to pay what the invoice still owes, up to what's left of the payment.
+    """
+
+    metadata: typing.Optional[typing.Dict[str, str]] = pydantic.Field(default=None)
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
     """
 
     if IS_PYDANTIC_V2:
