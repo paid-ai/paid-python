@@ -1,6 +1,6 @@
 # Reference
-## products
-<details><summary><code>client.products.<a href="src/paid/products/client.py">list_products</a>(...) -&gt; AsyncHttpResponse[ProductListResponse]</code></summary>
+## betas
+<details><summary><code>client.betas.<a href="src/paid/betas/client.py">list</a>() -&gt; AsyncHttpResponse[BetaList]</code></summary>
 <dl>
 <dd>
 
@@ -12,7 +12,7 @@
 <dl>
 <dd>
 
-Get a list of products for the organization
+Lists the betas this account can use: private betas it is enrolled in, every public beta, and any beta that became GA in a later version than the one this request uses, which still needs its header on this version. Enrollment is set separately for sandbox and live accounts. Opt a request in by sending the `header` value in `Paid-Beta`.
 </dd>
 </dl>
 </dd>
@@ -30,9 +30,11 @@ Get a list of products for the organization
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.products.list_products()
+client.betas.list()
 
 ```
 </dd>
@@ -44,46 +46,6 @@ client.products.list_products()
 
 <dl>
 <dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Search by product name (case-insensitive, matches anywhere in the name).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**active:** `typing.Optional[bool]` — Filter by the product's active flag: true or false.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**archived:** `typing.Optional[bool]` — Filter by archived state: true returns only archived products, false only non-archived. Omit to include both.
-    
-</dd>
-</dl>
 
 <dl>
 <dd>
@@ -100,7 +62,8 @@ client.products.list_products()
 </dl>
 </details>
 
-<details><summary><code>client.products.<a href="src/paid/products/client.py">create_product</a>(...) -&gt; AsyncHttpResponse[Product]</code></summary>
+## ApiVersion
+<details><summary><code>client.api_version.<a href="src/paid/api_version/client.py">get</a>() -&gt; AsyncHttpResponse[ApiVersionState]</code></summary>
 <dl>
 <dd>
 
@@ -112,7 +75,7 @@ client.products.list_products()
 <dl>
 <dd>
 
-Creates a new product for the organization. Products are created without pricing: to create product attributes and set their pricing, call the update product endpoint (updateProductById / updateProductByExternalId), which upserts productAttributes.
+Returns the version this account is pinned to, the latest version, and whether the last upgrade can still be rolled back.
 </dd>
 </dl>
 </dd>
@@ -130,11 +93,11 @@ Creates a new product for the organization. Products are created without pricing
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.products.create_product(
-    name="name",
-)
+client.api_version.get()
 
 ```
 </dd>
@@ -146,62 +109,6 @@ client.products.create_product(
 
 <dl>
 <dd>
-
-<dl>
-<dd>
-
-**name:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**display_name:** `typing.Optional[str]` — What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**active:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_code:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
 
 <dl>
 <dd>
@@ -218,7 +125,7 @@ client.products.create_product(
 </dl>
 </details>
 
-<details><summary><code>client.products.<a href="src/paid/products/client.py">get_product_by_id</a>(...) -&gt; AsyncHttpResponse[ProductDetail]</code></summary>
+<details><summary><code>client.api_version.<a href="src/paid/api_version/client.py">update</a>(...) -&gt; AsyncHttpResponse[ApiVersionState]</code></summary>
 <dl>
 <dd>
 
@@ -230,7 +137,7 @@ client.products.create_product(
 <dl>
 <dd>
 
-Get a product by ID, including its product attributes with pricing details
+Upgrades the account's pinned version, or rolls it back to the version it replaced within 72 hours of the upgrade. Test a version on a single request with the `Paid-Version` header before changing the pin. Requires a full-access key.
 </dd>
 </dl>
 </dd>
@@ -248,10 +155,12 @@ Get a product by ID, including its product attributes with pricing details
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.products.get_product_by_id(
-    id="id",
+client.api_version.update(
+    version="2026-11-01",
 )
 
 ```
@@ -268,7 +177,7 @@ client.products.get_product_by_id(
 <dl>
 <dd>
 
-**id:** `str` 
+**version:** `str` — A newer version to upgrade to, or the previous version to roll back to within 72 hours of an upgrade.
     
 </dd>
 </dl>
@@ -276,1026 +185,7 @@ client.products.get_product_by_id(
 <dl>
 <dd>
 
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.products.<a href="src/paid/products/client.py">update_product_by_id</a>(...) -&gt; AsyncHttpResponse[ProductDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update a product by ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.products.update_product_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**display_name:** `typing.Optional[str]` — What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**active:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_code:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_attributes:** `typing.Optional[typing.Sequence[ProductAttributeUpsert]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.products.<a href="src/paid/products/client.py">get_product_by_external_id</a>(...) -&gt; AsyncHttpResponse[ProductDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a product by external ID, including its product attributes with pricing details
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.products.get_product_by_external_id(
-    external_id="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.products.<a href="src/paid/products/client.py">update_product_by_external_id</a>(...) -&gt; AsyncHttpResponse[ProductDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update a product by external ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.products.update_product_by_external_id(
-    external_id_="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id_:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**display_name:** `typing.Optional[str]` — What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**active:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_code:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_attributes:** `typing.Optional[typing.Sequence[ProductAttributeUpsert]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## plans
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">list_plans</a>(...) -&gt; AsyncHttpResponse[PlanListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns plans for your organization, including archived plans by default, optionally filtered to a product.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.list_plans()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_product_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_archived:** `typing.Optional[bool]` — Whether to include archived plans in the response. Defaults to true.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">create_plan</a>(...) -&gt; AsyncHttpResponse[Plan]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a new plan for a product.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import (
-    Paid,
-    PlanAttributeInput,
-    ProductPricingInput_RecurringPerUnit,
-    ProductSimplePricePoint,
-)
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.create_plan(
-    product_id="productId",
-    attributes=[
-        PlanAttributeInput(
-            product_attribute_id="productAttributeId",
-            pricing=ProductPricingInput_RecurringPerUnit(
-                billing_frequency="Monthly",
-                price_points=[
-                    ProductSimplePricePoint(
-                        currency="USD",
-                        unit_price=99,
-                    )
-                ],
-            ),
-        )
-    ],
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**product_id:** `str` — Paid product ID, for example `prod_abc123`
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**attributes:** `typing.Sequence[PlanAttributeInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` — Your stable identifier for this plan
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**supported_currencies:** `typing.Optional[typing.Sequence[str]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**is_default:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">update_plan_upgrade_path</a>(...) -&gt; AsyncHttpResponse[PlanUpgradePathResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Updates upgrade path ordering for plans within a product, grouped by billing frequency.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid, PlanUpgradePathGroup
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.update_plan_upgrade_path(
-    product_id="productId",
-    groups=[
-        PlanUpgradePathGroup(
-            plan_ids=["planIds"],
-        )
-    ],
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**product_id:** `str` — Paid product ID, for example `prod_abc123`
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**groups:** `typing.Sequence[PlanUpgradePathGroup]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">get_plan_by_id</a>(...) -&gt; AsyncHttpResponse[Plan]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a plan by Paid plan ID.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.get_plan_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">update_plan_by_id</a>(...) -&gt; AsyncHttpResponse[Plan]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update a plan by Paid plan ID. If attributes are provided, they replace the plan's existing attributes. Set status to archive or restore the plan.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.update_plan_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**supported_currencies:** `typing.Optional[typing.Sequence[str]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**is_default:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[UpdatePlanRequestStatus]` — Set to `archived` to archive this plan, or `active` to restore it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**attributes:** `typing.Optional[typing.Sequence[PlanAttributeInput]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">get_plan_by_external_id</a>(...) -&gt; AsyncHttpResponse[Plan]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a plan by your external plan ID.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.get_plan_by_external_id(
-    external_id="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.plans.<a href="src/paid/plans/client.py">update_plan_by_external_id</a>(...) -&gt; AsyncHttpResponse[Plan]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update a plan by your external plan ID. If attributes are provided, they replace the plan's existing attributes. Set status to archive or restore the plan.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.plans.update_plan_by_external_id(
-    external_id_="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id_:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**supported_currencies:** `typing.Optional[typing.Sequence[str]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**is_default:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[UpdatePlanRequestStatus]` — Set to `archived` to archive this plan, or `active` to restore it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**attributes:** `typing.Optional[typing.Sequence[PlanAttributeInput]]` 
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -1316,7 +206,7 @@ client.plans.update_plan_by_external_id(
 </details>
 
 ## customers
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customers</a>(...) -&gt; AsyncHttpResponse[CustomerListResponse]</code></summary>
+<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list</a>(...) -&gt; AsyncPager[Customer, CustomerList]</code></summary>
 <dl>
 <dd>
 
@@ -1328,7 +218,7 @@ client.plans.update_plan_by_external_id(
 <dl>
 <dd>
 
-Get a list of customers for the organization
+Lists customers newest first. Archived customers are left out unless `includeArchived` is `true`.
 </dd>
 </dl>
 </dd>
@@ -1346,9 +236,16 @@ Get a list of customers for the organization
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.list_customers()
+response = client.customers.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -1364,7 +261,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**limit:** `typing.Optional[int]` 
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
     
 </dd>
 </dl>
@@ -1372,7 +269,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**offset:** `typing.Optional[int]` 
+**email:** `typing.Optional[str]` — Only customers with this email, ignoring case.
     
 </dd>
 </dl>
@@ -1380,7 +277,12 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**name:** `typing.Optional[str]` — Search by customer name (case-insensitive, matches anywhere in the name).
+**expand:** `typing.Optional[
+    typing.Union[
+        ListCustomersRequestExpandItem,
+        typing.Sequence[ListCustomersRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
     
 </dd>
 </dl>
@@ -1388,7 +290,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**status:** `typing.Optional[ListCustomersRequestStatus]` — Filter by customer status. churned: customers marked as churned. active: everyone else.
+**external_id:** `typing.Optional[str]` — Only the customer with this external ID, ignoring case.
     
 </dd>
 </dl>
@@ -1396,7 +298,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**creation_state:** `typing.Optional[ListCustomersRequestCreationState]` — Filter by creation state: draft or active.
+**include_archived:** `typing.Optional[ListCustomersRequestIncludeArchived]` — Pass `true` to include archived objects.
     
 </dd>
 </dl>
@@ -1404,7 +306,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**created_at_from:** `typing.Optional[str]` — Only customers created on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
     
 </dd>
 </dl>
@@ -1412,7 +314,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**created_at_to:** `typing.Optional[str]` — Only customers created on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+**parent:** `typing.Optional[str]` — Only the direct children of this customer, by `cus_` ID, `externalId` or alias.
     
 </dd>
 </dl>
@@ -1420,7 +322,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-**external_id:** `typing.Optional[str]` — Filter by your external customer ID (exact match).
+**segment:** `typing.Optional[str]` — Only customers in this segment, by key or `seg_` ID.
     
 </dd>
 </dl>
@@ -1440,7 +342,7 @@ client.customers.list_customers()
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
+<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
 <dl>
 <dd>
 
@@ -1452,7 +354,7 @@ client.customers.list_customers()
 <dl>
 <dd>
 
-Creates a new customer for the organization. `externalId` shares one set of ids with customer unit ids and aliases, unique across the organization and ignoring letter case: an external id that another customer already holds as a unit id or alias, or as its external id in another case, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE`. The same id in the same case is `400 DUPLICATE_EXTERNAL_ID`, as before.
+Creates a customer to bill. An `externalId` that a customer already holds, whatever created it, or that is an alias or unit ID, is `resource_exists`; the error's `existingId` is the `cus_` ID of the customer that holds it, as its own ID, an alias, a unit ID or an ID its usage named, so you can update or use it instead.
 </dd>
 </dl>
 </dd>
@@ -1470,10 +372,12 @@ Creates a new customer for the organization. `externalId` shares one set of ids 
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.create_customer(
-    name="name",
+client.customers.create(
+    name="Northwind Traders",
 )
 
 ```
@@ -1490,7 +394,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**name:** `str` 
+**name:** `str` — Display name, shown on invoices and value receipts.
     
 </dd>
 </dl>
@@ -1498,7 +402,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**legal_name:** `typing.Optional[str]` 
+**address:** `typing.Optional[AddressInput]` 
     
 </dd>
 </dl>
@@ -1506,7 +410,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**email:** `typing.Optional[str]` 
+**currency:** `typing.Optional[str]` — The customer's preferred currency, as a lowercase ISO 4217 code: any currency Paid supports (`currencies.list`). Used for customer-facing reporting, such as the totals in the customer portal, never to bill: each order names its own currency. Defaults to the account's default currency.
     
 </dd>
 </dl>
@@ -1514,7 +418,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**phone:** `typing.Optional[str]` 
+**email:** `typing.Optional[str]` — The customer's email of record: the buyer's email on e-invoices, the checkout prefill, and where payment receipts and value-rate verdicts are emailed. Paid doesn't send invoices to it: invoices go to the customer's contacts.
     
 </dd>
 </dl>
@@ -1522,7 +426,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**website:** `typing.Optional[str]` 
+**external_id:** `typing.Optional[str]` — Your ID for the customer, 1 to 255 characters. Unique on your account, ignoring letter case, together with every alias. Events and other resources can name the customer by it; prefer the `cus_` ID for long-lived integrations.
     
 </dd>
 </dl>
@@ -1530,7 +434,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**external_id:** `typing.Optional[str]` 
+**legal_name:** `typing.Optional[str]` — Legal entity name for invoices, when it differs from `name`.
     
 </dd>
 </dl>
@@ -1538,7 +442,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**billing_address:** `typing.Optional[CustomerBillingAddressInput]` 
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
     
 </dd>
 </dl>
@@ -1546,7 +450,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**creation_state:** `typing.Optional[CustomerCreationState]` 
+**parent:** `typing.Optional[str]` — The customer this one belongs to, such as a subsidiary's group: its `cus_` ID, your `externalId` or one of its aliases, or null to remove it. One level only: a parent cannot have a parent. A child's new orders bill the parent unless `billTo` says otherwise.
     
 </dd>
 </dl>
@@ -1554,7 +458,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**vat_number:** `typing.Optional[str]` 
+**phone:** `typing.Optional[str]` — The customer's phone number of record.
     
 </dd>
 </dl>
@@ -1562,7 +466,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
+**segments:** `typing.Optional[typing.Sequence[str]]` — The segments the customer starts in, by key or `seg_` ID. A segment named twice counts once. At most 20 segments after that; each must exist and not be archived.
     
 </dd>
 </dl>
@@ -1570,7 +474,31 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-**default_currency:** `typing.Optional[str]` 
+**tax_exempt_status:** `typing.Optional[CreateCustomerRequestTaxExemptStatus]` — `none`: taxed as usual. `exempt`: invoices carry no tax, and the tax provider is told the customer is exempt. `reverse`: reverse charge, for a business customer that accounts for VAT itself; the customer's VAT number is sent to the tax provider, which applies reverse charge where the rules allow, and the customer needs a VAT entry in `taxIds`. GST reverse charge is not supported yet. A change applies to invoices issued afterwards. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**tax_ids:** `typing.Optional[typing.Sequence[CustomerTaxId]]` — Up to 5 tax IDs, shown on invoices.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**website:** `typing.Optional[str]` — The customer's website.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -1590,7 +518,7 @@ client.customers.create_customer(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_aliases</a>(...) -&gt; AsyncHttpResponse[CustomerAliasListResponse]</code></summary>
+<details><summary><code>client.customers.<a href="src/paid/customers/client.py">search</a>(...) -&gt; AsyncPager[Customer, CustomerList]</code></summary>
 <dl>
 <dd>
 
@@ -1602,7 +530,7 @@ client.customers.create_customer(
 <dl>
 <dd>
 
-List alternate external identifiers that resolve to a customer by Paid display ID.
+Finds customers by conditions on their fields, such as part of a `name`, `email` or `externalId`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived customers are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `customers.list` when a list filter is all you need.
 </dd>
 </dl>
 </dd>
@@ -1617,14 +545,47 @@ List alternate external identifiers that resolve to a customer by Paid display I
 <dd>
 
 ```python
-from paid import Paid
+from paid import Paid, SearchCustomersCondition, SearchCustomersGroup
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.list_customer_aliases(
-    id="cus_abc123",
+response = client.customers.search(
+    filters=[
+        SearchCustomersCondition(
+            field="createdAt",
+            op="gte",
+            values=["2026-01-01T00:00:00Z"],
+        ),
+        SearchCustomersGroup(
+            or_=[
+                SearchCustomersCondition(
+                    field="name",
+                    op="contains",
+                    values=["northwind"],
+                ),
+                SearchCustomersCondition(
+                    field="email",
+                    op="contains",
+                    values=["northwind"],
+                ),
+                SearchCustomersCondition(
+                    field="externalId",
+                    op="eq",
+                    values=["northwind"],
+                ),
+            ],
+        ),
+    ],
+    limit=20,
 )
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -1640,7 +601,7 @@ client.customers.list_customer_aliases(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
     
 </dd>
 </dl>
@@ -1648,7 +609,7 @@ client.customers.list_customer_aliases(
 <dl>
 <dd>
 
-**limit:** `typing.Optional[int]` 
+**filters:** `typing.Optional[typing.Sequence[SearchCustomersRequestFiltersItem]]` — Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
     
 </dd>
 </dl>
@@ -1656,7 +617,23 @@ client.customers.list_customer_aliases(
 <dl>
 <dd>
 
-**offset:** `typing.Optional[int]` 
+**include_archived:** `typing.Optional[bool]` — `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -1676,7 +653,7 @@ client.customers.list_customer_aliases(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_alias</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
+<details><summary><code>client.customers.<a href="src/paid/customers/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
 <dl>
 <dd>
 
@@ -1688,7 +665,7 @@ client.customers.list_customer_aliases(
 <dl>
 <dd>
 
-Create an alternate external identifier for a customer by Paid display ID. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE` (an exact match keeps its older code, `ALIAS_CONFLICTS_WITH_CUSTOMER_EXTERNAL_ID` or `CUSTOMER_ALIAS_ALREADY_EXISTS`).
+Returns one customer, archived or not. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -1706,11 +683,12 @@ Create an alternate external identifier for a customer by Paid display ID. The a
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.create_customer_alias(
-    id="cus_abc123",
-    alias="child-customer-1",
+client.customers.retrieve(
+    customer="cus_8HqL2xT",
 )
 
 ```
@@ -1727,7 +705,7 @@ client.customers.create_customer_alias(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -1735,23 +713,12 @@ client.customers.create_customer_alias(
 <dl>
 <dd>
 
-**alias:** `str` — Alternate external identifier that should resolve to this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Optional display name for this alias.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional note describing where this alias comes from.
+**expand:** `typing.Optional[
+    typing.Union[
+        RetrieveCustomersRequestExpandItem,
+        typing.Sequence[RetrieveCustomersRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
     
 </dd>
 </dl>
@@ -1771,7 +738,7 @@ client.customers.create_customer_alias(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_alias</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
+<details><summary><code>client.customers.<a href="src/paid/customers/client.py">update</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
 <dl>
 <dd>
 
@@ -1783,7 +750,7 @@ client.customers.create_customer_alias(
 <dl>
 <dd>
 
-Remove an alternate external identifier from a customer by Paid display ID.
+Changes only the fields sent. Send null to clear an optional field. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -1801,11 +768,12 @@ Remove an alternate external identifier from a customer by Paid display ID.
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.delete_customer_alias(
-    id="cus_abc123",
-    alias="child-customer-1",
+client.customers.update(
+    customer="cus_8HqL2xT",
 )
 
 ```
@@ -1822,7 +790,7 @@ client.customers.delete_customer_alias(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -1830,7 +798,135 @@ client.customers.delete_customer_alias(
 <dl>
 <dd>
 
-**alias:** `str` — Customer alias value.
+**address:** `typing.Optional[AddressInput]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**add_segments:** `typing.Optional[typing.Sequence[str]]` — Segments to put the customer in, by key or `seg_` ID. One it is already in is skipped, and a segment named twice counts once. Each must exist and not be archived, and the customer can be in at most 20 segments after the change.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**churned_at:** `typing.Optional[dt.datetime]` — When the customer churned, or null to clear it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**currency:** `typing.Optional[str]` — The customer's preferred currency, as a lowercase ISO 4217 code: any currency Paid supports (`currencies.list`). Used for customer-facing reporting, such as the totals in the customer portal, never to bill: each order names its own currency. Can change at any time: the customer's existing orders and invoices keep their own currency.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**default_payment_method:** `typing.Optional[str]` — A `pm_` payment method of this customer's to make the default, or null to clear it, so nothing is charged. Needs `Paid-Beta: payments=v1`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**email:** `typing.Optional[str]` — The customer's email of record: the buyer's email on e-invoices, the checkout prefill, and where payment receipts and value-rate verdicts are emailed. Paid doesn't send invoices to it: invoices go to the customer's contacts.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — A new ID of your own for the customer, or null to clear it. The old ID stays reserved as an alias of this customer, and the response carries `Paid-Warning: external_id_changed`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**legal_name:** `typing.Optional[str]` — Legal entity name for invoices, when it differs from `name`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — Replaces the customer's metadata.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — Display name, shown on invoices and value receipts.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**parent:** `typing.Optional[str]` — The customer this one belongs to: its `cus_` ID, your `externalId` or one of its aliases, or null to remove it. One level only: a parent cannot have a parent. Can be set, changed or removed only while the customer has no order that hasn't ended (`customer_has_active_orders`): an order keeps billing the payer it was created with.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**phone:** `typing.Optional[str]` — The customer's phone number of record.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**remove_segments:** `typing.Optional[typing.Sequence[str]]` — Segments to take the customer out of, by key or `seg_` ID. One it is not in, or an archived one, is skipped. Each must exist, and none can also be in `addSegments`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**tax_exempt_status:** `typing.Optional[UpdateCustomerRequestTaxExemptStatus]` — `none`: taxed as usual. `exempt`: invoices carry no tax, and the tax provider is told the customer is exempt. `reverse`: reverse charge, for a business customer that accounts for VAT itself; the customer's VAT number is sent to the tax provider, which applies reverse charge where the rules allow, and the customer needs a VAT entry in `taxIds`. GST reverse charge is not supported yet. A change applies to invoices issued afterwards. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**tax_ids:** `typing.Optional[typing.Sequence[CustomerTaxId]]` — Replaces the customer's tax IDs. Up to 5.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**website:** `typing.Optional[str]` — The customer's website.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -1850,7 +946,7 @@ client.customers.delete_customer_alias(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_by_id</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
+<details><summary><code>client.customers.<a href="src/paid/customers/client.py">archive</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
 <dl>
 <dd>
 
@@ -1862,7 +958,7 @@ client.customers.delete_customer_alias(
 <dl>
 <dd>
 
-Get a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `GET /api/v2/customers/external/{externalId}`.
+Archives the customer. It stays readable and on its invoices, cannot be put on new orders, and keeps its `externalId` reserved. Fails while the customer has an activating, active or paused order. Archiving an archived customer changes nothing. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -1880,10 +976,12 @@ Get a customer by Paid display ID. Use the value returned as `customer.id`, for 
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.get_customer_by_id(
-    id="cus_abc123",
+client.customers.archive(
+    customer="cus_8HqL2xT",
 )
 
 ```
@@ -1900,7 +998,15 @@ client.customers.get_customer_by_id(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -1920,7 +1026,8 @@ client.customers.get_customer_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">update_customer_by_id</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
+## CustomerUnits
+<details><summary><code>client.customer_units.<a href="src/paid/customer_units/client.py">list</a>(...) -&gt; AsyncPager[CustomerUnit, CustomerUnitList]</code></summary>
 <dl>
 <dd>
 
@@ -1932,7 +1039,7 @@ client.customers.get_customer_by_id(
 <dl>
 <dd>
 
-Update a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `PUT /api/v2/customers/external/{externalId}`. Changing `externalId` follows the organization-wide id rule: a new id that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, ignoring letter case, is refused with `409 EXTERNAL_ID_IN_USE`; the same id in the same case stays `400 DUPLICATE_EXTERNAL_ID`. When the id changes, the previous id is kept as an alias of the customer, so signals that still use it keep resolving to it.
+Lists the customer's units, newest first, the root included. Archived units are left out unless `includeArchived` is `true`. `parent` limits the list to that unit's direct children and `kind` to one level label. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{unit}` takes the unit's `cu_` ID or your unit `externalId`, resolved within that customer; a value starting `cu_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -1950,11 +1057,20 @@ Update a customer by Paid display ID. Use the value returned as `customer.id`, f
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.update_customer_by_id(
-    id="cus_abc123",
+response = client.customer_units.list(
+    customer="cus_4Lp9Hd",
+    kind="environment",
+    parent="litigation",
 )
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -1970,7 +1086,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -1978,7 +1094,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-**name:** `typing.Optional[str]` 
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
     
 </dd>
 </dl>
@@ -1986,7 +1102,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-**legal_name:** `typing.Optional[str]` 
+**include_archived:** `typing.Optional[ListCustomerUnitsRequestIncludeArchived]` — Pass `true` to include archived objects.
     
 </dd>
 </dl>
@@ -1994,7 +1110,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-**email:** `typing.Optional[str]` 
+**kind:** `typing.Optional[str]` — Only units with this `kind`, matched exactly.
     
 </dd>
 </dl>
@@ -2002,7 +1118,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-**phone:** `typing.Optional[str]` 
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
     
 </dd>
 </dl>
@@ -2010,55 +1126,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-**website:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_address:** `typing.Optional[CustomerBillingAddressInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**creation_state:** `typing.Optional[CustomerCreationState]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**churn_date:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**vat_number:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
+**parent:** `typing.Optional[str]` — Only the direct children of this unit of the customer: its `cu_` ID or your `externalId`.
     
 </dd>
 </dl>
@@ -2078,7 +1146,7 @@ client.customers.update_customer_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_by_id</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
+<details><summary><code>client.customer_units.<a href="src/paid/customer_units/client.py">create</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
 <dl>
 <dd>
 
@@ -2090,7 +1158,7 @@ client.customers.update_customer_by_id(
 <dl>
 <dd>
 
-Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
+Creates a unit (a team, department, workspace or environment) under an active unit of the same customer, named in `parent`. A customer created with an `externalId` already has its root; creating a root while the customer has an active one is `root_unit_exists`, so use the root as the `parent`. The `externalId` must be unique across the account, ignoring case, among unit IDs, customer external IDs and aliases; only the root may share its customer's `externalId`. Units nest at most 16 levels deep, the root included. `billable: false` makes the unit and everything under it non-billable, and needs non-billable units enabled on your account. A customer billed per seat can't have units. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{unit}` takes the unit's `cu_` ID or your unit `externalId`, resolved within that customer; a value starting `cu_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2108,10 +1176,14 @@ Delete a customer by Paid display ID. Use the value returned as `customer.id`, f
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.delete_customer_by_id(
-    id="cus_abc123",
+client.customer_units.create(
+    customer="cus_4Lp9Hd",
+    external_id="halberd-sandbox",
+    name="Sandbox",
 )
 
 ```
@@ -2128,7 +1200,63 @@ client.customers.delete_customer_by_id(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `str` — Your ID for the unit, unique across your account ignoring letter case, among unit IDs, customer external IDs and aliases. Only the root may share its customer's `externalId`. Can't change. Can't be `.` or `..`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — Shown in the dashboard and reports. Never used to look the unit up.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**billable:** `typing.Optional[bool]` — Whether usage on the unit is billable. `false` makes the unit, and everything under it, non-billable, and needs non-billable units enabled on your account. The root is always billable, and a change applies to usage received afterwards. Defaults to `true`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**kind:** `typing.Optional[str]` — Your label for the unit's level, such as `team`, `environment` or `user`, or null. Paid gives it no meaning. Defaults to null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**parent:** `typing.Optional[str]` — The active unit of the same customer to create this one under: its `cu_` ID or your `externalId`. Leave it out, or send null, only to create the root of a customer that has none.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -2148,7 +1276,7 @@ client.customers.delete_customer_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_state_by_id</a>(...) -&gt; AsyncHttpResponse[CustomerState]</code></summary>
+<details><summary><code>client.customer_units.<a href="src/paid/customer_units/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
 <dl>
 <dd>
 
@@ -2160,7 +1288,7 @@ client.customers.delete_customer_by_id(
 <dl>
 <dd>
 
-Get the current customer state by Paid display ID
+Returns one unit, archived or not. `effectiveBillable` is `false` when the unit or any unit above it has `billable: false`. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{unit}` takes the unit's `cu_` ID or your unit `externalId`, resolved within that customer; a value starting `cu_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2178,10 +1306,13 @@ Get the current customer state by Paid display ID
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.get_customer_state_by_id(
-    id="cus_abc123",
+client.customer_units.retrieve(
+    customer="cus_4Lp9Hd",
+    unit="litigation",
 )
 
 ```
@@ -2198,7 +1329,15 @@ client.customers.get_customer_state_by_id(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**unit:** `str` — The unit's `cu_` ID or your `externalId`, within that customer. A value starting `cu_` is tried as a Paid ID first.
     
 </dd>
 </dl>
@@ -2218,7 +1357,7 @@ client.customers.get_customer_state_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_aliases_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerAliasListResponse]</code></summary>
+<details><summary><code>client.customer_units.<a href="src/paid/customer_units/client.py">update</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
 <dl>
 <dd>
 
@@ -2230,7 +1369,7 @@ client.customers.get_customer_state_by_id(
 <dl>
 <dd>
 
-List alternate external identifiers that resolve to a customer by external ID.
+Changes only the fields sent; `externalId` can't be changed, and an archived unit can't be changed. Changing `parent` moves the unit with everything under it, and fails for the root or a move under the unit's own subtree; the unit's spend in the running period moves with it toward its new ancestors' spending limits. A change to `billable` applies to usage received afterwards, the root is always billable, and `billable: false` needs non-billable units enabled on your account. `metadata` replaces the whole map, so send every key to keep; it is refused for a unit whose saved metadata holds values other than strings, which a replace would lose. An update that changes nothing returns the unit as it is. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{unit}` takes the unit's `cu_` ID or your unit `externalId`, resolved within that customer; a value starting `cu_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2248,10 +1387,13 @@ List alternate external identifiers that resolve to a customer by external ID.
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.list_customer_aliases_by_external_id(
-    external_id="customer_123",
+client.customer_units.update(
+    customer="cus_4Lp9Hd",
+    unit="litigation",
 )
 
 ```
@@ -2268,7 +1410,7 @@ client.customers.list_customer_aliases_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -2276,7 +1418,7 @@ client.customers.list_customer_aliases_by_external_id(
 <dl>
 <dd>
 
-**limit:** `typing.Optional[int]` 
+**unit:** `str` — The unit's `cu_` ID or your `externalId`, within that customer. A value starting `cu_` is tried as a Paid ID first.
     
 </dd>
 </dl>
@@ -2284,7 +1426,47 @@ client.customers.list_customer_aliases_by_external_id(
 <dl>
 <dd>
 
-**offset:** `typing.Optional[int]` 
+**billable:** `typing.Optional[bool]` — Whether usage on the unit is billable. `false` makes the unit, and everything under it, non-billable, and needs non-billable units enabled on your account. The root is always billable, and a change applies to usage received afterwards.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**kind:** `typing.Optional[str]` — Your label for the unit's level, such as `team`, `environment` or `user`, or null. Paid gives it no meaning. Null clears it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — Replaces the unit's whole metadata map; keys left out are removed. Refused for a unit whose saved metadata holds values other than strings.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — Shown in the dashboard and reports. Never used to look the unit up.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**parent:** `typing.Optional[str]` — Moves the unit, with everything under it, under this active unit of the same customer: its `cu_` ID or your `externalId`. The root can't move, and a unit can't move under itself or a unit below it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -2304,7 +1486,7 @@ client.customers.list_customer_aliases_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_alias_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
+<details><summary><code>client.customer_units.<a href="src/paid/customer_units/client.py">archive</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
 <dl>
 <dd>
 
@@ -2316,7 +1498,7 @@ client.customers.list_customer_aliases_by_external_id(
 <dl>
 <dd>
 
-Create an alternate external identifier for a customer by external ID. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE` (an exact match keeps its older code, `ALIAS_CONFLICTS_WITH_CUSTOMER_EXTERNAL_ID` or `CUSTOMER_ALIAS_ALREADY_EXISTS`).
+Archives the unit. It stays readable and in reports, usage sent to it still lands on it, and its `externalId` stays reserved. Fails while the unit has active units under it (`has_active_children`) or an active spend cap (`has_active_cap`). Archiving an archived unit is `status_conflict`; a retry with the same `Idempotency-Key` replays the first archive's response instead. The root can't be archived (`root_unit_not_archivable`). `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{unit}` takes the unit's `cu_` ID or your unit `externalId`, resolved within that customer; a value starting `cu_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2334,11 +1516,13 @@ Create an alternate external identifier for a customer by external ID. The alias
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.create_customer_alias_by_external_id(
-    external_id="customer_123",
-    alias="child-customer-1",
+client.customer_units.archive(
+    customer="cus_4Lp9Hd",
+    unit="litigation",
 )
 
 ```
@@ -2355,7 +1539,7 @@ client.customers.create_customer_alias_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -2363,7 +1547,7 @@ client.customers.create_customer_alias_by_external_id(
 <dl>
 <dd>
 
-**alias:** `str` — Alternate external identifier that should resolve to this customer.
+**unit:** `str` — The unit's `cu_` ID or your `externalId`, within that customer. A value starting `cu_` is tried as a Paid ID first.
     
 </dd>
 </dl>
@@ -2371,15 +1555,7 @@ client.customers.create_customer_alias_by_external_id(
 <dl>
 <dd>
 
-**name:** `typing.Optional[str]` — Optional display name for this alias.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional note describing where this alias comes from.
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -2399,7 +1575,8 @@ client.customers.create_customer_alias_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_alias_by_external_id</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
+## CustomerAliases
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">list</a>(...) -&gt; AsyncPager[CustomerAlias, CustomerAliasList]</code></summary>
 <dl>
 <dd>
 
@@ -2411,7 +1588,7 @@ client.customers.create_customer_alias_by_external_id(
 <dl>
 <dd>
 
-Remove an alternate external identifier from a customer by external ID.
+Lists the customer's aliases, newest first, including those for its units and those Paid made. Archived aliases are left out unless `includeArchived` is `true`. `customerUnit` limits the list to one unit's aliases (the root's include the whole customer's), and `source` to one label. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2429,12 +1606,20 @@ Remove an alternate external identifier from a customer by external ID.
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.delete_customer_alias_by_external_id(
-    external_id="customer_123",
-    alias="child-customer-1",
+response = client.customer_aliases.list(
+    customer="cus_Ac3mE9",
+    customer_unit="qa",
+    source="platform",
 )
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -2450,7 +1635,7 @@ client.customers.delete_customer_alias_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -2458,7 +1643,39 @@ client.customers.delete_customer_alias_by_external_id(
 <dl>
 <dd>
 
-**alias:** `str` — Customer alias value.
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer_unit:** `typing.Optional[str]` — Only aliases for this unit of the customer: its `cu_` ID or your `externalId`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListCustomerAliasesRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**source:** `typing.Optional[str]` — Only aliases with this `source`, matched exactly.
     
 </dd>
 </dl>
@@ -2478,7 +1695,7 @@ client.customers.delete_customer_alias_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_by_external_id</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">create</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
 <dl>
 <dd>
 
@@ -2490,7 +1707,7 @@ client.customers.delete_customer_alias_by_external_id(
 <dl>
 <dd>
 
-Get a customer by external ID
+Adds another of your IDs for the customer, or for one of its active units when `customerUnit` is set; usage sent under the `value` then lands on it, and the `value` names the customer anywhere the Date Versioned API accepts one. The `value` must be unique across the account, ignoring case, among aliases, customer external IDs and unit IDs (`resource_exists`). It can't contain `/`, `\`, `?`, `#`, `%` or a control character, start or end with a space, or start with `als_`. Signals already held under the value are released to the customer. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2508,10 +1725,13 @@ Get a customer by external ID
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.get_customer_by_external_id(
-    external_id="customer_123",
+client.customer_aliases.create(
+    customer="cus_Ac3mE9",
+    value="ws_acme_prod",
 )
 
 ```
@@ -2528,7 +1748,47 @@ client.customers.get_customer_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**value:** `str` — Your other ID for the customer, unique across your account ignoring letter case, among aliases, customer external IDs and unit IDs. Usage sent under it lands on the customer, or on `customerUnit`. Can't change. 1 to 255 characters, with no `/`, `\`, `?`, `#`, `%`, control character or space at either end, and not starting with `als_`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer_unit:** `typing.Optional[str]` — An active unit of the customer for usage under the alias to land on: its `cu_` ID or your `externalId`. Leave it out, or send null, for the whole customer.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**source:** `typing.Optional[str]` — Your label for the system that sends under this alias, or null. Up to 64 characters. Defaults to null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -2548,7 +1808,7 @@ client.customers.get_customer_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">update_customer_by_external_id</a>(...) -&gt; AsyncHttpResponse[Customer]</code></summary>
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
 <dl>
 <dd>
 
@@ -2560,7 +1820,7 @@ client.customers.get_customer_by_external_id(
 <dl>
 <dd>
 
-Update a customer by external ID. Changing `externalId` follows the organization-wide id rule: a new id that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, ignoring letter case, is refused with `409 EXTERNAL_ID_IN_USE`; the same id in the same case stays `400 DUPLICATE_EXTERNAL_ID`. When the id changes, the previous id is kept as an alias of the customer, so signals that still use it keep resolving to it.
+Returns one alias, archived or not. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2578,10 +1838,13 @@ Update a customer by external ID. Changing `externalId` follows the organization
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.update_customer_by_external_id(
-    external_id_="customer_123",
+client.customer_aliases.retrieve(
+    customer="cus_Ac3mE9",
+    alias="ws_acme_prod",
 )
 
 ```
@@ -2598,7 +1861,7 @@ client.customers.update_customer_by_external_id(
 <dl>
 <dd>
 
-**external_id_:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -2606,87 +1869,7 @@ client.customers.update_customer_by_external_id(
 <dl>
 <dd>
 
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**legal_name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**email:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**phone:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**website:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_address:** `typing.Optional[CustomerBillingAddressInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**creation_state:** `typing.Optional[CustomerCreationState]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**churn_date:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**vat_number:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
+**alias:** `str` — The alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer. A value starting `als_` is tried as a Paid ID first.
     
 </dd>
 </dl>
@@ -2706,7 +1889,7 @@ client.customers.update_customer_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_by_external_id</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">delete</a>(...) -&gt; AsyncHttpResponse[DeletedResource]</code></summary>
 <dl>
 <dd>
 
@@ -2718,7 +1901,7 @@ client.customers.update_customer_by_external_id(
 <dl>
 <dd>
 
-Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
+Permanently deletes an alias no usage was ever sent under, and frees its `value`. Paid checks the usage it recorded and the signals it holds at the moment of the call, so it doesn't wait for `used`, which can be behind: once usage has been sent under the alias it can't be deleted (`resource_in_use`), and `firstUsedAt` is recorded; archive it instead. An alias with `systemManaged: true` can't be changed (`alias_system_managed`). `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2736,10 +1919,13 @@ Delete a customer by external ID. A customer that still has orders, invoices, pa
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.delete_customer_by_external_id(
-    external_id="customer_123",
+client.customer_aliases.delete(
+    customer="cus_Ac3mE9",
+    alias="ws_acme_prod",
 )
 
 ```
@@ -2756,7 +1942,15 @@ client.customers.delete_customer_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**alias:** `str` — The alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer. A value starting `als_` is tried as a Paid ID first.
     
 </dd>
 </dl>
@@ -2776,7 +1970,7 @@ client.customers.delete_customer_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_state_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerState]</code></summary>
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">update</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
 <dl>
 <dd>
 
@@ -2788,7 +1982,7 @@ client.customers.delete_customer_by_external_id(
 <dl>
 <dd>
 
-Primary integration endpoint for agents and programmatic clients using their own customer IDs. Use the value you stored on `customer.externalId`, for example `customer_123`.
+Changes only the fields sent, `source` and `metadata`; `value`, `customer` and `customerUnit` never change. `metadata` replaces the whole map. An update that changes nothing returns the alias as it is. An alias with `systemManaged: true` can't be changed (`alias_system_managed`). `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2806,10 +2000,13 @@ Primary integration endpoint for agents and programmatic clients using their own
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.get_customer_state_by_external_id(
-    external_id="customer_123",
+client.customer_aliases.update(
+    customer="cus_Ac3mE9",
+    alias="ws_acme_prod",
 )
 
 ```
@@ -2826,7 +2023,39 @@ client.customers.get_customer_state_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**alias:** `str` — The alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer. A value starting `als_` is tried as a Paid ID first.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — Replaces the alias's whole metadata map; keys left out are removed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**source:** `typing.Optional[str]` — Your label for the system that sends under this alias, or null. Up to 64 characters; null clears it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -2846,7 +2075,7 @@ client.customers.get_customer_state_by_external_id(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_credit_balances</a>(...) -&gt; AsyncHttpResponse[CreditBalanceListResponse]</code></summary>
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">archive</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
 <dl>
 <dd>
 
@@ -2858,7 +2087,7 @@ client.customers.get_customer_state_by_external_id(
 <dl>
 <dd>
 
-Get current customer credit balances grouped by currency for a Paid customer display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/balances`.
+Labels the alias archived and leaves it out of the default list. Archiving doesn't stop the alias: it still names the customer, and usage sent under it still lands there, so usage sent late or backfilled is never lost. Use it for an alias you've stopped sending under; a used alias can't be deleted. Archiving an archived alias is `status_conflict`. An alias with `systemManaged: true` can't be changed (`alias_system_managed`). `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -2876,10 +2105,13 @@ Get current customer credit balances grouped by currency for a Paid customer dis
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.get_customer_credit_balances(
-    id="cus_abc123",
+client.customer_aliases.archive(
+    customer="cus_Ac3mE9",
+    alias="ws_acme_prod",
 )
 
 ```
@@ -2896,7 +2128,23 @@ client.customers.get_customer_credit_balances(
 <dl>
 <dd>
 
-**id:** `str` — Paid customer display id
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**alias:** `str` — The alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer. A value starting `als_` is tried as a Paid ID first.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -2916,7 +2164,7 @@ client.customers.get_customer_credit_balances(
 </dl>
 </details>
 
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">grant_customer_credits</a>(...) -&gt; AsyncHttpResponse[GrantCustomerCreditsResponse]</code></summary>
+<details><summary><code>client.customer_aliases.<a href="src/paid/customer_aliases/client.py">unarchive</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
 <dl>
 <dd>
 
@@ -2928,128 +2176,7 @@ client.customers.get_customer_credit_balances(
 <dl>
 <dd>
 
-Immediately grant credits to a customer using an active credit currency key.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.grant_customer_credits(
-    id="cus_abc123",
-    credit_currency_key="api_credits",
-    amount=10000.0,
-    starts_at=datetime.datetime.fromisoformat(
-        "2026-06-05 12:00:00+00:00",
-    ),
-    expires_at=datetime.datetime.fromisoformat(
-        "2026-12-31 23:59:59+00:00",
-    ),
-    idempotency_key="grant_acme_2026-06-05",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credit_currency_key:** `str` — Stable machine-readable key for the active credit currency to grant.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**amount:** `float` — Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**starts_at:** `typing.Optional[dt.datetime]` — When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expires_at:** `typing.Optional[dt.datetime]` — When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**idempotency_key:** `typing.Optional[str]` — Unique key for this grant within your organization. A retry with the same key and request body returns the original grant with `created: false` instead of granting again. Reusing a key for a different customer or request body returns 409.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_credit_balances_by_external_id</a>(...) -&gt; AsyncHttpResponse[CreditBalanceListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get current customer credit balances grouped by currency, looked up by external ID
+Removes the archived label, so the alias is in the default list again. Unarchiving an alias that isn't archived is `status_conflict`. An alias with `systemManaged: true` can't be changed (`alias_system_managed`). `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. `{alias}` takes the alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer; a value starting `als_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -3067,10 +2194,13 @@ Get current customer credit balances grouped by currency, looked up by external 
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.customers.get_customer_credit_balances_by_external_id(
-    external_id="customer_123",
+client.customer_aliases.unarchive(
+    customer="cus_Ac3mE9",
+    alias="ws_acme_prod",
 )
 
 ```
@@ -3087,7 +2217,7 @@ client.customers.get_customer_credit_balances_by_external_id(
 <dl>
 <dd>
 
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
+**customer:** `str` — The customer's `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -3095,4082 +2225,15 @@ client.customers.get_customer_credit_balances_by_external_id(
 <dl>
 <dd>
 
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+**alias:** `str` — The alias's `als_` ID or its `value`, URL-encoded and matched ignoring letter case, within that customer. A value starting `als_` is tried as a Paid ID first.
     
 </dd>
 </dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_pending_credit_consumption</a>(...) -&gt; AsyncHttpResponse[PendingCreditConsumptionListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List credit consumption that was recorded before a matching credit pool existed — for example usage that arrived before an invoice was paid or before a new period's credits were granted. Entries leave this list once they are applied to a pool or settled. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_pending_credit_consumption(
-    id="cus_abc123",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_pending_credit_consumption_by_external_id</a>(...) -&gt; AsyncHttpResponse[PendingCreditConsumptionListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List credit consumption recorded before a matching credit pool existed, for a customer looked up by external ID.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_pending_credit_consumption_by_external_id(
-    external_id="customer_123",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">grant_customer_credits_by_external_id</a>(...) -&gt; AsyncHttpResponse[GrantCustomerCreditsResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Immediately grant credits to a customer looked up by external ID using an active credit currency key.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.grant_customer_credits_by_external_id(
-    external_id="customer_123",
-    credit_currency_key="api_credits",
-    amount=10000.0,
-    starts_at=datetime.datetime.fromisoformat(
-        "2026-06-05 12:00:00+00:00",
-    ),
-    expires_at=datetime.datetime.fromisoformat(
-        "2026-12-31 23:59:59+00:00",
-    ),
-    idempotency_key="grant_acme_2026-06-05",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from the integrator's system, stored on Paid as `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credit_currency_key:** `str` — Stable machine-readable key for the active credit currency to grant.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**amount:** `float` — Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**starts_at:** `typing.Optional[dt.datetime]` — When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expires_at:** `typing.Optional[dt.datetime]` — When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**idempotency_key:** `typing.Optional[str]` — Unique key for this grant within your organization. A retry with the same key and request body returns the original grant with `created: false` instead of granting again. Reusing a key for a different customer or request body returns 409.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">upsert_customer_user_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUser]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Create or update a customer user using customer and user external IDs
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.upsert_customer_user_by_external_id(
-    customer_external_id="customerExternalId",
-    user_external_id="userExternalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**customer_external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**user_external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**email:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[CustomerUserStatus]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_funding_instructions</a>(...) -&gt; AsyncHttpResponse[CustomerFundingInstructions]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_funding_instructions(
-    id="cus_abc123",
-    currency="USD",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_funding_instructions</a>(...) -&gt; AsyncHttpResponse[CustomerFundingInstructions]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_funding_instructions(
-    id="cus_abc123",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `typing.Optional[str]` — Currency of the virtual bank account. Only USD is supported today; defaults to USD.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_funding_instructions_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerFundingInstructions]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_funding_instructions_by_external_id(
-    external_id="externalId",
-    currency="USD",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_funding_instructions_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerFundingInstructions]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_funding_instructions_by_external_id(
-    external_id="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `typing.Optional[str]` — Currency of the virtual bank account. Only USD is supported today; defaults to USD.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_units_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnitListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists the customer's units as a flat list, newest last; assemble the tree from `parentExternalId` (`null` on the root unit, `isRoot: true`). Deleted units are hidden unless `status=DELETED` is given. Filter by `externalType`, or by `parentExternalId` for one level of the tree. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_units_by_external_id(
-    external_id="customer_123",
-    parent_external_id="dept-rnd",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListCustomerUnitsByExternalIdRequestStatus]` — Filter by status (default ACTIVE).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Filter by external type.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `typing.Optional[str]` — Your external ID of the parent unit; lists its direct children.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_unit_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a unit for this customer. `externalId` is your own key for it: required, immutable, and unique within the organization (no other customer's unit id, external id or alias may be the same, ignoring letter case, and a key another customer's signals named while that customer had no unit with it is kept for that customer while that usage is held: `409 EXTERNAL_ID_IN_USE`); every unit route addresses the unit by it, and `name` defaults to it. Omit `parentExternalId` to create the customer's root unit (its first unit; `409 ROOT_EXISTS` if it already has one — a customer created with an external id usable as a unit key already has its root, keyed by that external id, so name it as the parent instead); otherwise the parent must exist (`409 PARENT_NOT_FOUND`) and be ACTIVE. Where held usage is enabled for your organization, a signal that names a unit before it exists is accepted and its usage held, kept out of your signals and analytics and not billed; it lands on the unit once you create it with that key, or make the key an alias of one of the customer's units, within 90 days, after which the held usage is marked outdated and never billed. `409` also when the externalId is taken on this customer (`CUSTOMER_UNIT_EXISTS`) or by another customer of the organization (`EXTERNAL_ID_IN_USE`), the tree would get too deep, the customer is on seat-based billing, or a root unit is sent with `billable: false` (`ROOT_UNIT_ALWAYS_BILLABLE`). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_unit_by_external_id(
-    external_id_="customer_123",
-    external_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id_:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Display name (defaults to the external ID).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `typing.Optional[str]` — Your external ID of the parent unit; omit it to create the root unit.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Freeform JSON for your own use.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billable:** `typing.Optional[bool]` — `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns one unit of this customer by its `externalId`, including a deleted one. `404` when the unit does not exist or belongs to another customer. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_unit_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Soft-deletes a unit: it stays readable with `status: DELETED` and cannot be reactivated. Spend history that references it is kept, and signals that keep naming it are still attributed to it. `409` while the unit has ACTIVE children or a cap in force or scheduled; the root follows the same rules, and once it is deleted a new root can be created. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.delete_customer_unit_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">update_customer_unit_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Renames, re-types, re-parents or annotates a unit, the root included. `externalId` cannot change. Re-parenting (`parentExternalId`) moves the unit with everything under it. Spend already recorded keeps naming the unit it landed on; caps are evaluated on the current tree, so from the move on the unit's spend in the running cap period counts toward its new ancestors' caps and no longer toward the old ones. `billable` flips the unit's own setting; moving a unit under a non-billable one makes it non-billable in effect (`effectiveBillable`). `409` for a deleted unit (`CUSTOMER_UNIT_DELETED`), a parent that does not exist or is not ACTIVE, a move of the root (`ROOT_UNIT_IMMOVABLE`), `billable: false` on the root (`ROOT_UNIT_ALWAYS_BILLABLE`), a move under the unit's own subtree, or a tree that would get too deep. `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.update_customer_unit_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Display name. Never used to address the unit.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `typing.Optional[str]` — Your external ID of the new parent unit; moves the unit and its subtree.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Freeform JSON for your own use.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billable:** `typing.Optional[bool]` — Flips the unit's own setting either way. Under a non-billable ancestor the unit stays non-billable in effect (`effectiveBillable`) whatever its own value. Refused on the root unit, which is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`). Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_unit_aliases_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerAliasListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists the aliases that land signals on this unit. A customer-level alias (created on the customer routes) points at the customer's root unit, so it is listed under the root. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_unit_aliases_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_unit_alias_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates an alias that lands signals on this unit: a signal whose `externalCustomerId` is the alias resolves to this customer and, when it names no `customerUnit`, to this unit. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias another customer holds is refused with `409 EXTERNAL_ID_IN_USE`. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_unit_alias_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="team-research",
-    alias="child-customer-1",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**alias:** `str` — Alternate external identifier that should resolve to this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Optional display name for this alias.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional note describing where this alias comes from.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_unit_alias_by_external_id</a>(...) -&gt; AsyncHttpResponse[DeleteCustomerUnitAliasByExternalIdResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deletes an alias of this unit. Signals still sent with it then resolve to nothing again. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.delete_customer_unit_alias_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="team-research",
-    alias="tenant-7-sandbox",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**alias:** `str` — The alias, as created.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_units</a>(...) -&gt; AsyncHttpResponse[CustomerUnitListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists the customer's units as a flat list, newest last; assemble the tree from `parentExternalId` (`null` on the root unit, `isRoot: true`). Deleted units are hidden unless `status=DELETED` is given. Filter by `externalType`, or by `parentExternalId` for one level of the tree. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_units(
-    id="cus_abc123",
-    parent_external_id="dept-rnd",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListCustomerUnitsRequestStatus]` — Filter by status (default ACTIVE).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Filter by external type.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `typing.Optional[str]` — Your external ID of the parent unit; lists its direct children.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_unit</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a unit for this customer. `externalId` is your own key for it: required, immutable, and unique within the organization (no other customer's unit id, external id or alias may be the same, ignoring letter case, and a key another customer's signals named while that customer had no unit with it is kept for that customer while that usage is held: `409 EXTERNAL_ID_IN_USE`); every unit route addresses the unit by it, and `name` defaults to it. Omit `parentExternalId` to create the customer's root unit (its first unit; `409 ROOT_EXISTS` if it already has one — a customer created with an external id usable as a unit key already has its root, keyed by that external id, so name it as the parent instead); otherwise the parent must exist (`409 PARENT_NOT_FOUND`) and be ACTIVE. Where held usage is enabled for your organization, a signal that names a unit before it exists is accepted and its usage held, kept out of your signals and analytics and not billed; it lands on the unit once you create it with that key, or make the key an alias of one of the customer's units, within 90 days, after which the held usage is marked outdated and never billed. `409` also when the externalId is taken on this customer (`CUSTOMER_UNIT_EXISTS`) or by another customer of the organization (`EXTERNAL_ID_IN_USE`), the tree would get too deep, the customer is on seat-based billing, or a root unit is sent with `billable: false` (`ROOT_UNIT_ALWAYS_BILLABLE`). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_unit(
-    id="cus_abc123",
-    external_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Display name (defaults to the external ID).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `typing.Optional[str]` — Your external ID of the parent unit; omit it to create the root unit.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Freeform JSON for your own use.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billable:** `typing.Optional[bool]` — `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns one unit of this customer by its `externalId`, including a deleted one. `404` when the unit does not exist or belongs to another customer. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit(
-    id="cus_abc123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_unit</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Soft-deletes a unit: it stays readable with `status: DELETED` and cannot be reactivated. Spend history that references it is kept, and signals that keep naming it are still attributed to it. `409` while the unit has ACTIVE children or a cap in force or scheduled; the root follows the same rules, and once it is deleted a new root can be created. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.delete_customer_unit(
-    id="cus_abc123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">update_customer_unit</a>(...) -&gt; AsyncHttpResponse[CustomerUnit]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Renames, re-types, re-parents or annotates a unit, the root included. `externalId` cannot change. Re-parenting (`parentExternalId`) moves the unit with everything under it. Spend already recorded keeps naming the unit it landed on; caps are evaluated on the current tree, so from the move on the unit's spend in the running cap period counts toward its new ancestors' caps and no longer toward the old ones. `billable` flips the unit's own setting; moving a unit under a non-billable one makes it non-billable in effect (`effectiveBillable`). `409` for a deleted unit (`CUSTOMER_UNIT_DELETED`), a parent that does not exist or is not ACTIVE, a move of the root (`ROOT_UNIT_IMMOVABLE`), `billable: false` on the root (`ROOT_UNIT_ALWAYS_BILLABLE`), a move under the unit's own subtree, or a tree that would get too deep. `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.update_customer_unit(
-    id="cus_abc123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Display name. Never used to address the unit.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `typing.Optional[str]` — Your external ID of the new parent unit; moves the unit and its subtree.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Freeform JSON for your own use.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billable:** `typing.Optional[bool]` — Flips the unit's own setting either way. Under a non-billable ancestor the unit stays non-billable in effect (`effectiveBillable`) whatever its own value. Refused on the root unit, which is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`). Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_unit_aliases</a>(...) -&gt; AsyncHttpResponse[CustomerAliasListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists the aliases that land signals on this unit. A customer-level alias (created on the customer routes) points at the customer's root unit, so it is listed under the root. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_unit_aliases(
-    id="cus_abc123",
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_unit_alias</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates an alias that lands signals on this unit: a signal whose `externalCustomerId` is the alias resolves to this customer and, when it names no `customerUnit`, to this unit. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias another customer holds is refused with `409 EXTERNAL_ID_IN_USE`. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_unit_alias(
-    id="cus_abc123",
-    external_customer_unit_id="team-research",
-    alias="child-customer-1",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**alias:** `str` — Alternate external identifier that should resolve to this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Optional display name for this alias.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional note describing where this alias comes from.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_unit_alias</a>(...) -&gt; AsyncHttpResponse[DeleteCustomerUnitAliasResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deletes an alias of this unit. Signals still sent with it then resolve to nothing again. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.delete_customer_unit_alias(
-    id="cus_abc123",
-    external_customer_unit_id="team-research",
-    alias="tenant-7-sandbox",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**alias:** `str` — The alias, as created.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit_by_key</a>(...) -&gt; AsyncHttpResponse[CustomerUnitByKey]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns a unit by its key without naming its customer. The answer carries the customer's ids (`customerId`, `customerExternalId`) so the customer routes are one hop away, but, like the create on this path, not Paid's unit id: a caller of these routes names units by key. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit_by_key(
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_unit_aliases_by_key</a>(...) -&gt; AsyncHttpResponse[CustomerAliasListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists the aliases that land signals on this unit, without naming its customer. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_unit_aliases_by_key(
-    external_customer_unit_id="team-research",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_unit_alias_by_key</a>(...) -&gt; AsyncHttpResponse[CustomerAlias]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates an alias that lands signals on this unit, without naming its customer: a signal whose `externalCustomerId` is the alias resolves to the unit's customer and is attributed to this unit. The alias must be unique within the organization ignoring letter case (`409 EXTERNAL_ID_IN_USE`). The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_unit_alias_by_key(
-    external_customer_unit_id="team-research",
-    alias="child-customer-1",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**alias:** `str` — Alternate external identifier that should resolve to this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Optional display name for this alias.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional note describing where this alias comes from.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">delete_customer_unit_alias_by_key</a>(...) -&gt; AsyncHttpResponse[DeleteCustomerUnitAliasByKeyResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deletes an alias of this unit, without naming its customer. Signals still sent with it then resolve to nothing again. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.delete_customer_unit_alias_by_key(
-    external_customer_unit_id="team-research",
-    alias="tenant-7",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**alias:** `str` — The alias, as created.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_unit_under_parent</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCreatedUnderParent]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a unit by naming its parent alone; the customer is whoever the parent belongs to, so a caller that only knows its own ids never needs the customer routes. `parentExternalId` is looked up across the organization, ignoring letter case, among unit ids, customer external ids and aliases: a unit becomes the parent; a customer (by external id or alias) stands for the top of its tree, so the new unit goes under the root unit, or becomes the root when the customer has none. The parent is only ever named by your id, never by a Paid id, so a customer with no external id takes its units through the customer's unit routes. The answer carries the unit's `externalId` and its customer's ids, not Paid's unit id. `externalId` follows the same rules as on the customer-scoped create: required, immutable, unique within the organization ignoring letter case. `409 PARENT_NOT_FOUND` when nothing matches, `PARENT_NOT_ACTIVE` for a deleted parent, `PARENT_AMBIGUOUS` when legacy rows let the id name more than one customer (use that customer's unit routes), `PARENT_CHANGED` when the reference pointed elsewhere by the time the create ran (send it again), and otherwise the customer-scoped create's 409s (`CUSTOMER_UNIT_EXISTS`, `EXTERNAL_ID_IN_USE`, `DEPTH_EXCEEDED`, `SEAT_BILLING`, and `ROOT_UNIT_ALWAYS_BILLABLE` for `billable: false` on a unit that would become the root). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_unit_under_parent(
-    external_id="team-research",
-    parent_external_id="dept-rnd",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**parent_external_id:** `str` — Your id of the parent, looked up across the organization ignoring letter case: a unit id makes the new unit its child; a customer external id or alias names the customer, so the new unit goes under that customer's root unit, or becomes the root when the customer has none. Required: a parent is only ever named by your id, never by a Paid id.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — Display name (defaults to the external ID).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_type:** `typing.Optional[str]` — Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Freeform JSON for your own use.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billable:** `typing.Optional[bool]` — `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_api_keys_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerApiKeyList]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists this customer's API keys, newest first and paginated, revoked and expired ones included. The secret is never returned; `keyPrefix` and `last4` identify each key. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_api_keys_by_external_id(
-    external_id="customer_123",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_api_key_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerApiKeyCreated]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates an API key bound to this customer. The response carries the secret in `key`, returned only this once: store it immediately, as Paid keeps only its hash. The key acts for this customer alone: it can send signals for this customer through `POST /api/v2/signals/bulk`, and every other route refuses it. Requires `write:api-keys`, which full-access keys hold; a restricted key needs the scope granted explicitly. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_api_key_by_external_id(
-    external_id="customer_123",
-    name="Tenant runtime (production)",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `str` — A label for the key, shown in lists and in the audit log.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional free text about where the key is used.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expires_at:** `typing.Optional[dt.datetime]` — Optional expiry (ISO 8601), which must be in the future. Without it the key works until it is revoked.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">revoke_customer_api_key_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerApiKey]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Revokes one of this customer's keys, which then stops authenticating. Keys are never deleted: a revoked key stays listed with `revokedAt` set, and deleting the customer revokes its keys too. Revoking an already revoked key returns it unchanged. `404` when the key does not belong to this customer. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.revoke_customer_api_key_by_external_id(
-    external_id="customer_123",
-    api_key_id="apiKeyId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**api_key_id:** `str` — The key's id, as returned by create or list.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">list_customer_api_keys</a>(...) -&gt; AsyncHttpResponse[CustomerApiKeyList]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists this customer's API keys, newest first and paginated, revoked and expired ones included. The secret is never returned; `keyPrefix` and `last4` identify each key. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.list_customer_api_keys(
-    id="cus_abc123",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">create_customer_api_key</a>(...) -&gt; AsyncHttpResponse[CustomerApiKeyCreated]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates an API key bound to this customer. The response carries the secret in `key`, returned only this once: store it immediately, as Paid keeps only its hash. The key acts for this customer alone: it can send signals for this customer through `POST /api/v2/signals/bulk`, and every other route refuses it. Requires `write:api-keys`, which full-access keys hold; a restricted key needs the scope granted explicitly. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.create_customer_api_key(
-    id="cus_abc123",
-    name="Tenant runtime (production)",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `str` — A label for the key, shown in lists and in the audit log.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional free text about where the key is used.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expires_at:** `typing.Optional[dt.datetime]` — Optional expiry (ISO 8601), which must be in the future. Without it the key works until it is revoked.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">revoke_customer_api_key</a>(...) -&gt; AsyncHttpResponse[CustomerApiKey]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Revokes one of this customer's keys, which then stops authenticating. Keys are never deleted: a revoked key stays listed with `revokedAt` set, and deleting the customer revokes its keys too. Revoking an already revoked key returns it unchanged. `404` when the key does not belong to this customer. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.revoke_customer_api_key(
-    id="cus_abc123",
-    api_key_id="apiKeyId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**api_key_id:** `str` — The key's id, as returned by create or list.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit_cap_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCapResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the cap in force on this customer unit for one credits currency, with usage in the current period when available. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist, or the unit has no cap in force for that currency. The usage figures are advisory: other spend may land between this read and the next burn. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit_cap_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="tenant-a",
-    credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">set_customer_unit_cap_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCapSetResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Sets the cap on this customer unit for one credits currency. Returns `changed: false` without creating a version when the effective timeline is unchanged; otherwise records a new version, preserving earlier rows. The newest version wins where they overlap. `effectiveFrom` controls applicability; `schedule` defines monthly UTC boundaries independently. Omit schedule to inherit the version covering effectiveFrom, or use the creation-time UTC day if none applies. Select the currency with `creditsCurrencyId` in the body; it may be omitted only when the organization has exactly one credits currency. A cap covers the unit and every unit beneath it, so a cap on the customer's root unit covers every unit of that customer; spend from a signal that names no unit counts toward no cap. `404` when the customer or the unit does not exist. `409` for customers on seat-based billing or a deleted unit (`CUSTOMER_UNIT_DELETED`). Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.set_customer_unit_cap_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="tenant-a",
-    amount=10000.0,
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**amount:** `float` — The cap, in credits of the currency, per period. Must be positive.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**frequency:** `typing.Optional[CustomerUnitCapSetFrequency]` — Monthly UTC periods, with boundaries defined by `schedule`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**schedule:** `typing.Optional[CustomerUnitCapScheduleInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency to cap. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**effective_from:** `typing.Optional[dt.datetime]` — ISO 8601 timestamp. When the cap starts applying, independently of its schedule. Defaults to now. Spend earlier in the schedule’s current period still counts.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">end_customer_unit_cap_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCapEndResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Ends the cap on this customer unit for one credits currency by setting `effectiveUntil` to now on every open version — the one in force, older overlapping versions still open, and versions scheduled to start later — so nothing can resurface or activate afterwards; nothing is deleted and history is kept. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency. `404` when the customer or the unit does not exist, or there is no open version for that currency. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.end_customer_unit_cap_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="tenant-a",
-    credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency whose cap to end. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit_spend_by_external_id</a>(...) -&gt; AsyncHttpResponse[CustomerUnitSpendResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the credits of one credits currency spent by this customer unit and every unit beneath it during a window, whether or not the unit has a cap. The window runs from `start` (inclusive) to `end` (exclusive), at most 366 days; omit both for the current calendar month (UTC). For a capped unit over its cap's current period, `spent` equals the cap's `used`. Spend from a signal that names no unit counts toward no unit. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist. Addresses the customer by your external customer id.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit_spend_by_external_id(
-    external_id="customer_123",
-    external_customer_unit_id="tenant-a",
-    credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-    start=datetime.datetime.fromisoformat(
-        "2026-10-01 00:00:00+00:00",
-    ),
-    end=datetime.datetime.fromisoformat(
-        "2026-11-01 00:00:00+00:00",
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` — Customer ID from your system, stored on Paid as the customer's `externalId`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**start:** `typing.Optional[dt.datetime]` — ISO 8601 timestamp, the window's inclusive start. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end:** `typing.Optional[dt.datetime]` — ISO 8601 timestamp, the window's exclusive end. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit_cap</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCapResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the cap in force on this customer unit for one credits currency, with usage in the current period when available. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist, or the unit has no cap in force for that currency. The usage figures are advisory: other spend may land between this read and the next burn. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit_cap(
-    id="cus_abc123",
-    external_customer_unit_id="tenant-a",
-    credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">set_customer_unit_cap</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCapSetResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Sets the cap on this customer unit for one credits currency. Returns `changed: false` without creating a version when the effective timeline is unchanged; otherwise records a new version, preserving earlier rows. The newest version wins where they overlap. `effectiveFrom` controls applicability; `schedule` defines monthly UTC boundaries independently. Omit schedule to inherit the version covering effectiveFrom, or use the creation-time UTC day if none applies. Select the currency with `creditsCurrencyId` in the body; it may be omitted only when the organization has exactly one credits currency. A cap covers the unit and every unit beneath it, so a cap on the customer's root unit covers every unit of that customer; spend from a signal that names no unit counts toward no cap. `404` when the customer or the unit does not exist. `409` for customers on seat-based billing or a deleted unit (`CUSTOMER_UNIT_DELETED`). Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.set_customer_unit_cap(
-    id="cus_abc123",
-    external_customer_unit_id="tenant-a",
-    amount=10000.0,
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**amount:** `float` — The cap, in credits of the currency, per period. Must be positive.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**frequency:** `typing.Optional[CustomerUnitCapSetFrequency]` — Monthly UTC periods, with boundaries defined by `schedule`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**schedule:** `typing.Optional[CustomerUnitCapScheduleInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency to cap. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**effective_from:** `typing.Optional[dt.datetime]` — ISO 8601 timestamp. When the cap starts applying, independently of its schedule. Defaults to now. Spend earlier in the schedule’s current period still counts.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">end_customer_unit_cap</a>(...) -&gt; AsyncHttpResponse[CustomerUnitCapEndResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Ends the cap on this customer unit for one credits currency by setting `effectiveUntil` to now on every open version — the one in force, older overlapping versions still open, and versions scheduled to start later — so nothing can resurface or activate afterwards; nothing is deleted and history is kept. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency. `404` when the customer or the unit does not exist, or there is no open version for that currency. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.end_customer_unit_cap(
-    id="cus_abc123",
-    external_customer_unit_id="tenant-a",
-    credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency whose cap to end. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.customers.<a href="src/paid/customers/client.py">get_customer_unit_spend</a>(...) -&gt; AsyncHttpResponse[CustomerUnitSpendResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the credits of one credits currency spent by this customer unit and every unit beneath it during a window, whether or not the unit has a cap. The window runs from `start` (inclusive) to `end` (exclusive), at most 366 days; omit both for the current calendar month (UTC). For a capped unit over its cap's current period, `spent` equals the cap's `used`. Spend from a signal that names no unit counts toward no unit. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customers.get_customer_unit_spend(
-    id="cus_abc123",
-    external_customer_unit_id="tenant-a",
-    credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-    start=datetime.datetime.fromisoformat(
-        "2026-10-01 00:00:00+00:00",
-    ),
-    end=datetime.datetime.fromisoformat(
-        "2026-11-01 00:00:00+00:00",
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Paid customer display id
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_unit_id:** `str` — Your own id for the unit (its `externalId`), unique within this customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**start:** `typing.Optional[dt.datetime]` — ISO 8601 timestamp, the window's inclusive start. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-    
-</dd>
-</dl>
 
 <dl>
 <dd>
 
-**end:** `typing.Optional[dt.datetime]` — ISO 8601 timestamp, the window's exclusive end. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -7191,7 +2254,7 @@ client.customers.get_customer_unit_spend(
 </details>
 
 ## contacts
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">list_contacts</a>(...) -&gt; AsyncHttpResponse[ContactListResponse]</code></summary>
+<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">list</a>(...) -&gt; AsyncPager[Contact, ContactList]</code></summary>
 <dl>
 <dd>
 
@@ -7203,7 +2266,7 @@ client.customers.get_customer_unit_spend(
 <dl>
 <dd>
 
-Get a list of contacts for the organization
+Lists contacts, newest first. Filter by `customer`, `roles` or `email`; archived contacts are left out unless `includeArchived=true`.
 </dd>
 </dl>
 </dd>
@@ -7221,9 +2284,16 @@ Get a list of contacts for the organization
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.contacts.list_contacts()
+response = client.contacts.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -7239,7 +2309,7 @@ client.contacts.list_contacts()
 <dl>
 <dd>
 
-**limit:** `typing.Optional[int]` 
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
     
 </dd>
 </dl>
@@ -7247,7 +2317,44 @@ client.contacts.list_contacts()
 <dl>
 <dd>
 
-**offset:** `typing.Optional[int]` 
+**customer:** `typing.Optional[str]` — Only this customer's contacts, by `cus_` ID, `externalId` or alias.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**email:** `typing.Optional[str]` — Only contacts with this email, ignoring case.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListContactsRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**roles:** `typing.Optional[
+    typing.Union[
+        ListContactsRequestRolesItem,
+        typing.Sequence[ListContactsRequestRolesItem],
+    ]
+]` — Only contacts with any of these roles. Repeat the parameter for more than one: `roles=billing&roles=accountsPayable`.
     
 </dd>
 </dl>
@@ -7267,7 +2374,7 @@ client.contacts.list_contacts()
 </dl>
 </details>
 
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">create_contact</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
+<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">create</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
 <dl>
 <dd>
 
@@ -7279,7 +2386,7 @@ client.contacts.list_contacts()
 <dl>
 <dd>
 
-Creates a new contact for the organization
+Adds a person who receives a customer's invoices or billing alerts. `customer` takes the `cus_` ID, your `externalId` or an alias; an archived customer is refused with `resource_archived`. An `externalId` already held by another contact, archived ones included, returns 409 `resource_exists`.
 </dd>
 </dl>
 </dd>
@@ -7297,11 +2404,13 @@ Creates a new contact for the organization
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.contacts.create_contact(
-    customer_id="customerId",
-    email="email",
+client.contacts.create(
+    customer="cus_8HqL2xT",
+    email="ap@northwind.example",
 )
 
 ```
@@ -7318,7 +2427,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**customer_id:** `str` 
+**customer:** `str` — The customer the contact belongs to. Requests take the `cus_` ID, your `externalId` or an alias; responses return the `cus_` ID.
     
 </dd>
 </dl>
@@ -7326,7 +2435,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**email:** `str` 
+**email:** `str` — Where Paid sends invoices and alerts for this contact.
     
 </dd>
 </dl>
@@ -7334,7 +2443,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**first_name:** `typing.Optional[str]` 
+**address:** `typing.Optional[AddressInput]` 
     
 </dd>
 </dl>
@@ -7342,7 +2451,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**last_name:** `typing.Optional[str]` 
+**external_id:** `typing.Optional[str]` — Your ID for the contact, 1 to 255 characters, e.g. a CRM contact ID. Unique among contacts on your account, ignoring letter case.
     
 </dd>
 </dl>
@@ -7350,7 +2459,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**phone:** `typing.Optional[str]` 
+**first_name:** `typing.Optional[str]` — First name, used to greet the contact in emails.
     
 </dd>
 </dl>
@@ -7358,7 +2467,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**billing_address:** `typing.Optional[ContactBillingAddress]` 
+**last_name:** `typing.Optional[str]` — Last name.
     
 </dd>
 </dl>
@@ -7366,7 +2475,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**external_id:** `typing.Optional[str]` 
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
     
 </dd>
 </dl>
@@ -7374,7 +2483,23 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-**roles:** `typing.Optional[typing.Sequence[CreateContactRequestRolesItem]]` 
+**phone:** `typing.Optional[str]` — Phone number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**roles:** `typing.Optional[typing.Sequence[CreateContactRequestRolesItem]]` — What the contact handles. Empty when the contact receives only what an order or invoice names it for. Defaults to empty.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -7394,7 +2519,7 @@ client.contacts.create_contact(
 </dl>
 </details>
 
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">get_contact_by_id</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
+<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
 <dl>
 <dd>
 
@@ -7406,7 +2531,7 @@ client.contacts.create_contact(
 <dl>
 <dd>
 
-Get a contact by its ID
+Retrieves a contact. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -7424,10 +2549,12 @@ Get a contact by its ID
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.contacts.get_contact_by_id(
-    id="id",
+client.contacts.retrieve(
+    contact="con_4Ld8Qe",
 )
 
 ```
@@ -7444,7 +2571,7 @@ client.contacts.get_contact_by_id(
 <dl>
 <dd>
 
-**id:** `str` 
+**contact:** `str` — The contact's `con_` ID or your `externalId`.
     
 </dd>
 </dl>
@@ -7464,7 +2591,7 @@ client.contacts.get_contact_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">update_contact_by_id</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
+<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">update</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
 <dl>
 <dd>
 
@@ -7476,7 +2603,7 @@ client.contacts.get_contact_by_id(
 <dl>
 <dd>
 
-Update a contact by its ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+Changes only the fields sent. `customer` can change only while no order or invoice names the contact (400 `resource_in_use`). An archived contact can't be changed (400 `resource_archived`). `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -7494,10 +2621,12 @@ Update a contact by its ID. A contact can move to another customer only if no or
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.contacts.update_contact_by_id(
-    id="id",
+client.contacts.update(
+    contact="con_4Ld8Qe",
 )
 
 ```
@@ -7514,7 +2643,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**id:** `str` 
+**contact:** `str` — The contact's `con_` ID or your `externalId`.
     
 </dd>
 </dl>
@@ -7522,7 +2651,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**customer_id:** `typing.Optional[str]` — Destination customer ID. A contact can move only if no orders or invoices reference it.
+**address:** `typing.Optional[AddressInput]` 
     
 </dd>
 </dl>
@@ -7530,7 +2659,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**first_name:** `typing.Optional[str]` 
+**customer:** `typing.Optional[str]` — Move the contact to another customer. Only while no order or invoice names it (`resource_in_use` otherwise).
     
 </dd>
 </dl>
@@ -7538,7 +2667,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**last_name:** `typing.Optional[str]` 
+**email:** `typing.Optional[str]` — Where Paid sends invoices and alerts for this contact.
     
 </dd>
 </dl>
@@ -7546,7 +2675,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**email:** `typing.Optional[str]` 
+**external_id:** `typing.Optional[str]` — A new ID of your own for the contact, or null to clear it.
     
 </dd>
 </dl>
@@ -7554,7 +2683,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**phone:** `typing.Optional[str]` 
+**first_name:** `typing.Optional[str]` — First name, used to greet the contact in emails.
     
 </dd>
 </dl>
@@ -7562,7 +2691,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**billing_address:** `typing.Optional[ContactBillingAddress]` 
+**last_name:** `typing.Optional[str]` — Last name.
     
 </dd>
 </dl>
@@ -7570,7 +2699,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**external_id:** `typing.Optional[str]` 
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — Replaces the contact's metadata.
     
 </dd>
 </dl>
@@ -7578,7 +2707,23 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-**roles:** `typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]` 
+**phone:** `typing.Optional[str]` — Phone number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**roles:** `typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]` — Replaces the contact's roles; `[]` removes them all.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -7598,7 +2743,7 @@ client.contacts.update_contact_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">delete_contact_by_id</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
+<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">archive</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
 <dl>
 <dd>
 
@@ -7610,7 +2755,7 @@ client.contacts.update_contact_by_id(
 <dl>
 <dd>
 
-Delete a contact by its ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
+Archives a contact. It stays on the orders and invoices that name it but receives nothing more, and can't be added to new ones (`resource_archived`). An order or invoice whose named contacts are all archived sends to its customer's default recipients instead. Archiving an archived contact returns it unchanged. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 </dd>
 </dl>
 </dd>
@@ -7628,10 +2773,12 @@ Delete a contact by its ID. A contact referenced by an order or an unsettled inv
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.contacts.delete_contact_by_id(
-    id="id",
+client.contacts.archive(
+    contact="con_4Ld8Qe",
 )
 
 ```
@@ -7648,7 +2795,7 @@ client.contacts.delete_contact_by_id(
 <dl>
 <dd>
 
-**id:** `str` 
+**contact:** `str` — The contact's `con_` ID or your `externalId`.
     
 </dd>
 </dl>
@@ -7656,1590 +2803,7 @@ client.contacts.delete_contact_by_id(
 <dl>
 <dd>
 
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">get_contact_by_external_id</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a contact by its external ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.contacts.get_contact_by_external_id(
-    external_id="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">update_contact_by_external_id</a>(...) -&gt; AsyncHttpResponse[Contact]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update a contact by its external ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.contacts.update_contact_by_external_id(
-    external_id_="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id_:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Destination customer ID. A contact can move only if no orders or invoices reference it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**first_name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**last_name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**email:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**phone:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_address:** `typing.Optional[ContactBillingAddress]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**roles:** `typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.contacts.<a href="src/paid/contacts/client.py">delete_contact_by_external_id</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Delete a contact by its external ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.contacts.delete_contact_by_external_id(
-    external_id="externalId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**external_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## orders
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">list_orders</a>(...) -&gt; AsyncHttpResponse[OrderListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a list of orders for the organization
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.list_orders()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by customer external ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` — Filter by the order's external ID (exact match).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**creation_state:** `typing.Optional[ListOrdersRequestCreationState]` — Filter by creation state: draft or active.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[OrderStatusFilter]` — Filter by derived order status. draft: not yet activated. paused: billing is paused. ended: end date is in the past. active: activated, not paused, and not ended.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**start_date_from:** `typing.Optional[str]` — Only orders whose start date is on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**start_date_to:** `typing.Optional[str]` — Only orders whose start date is on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date_from:** `typing.Optional[str]` — Only orders whose end date is on or after this date. Orders without an end date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date_to:** `typing.Optional[str]` — Only orders whose end date is on or before this date. Orders without an end date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">create_order</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a new order for the organization
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.create_order(
-    customer_id="customerId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**customer_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_customer_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_contact_ids:** `typing.Optional[typing.Sequence[str]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**start_date:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**subscription_terms:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**creation_state:** `typing.Optional[OrderCreationState]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_anchor:** `typing.Optional[int]` — Day of month for billing anchor (1-31). Defaults to start date day if not provided.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**payment_terms:** `typing.Optional[CreateOrderRequestPaymentTerms]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**auto_post_invoices:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**auto_send_billing_emails:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**auto_send_payment_emails:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**lines:** `typing.Optional[typing.Sequence[CreateOrderLineRequest]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_frequency_override:** `typing.Optional[OrderBillingFrequencyOverride]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**purchase_order_reference:** `typing.Optional[str]` — Purchase order number printed on invoices generated from this order.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">get_order_by_id</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get an order by ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.get_order_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">update_order_by_id</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.update_order_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**start_date:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**subscription_terms:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**creation_state:** `typing.Optional[OrderCreationState]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_anchor:** `typing.Optional[int]` — Day of month for billing anchor (1-31). Defaults to start date day if not provided.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**payment_terms:** `typing.Optional[UpdateOrderRequestPaymentTerms]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_customer_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**billing_contact_ids:** `typing.Optional[typing.Sequence[str]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**auto_post_invoices:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**auto_send_billing_emails:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**auto_send_payment_emails:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**purchase_order_reference:** `typing.Optional[str]` — Purchase order number printed on invoices generated from this order.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">delete_order_by_id</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Delete an order by ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.delete_order_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">activate_order_by_id</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Activate a draft order by ID. Activation starts billing for the order using the same validation and side effects as the dashboard activation flow.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.activate_order_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">get_order_lines</a>(...) -&gt; AsyncHttpResponse[OrderLinesResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get the order lines for an order by ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.get_order_lines(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">list_order_seats</a>(...) -&gt; AsyncHttpResponse[OrderSeatListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List seats for an order
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.list_order_seats(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListOrderSeatsRequestStatus]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">update_order_seat_assignment</a>(...) -&gt; AsyncHttpResponse[OrderSeat]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Assign or unassign a single seat on an order
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.update_order_seat_assignment(
-    id="id",
-    seat_id="seatId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**seat_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**user_external_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">batch_order_seat_assignments</a>(...) -&gt; AsyncHttpResponse[BatchSeatAssignmentsResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Assign or unassign seats in batch for an order
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-from paid.orders import BatchSeatAssignmentsRequestAssignmentsItem
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.batch_order_seat_assignments(
-    id="id",
-    assignments=[
-        BatchSeatAssignmentsRequestAssignmentsItem(
-            seat_id="seatId",
-        )
-    ],
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**assignments:** `typing.Sequence[BatchSeatAssignmentsRequestAssignmentsItem]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.orders.<a href="src/paid/orders/client.py">upsert_order_by_external_id</a>(...) -&gt; AsyncHttpResponse[ProvisionResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import (
-    CustomerBillingAddressInput,
-    Paid,
-    ProvisionCustomer,
-    ProvisionExternalReference,
-    ProvisionOrder,
-    ProvisionOrderLine,
-    ProvisionProduct,
-    ProvisionProductAttributesItem,
-    ProvisionProductAttributesItemPricing,
-    ProvisionProductAttributesItemPricingPricePoints,
-)
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.orders.upsert_order_by_external_id(
-    idempotency_key="deal_88213-2026-09-30T14:05:00Z",
-    external_reference=ProvisionExternalReference(
-        source="standard",
-        metadata={"crmDealId": "deal_88213", "crmAccountId": "acct_4410"},
-    ),
-    customer=ProvisionCustomer(
-        external_id="acct_4410",
-        name="Northwind Logistics",
-        email="billing@northwind.example",
-        billing_address=CustomerBillingAddressInput(
-            line1="200 Harbor Way",
-            city="Seattle",
-            state="WA",
-            zip_code="98101",
-            country="US",
-        ),
-    ),
-    order=ProvisionOrder(
-        external_id="deal_88213",
-        name="Northwind Logistics - Growth plan",
-        currency="USD",
-        start_date=datetime.datetime.fromisoformat(
-            "2026-10-01 00:00:00+00:00",
-        ),
-        lines=[
-            ProvisionOrderLine(
-                external_id="deal_88213_platform",
-                start_date=datetime.datetime.fromisoformat(
-                    "2026-10-01 00:00:00+00:00",
-                ),
-                product=ProvisionProduct(
-                    external_id="growth_plan",
-                    name="Growth plan",
-                    attributes=[
-                        ProvisionProductAttributesItem(
-                            name="Platform fee",
-                            pricing=ProvisionProductAttributesItemPricing(
-                                charge_type="recurring",
-                                pricing_model="perUnit",
-                                billing_frequency="monthly",
-                                billing_type="advance",
-                                price_points=ProvisionProductAttributesItemPricingPricePoints(
-                                    currency="USD",
-                                    unit_price=49900,
-                                ),
-                            ),
-                        )
-                    ],
-                ),
-            ),
-            ProvisionOrderLine(
-                external_id="deal_88213_launch_discount",
-                line_type="CREDIT",
-                start_date=datetime.datetime.fromisoformat(
-                    "2026-10-01 00:00:00+00:00",
-                ),
-                end_date=datetime.datetime.fromisoformat(
-                    "2027-01-01 00:00:00+00:00",
-                ),
-                product=ProvisionProduct(
-                    external_id="launch_discount",
-                    name="Launch discount",
-                    attributes=[
-                        ProvisionProductAttributesItem(
-                            name="Launch discount",
-                            pricing=ProvisionProductAttributesItemPricing(
-                                charge_type="recurring",
-                                pricing_model="perUnit",
-                                billing_frequency="monthly",
-                                billing_type="advance",
-                                price_points=ProvisionProductAttributesItemPricingPricePoints(
-                                    currency="USD",
-                                    unit_price=10000,
-                                ),
-                            ),
-                        )
-                    ],
-                ),
-            ),
-        ],
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**idempotency_key:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_reference:** `ProvisionExternalReference` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer:** `ProvisionCustomer` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**order:** `ProvisionOrder` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**contact:** `typing.Optional[ProvisionContact]` 
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -9260,7 +2824,7 @@ client.orders.upsert_order_by_external_id(
 </details>
 
 ## invoices
-<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">list_invoices</a>(...) -&gt; AsyncHttpResponse[InvoiceListResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">list</a>(...) -&gt; AsyncPager[Invoice, InvoiceList]</code></summary>
 <dl>
 <dd>
 
@@ -9272,7 +2836,7 @@ client.orders.upsert_order_by_external_id(
 <dl>
 <dd>
 
-Get a list of invoices for the organization
+Lists invoices, newest first.
 </dd>
 </dl>
 </dd>
@@ -9290,9 +2854,19 @@ Get a list of invoices for the organization
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.invoices.list_invoices()
+response = client.invoices.list(
+    currency="usd",
+    customer="cus_W4bT3c",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -9308,7 +2882,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**limit:** `typing.Optional[int]` 
+**adjustment:** `typing.Optional[str]` — Only invoices with a line carrying this `adj_` adjustment's money, drafts included. Requires `Paid-Beta: adjustments=v1`.
     
 </dd>
 </dl>
@@ -9316,7 +2890,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**offset:** `typing.Optional[int]` 
+**currency:** `typing.Optional[str]` — Lowercase ISO 4217 currency code, e.g. `usd`. Must be enabled on your account.
     
 </dd>
 </dl>
@@ -9324,7 +2898,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**customer_id:** `typing.Optional[str]` — Filter by customer ID.
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
     
 </dd>
 </dl>
@@ -9332,7 +2906,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**external_customer_id:** `typing.Optional[str]` — Filter by customer external ID.
+**customer:** `typing.Optional[str]` — Only this customer's invoices: its `cus_` ID, your `externalId`, or one of its aliases.
     
 </dd>
 </dl>
@@ -9340,7 +2914,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**order_id:** `typing.Optional[str]` — Filter by the order this invoice was generated from.
+**due_at_gte:** `typing.Optional[dt.datetime]` — Due at or after this time.
     
 </dd>
 </dl>
@@ -9348,7 +2922,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**status:** `typing.Optional[ListInvoicesRequestStatus]` — Filter by invoice status.
+**due_at_lt:** `typing.Optional[dt.datetime]` — Due before this time.
     
 </dd>
 </dl>
@@ -9356,7 +2930,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**payment_status:** `typing.Optional[ListInvoicesRequestPaymentStatus]` — Filter by payment status.
+**issued_at_gte:** `typing.Optional[dt.datetime]` — Issued at or after this time.
     
 </dd>
 </dl>
@@ -9364,7 +2938,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**issue_date_from:** `typing.Optional[str]` — Only invoices whose issue date is on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+**issued_at_lt:** `typing.Optional[dt.datetime]` — Issued before this time.
     
 </dd>
 </dl>
@@ -9372,7 +2946,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**issue_date_to:** `typing.Optional[str]` — Only invoices whose issue date is on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
     
 </dd>
 </dl>
@@ -9380,7 +2954,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**due_date_from:** `typing.Optional[str]` — Only invoices whose due date is on or after this date. Invoices without a due date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+**number:** `typing.Optional[str]` — The invoice with this number.
     
 </dd>
 </dl>
@@ -9388,7 +2962,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**due_date_to:** `typing.Optional[str]` — Only invoices whose due date is on or before this date. Invoices without a due date are not matched. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+**order:** `typing.Optional[str]` — Only this `ord_` order's invoices.
     
 </dd>
 </dl>
@@ -9396,7 +2970,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**display_number:** `typing.Optional[str]` — Filter by the invoice number shown on the invoice, whether draft or posted (exact match).
+**overdue:** `typing.Optional[ListInvoicesRequestOverdue]` — `true` for overdue invoices only, `false` to omit them.
     
 </dd>
 </dl>
@@ -9404,7 +2978,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**purchase_order_reference:** `typing.Optional[str]` — Filter by purchase order reference (exact match, whitespace-sensitive).
+**payment_status:** `typing.Optional[ListInvoicesRequestPaymentStatus]` — `paid` once nothing is owed, by payments or credit notes. `partiallyPaid` only once a payment was received: credit notes alone leave it `unpaid`, and show in `amounts.credited`. Expect new values.
     
 </dd>
 </dl>
@@ -9412,7 +2986,23 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-**currency:** `typing.Optional[str]` — Filter by invoice currency code (case-insensitive, e.g. USD).
+**purchase_order_number:** `typing.Optional[str]` — Invoices with this purchase order number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**source:** `typing.Optional[ListInvoicesRequestSource]` — `order` when the billing run, an activation or an amendment built it from an order, `manual` when it was created with `invoices.create`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListInvoicesRequestStatus]` — `building` while a billing run adds its lines, then `draft` until finalized, then `finalized`. `uncollectible` once written off, `voided` once voided; `voided` is final. A `building` invoice can't be changed. Payment is `paymentStatus`, not this. Expect new values.
     
 </dd>
 </dl>
@@ -9432,7 +3022,7 @@ client.invoices.list_invoices()
 </dl>
 </details>
 
-<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">get_invoice_by_id</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">create</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -9444,7 +3034,7 @@ client.invoices.list_invoices()
 <dl>
 <dd>
 
-Get an invoice by ID
+Creates a manual invoice as a `draft`, for a charge outside any order. Order invoices come from their order and can't be created.
 </dd>
 </dl>
 </dd>
@@ -9459,13 +3049,23 @@ Get an invoice by ID
 <dd>
 
 ```python
-from paid import Paid
+from paid import ManualInvoiceLineInput, Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.invoices.get_invoice_by_id(
-    id="id",
+client.invoices.create(
+    currency="usd",
+    customer="cus_W4bT3c",
+    lines=[
+        ManualInvoiceLineInput(
+            description="Onboarding workshop (2 days)",
+            quantity="2",
+            unit_amount="225000",
+        )
+    ],
 )
 
 ```
@@ -9482,7 +3082,71 @@ client.invoices.get_invoice_by_id(
 <dl>
 <dd>
 
-**id:** `str` 
+**currency:** `str` — The currency the invoice bills in, as a lowercase ISO 4217 code, e.g. `usd`. Must be one of the account's active currencies.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `str` — The customer to bill: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**lines:** `typing.Sequence[ManualInvoiceLineInput]` — The lines, 1 to 250.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**billing_contacts:** `typing.Optional[typing.Sequence[str]]` — `con_` contacts of the customer who receive it. Defaults to the customer's billing contacts. Another customer's contact is `customer_mismatch` and an archived one `resource_archived`, both with `param: billingContacts[i]`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**due_at:** `typing.Optional[dt.datetime]` — When payment is due, overriding `paymentTerms`. Must be on or after now.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_terms:** `typing.Optional[CreateInvoiceRequestPaymentTerms]` — Defaults to `net30`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**purchase_order_number:** `typing.Optional[str]` — Printed on the document.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -9502,7 +3166,7 @@ client.invoices.get_invoice_by_id(
 </dl>
 </details>
 
-<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">update_invoice_by_id</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">search</a>(...) -&gt; AsyncPager[Invoice, InvoiceList]</code></summary>
 <dl>
 <dd>
 
@@ -9514,7 +3178,7 @@ client.invoices.get_invoice_by_id(
 <dl>
 <dd>
 
-Update an invoice by ID
+Finds invoices by conditions on their fields, including the billed customer's current `name` and `email`, a comparison on `amounts.total` or `amounts.remaining`, and `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. A customer-scoped key finds only its own customer's invoices, whatever the filters say. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `invoices.list` when a list filter is all you need.
 </dd>
 </dl>
 </dd>
@@ -9529,505 +3193,47 @@ Update an invoice by ID
 <dd>
 
 ```python
-from paid import Paid
+from paid import Paid, SearchInvoicesCondition, SearchInvoicesGroup
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.invoices.update_invoice_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">get_invoice_lines</a>(...) -&gt; AsyncHttpResponse[InvoiceLinesResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get the invoice lines for an invoice by ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.invoices.get_invoice_lines(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## signals
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">list_signals</a>(...) -&gt; AsyncHttpResponse[SignalListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns ingested signals (usage events) for your organization, newest first. Filter by signal name, customer, product, and creation date range.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.list_signals()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**signal_name:** `typing.Optional[str]` — Filter by signal event name (exact match).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by the Paid customer ID the signal is attributed to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by your external customer ID. Aliases resolve to the attributed customer, and unresolved IDs match raw ingest data.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_id:** `typing.Optional[str]` — Filter by the Paid product ID the signal is attributed to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_product_id:** `typing.Optional[str]` — Filter by your external product ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**created_at_from:** `typing.Optional[str]` — Only signals created on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**created_at_to:** `typing.Optional[str]` — Only signals created on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_voided:** `typing.Optional[bool]` — Include voided signals in the response. Defaults to false, and an absent value and false behave the same: a voided signal is one you withdrew, so the read leaves it out (a list leaves it out of its rows and of `pagination.total`; the read by ID answers a voided signal as not found; the bulk lookup reports it under `notFound`) and no signal carries a `voided` field. With true, voided signals are included and every signal returned carries `voided`, true or false. For an organization without signal voiding the option is ignored and no signal carries `voided`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">get_signal_by_id</a>(...) -&gt; AsyncHttpResponse[SignalListItem]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a single ingested signal (usage event) by its ID, including the data payload submitted at ingest. A voided signal answers 404 unless the request passes `includeVoided=true`.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.get_signal_by_id(
-    id="6890b0e2a6f2c30012f0a1b3",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Signal ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_voided:** `typing.Optional[bool]` — Include voided signals in the response. Defaults to false, and an absent value and false behave the same: a voided signal is one you withdrew, so the read leaves it out (a list leaves it out of its rows and of `pagination.total`; the read by ID answers a voided signal as not found; the bulk lookup reports it under `notFound`) and no signal carries a `voided` field. With true, voided signals are included and every signal returned carries `voided`, true or false. For an organization without signal voiding the option is ignored and no signal carries `voided`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">get_signals_by_ids</a>(...) -&gt; AsyncHttpResponse[SignalLookupResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Fetch up to 500 ingested signals (usage events) by ID in one request, each with the data payload submitted at ingest. Use it to resolve the `signalId` values on a page of credit transactions, or the signals behind one run or ticket, instead of calling `GET /api/v2/signals/{id}` once per signal. Signals are returned in request order; IDs that match nothing in your organization are listed under `notFound` rather than failing the request. This is a read-only operation: it requires the `read:usage` scope and is not available to customer API keys.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.get_signals_by_ids(
-    ids=["6890b0e2a6f2c30012f0a1b3", "6890b0e2a6f2c30012f0a1b4"],
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**ids:** `typing.Sequence[str]` — Signal IDs to fetch, up to 500 per request. Duplicates are collapsed. For example the `signalId` values from a page of `GET /api/v2/credits/transactions`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_voided:** `typing.Optional[bool]` — Include voided signals in the response. Defaults to false, and an absent value and false behave the same: a voided signal is one you withdrew, so the read leaves it out (a list leaves it out of its rows and of `pagination.total`; the read by ID answers a voided signal as not found; the bulk lookup reports it under `notFound`) and no signal carries a `voided` field. With true, voided signals are included and every signal returned carries `voided`, true or false. For an organization without signal voiding the option is ignored and no signal carries `voided`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">create_signals</a>(...) -&gt; AsyncHttpResponse[BulkSignalsResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Create multiple signals (usage events) in a single request. Each signal names its customer (`customerId` or `externalCustomerId`; an alias of the customer resolves too), its customer unit (`externalCustomerUnitId`: the unit's key, or an alias that points at a unit), or both, plus an optional product attribution (`productId` or `externalProductId`). A unit alone derives the customer from the unit. A unit sent with a customer must belong to it, else the batch is refused with `400 CUSTOMER_UNIT_MISMATCH`. A unit is never named by Paid's unit id. A key or alias that matches nothing is stored without a customer, keeping the id, so it can be pointed at a unit later. An identifier is matched as a unit key first, then a customer external id, then an alias. Where held usage is enabled for your organization, a signal that names its customer and a unit key the customer has no unit for is accepted and held, kept out of your signals and analytics and not billed, until that customer creates a unit with that key or makes the key an alias of one of its units; the usage then lands on the unit. Usage held for 90 days without a unit is marked outdated and never billed. A signal that names a key another customer's held usage is waiting for is refused like one naming another customer's unit, with `400 CUSTOMER_UNIT_MISMATCH`. Unit attribution is enabled per organization: where it is not, a `customerUnit` sent next to a `customer` is accepted and ignored rather than checked, as before, while a unit named alone still derives its customer. Authenticate with your organization API key, or with a customer API key (prefixed `paid_ck_live_` or `paid_ck_test_`, created with `POST /api/v2/customers/{id}/api-keys`) so a customer's own runtime can report its usage without holding your organization key. A customer API key can call this endpoint only, and only for its own customer: if any signal names another customer, or one Paid does not know, the whole batch is refused with `403` `CUSTOMER_MISMATCH` and nothing is stored. Its idempotency keys are scoped to that customer. See [Send signals with a customer API key](/documentation/signals/send-signals-with-a-customer-api-key).
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import (
-    CustomerByExternalId,
-    CustomerUnitAttribution,
-    Paid,
-    ProductByExternalId,
-    Signal,
-)
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.create_signals(
-    signals=[
-        Signal(
-            event_name="email_sent",
-            customer=CustomerByExternalId(
-                external_customer_id="acme-corp",
-            ),
-            attribution=ProductByExternalId(
-                external_product_id="email-agent",
-            ),
-            timestamp=datetime.datetime.fromisoformat(
-                "2026-01-31 23:00:00+00:00",
-            ),
-            data={"recipients": 3},
-            idempotency_key="email_sent_msg_8f3a2c",
+response = client.invoices.search(
+    filters=[
+        SearchInvoicesCondition(
+            field="status",
+            op="eq",
+            values=["finalized"],
         ),
-        Signal(
-            event_name="email_sent",
-            customer_unit=CustomerUnitAttribution(
-                external_customer_unit_id="acme-marketing",
-            ),
-            idempotency_key="email_sent_msg_9b41d7",
+        SearchInvoicesCondition(
+            field="amounts.total",
+            op="gte",
+            values=["100000"],
+        ),
+        SearchInvoicesGroup(
+            or_=[
+                SearchInvoicesCondition(
+                    field="customer.name",
+                    op="contains",
+                    values=["northwind"],
+                ),
+                SearchInvoicesCondition(
+                    field="customer.email",
+                    op="contains",
+                    values=["northwind"],
+                ),
+            ],
         ),
     ],
+    limit=20,
 )
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -10043,7 +3249,31 @@ client.signals.create_signals(
 <dl>
 <dd>
 
-**signals:** `typing.Sequence[Signal]` 
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**filters:** `typing.Optional[typing.Sequence[SearchInvoicesRequestFiltersItem]]` — Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -10063,7 +3293,7 @@ client.signals.create_signals(
 </dl>
 </details>
 
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">void_signal</a>(...) -&gt; AsyncHttpResponse[SignalVoidResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">preview</a>(...) -&gt; AsyncHttpResponse[InvoicePreview]</code></summary>
 <dl>
 <dd>
 
@@ -10075,7 +3305,7 @@ client.signals.create_signals(
 <dl>
 <dd>
 
-Early access. Voids one ingested signal by its ID, so it no longer counts as usage. Voiding a signal that is already voided answers 200 with the same void. An organization without signal voiding gets 404.
+Returns what the order's next invoice would be right now, with its lines inline. Nothing is stored. The order must be active or paused. Rate card fees are previewed when rate card billing is enabled for the seller account. A rate card fee priced in a credit currency is billed only as money overage for usage past the customer's credit grants, so its preview shows only that overage line, or no line when the grants cover the usage; credit balances are not invoice lines. Money calculation, usageLine, asOf and usageNotIncluded fields also require the seller org’s completed usage line identity backfill in addition to Paid-Beta: invoices=v1 and enrollment; they are omitted until then.
 </dd>
 </dl>
 </dd>
@@ -10093,10 +3323,12 @@ Early access. Voids one ingested signal by its ID, so it no longer counts as usa
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.signals.void_signal(
-    id="6890b0e2a6f2c30012f0a1b3",
+client.invoices.preview(
+    order="ord_5Kp2Wz",
 )
 
 ```
@@ -10113,7 +3345,7 @@ client.signals.void_signal(
 <dl>
 <dd>
 
-**id:** `str` — The signal's ID: 24 hexadecimal characters, in any case.
+**order:** `str` — The `ord_` order whose next invoice to preview.
     
 </dd>
 </dl>
@@ -10121,7 +3353,12 @@ client.signals.void_signal(
 <dl>
 <dd>
 
-**reason:** `typing.Optional[str]` — Why you are voiding the signal, kept with the void. At most 500 characters.
+**expand:** `typing.Optional[
+    typing.Union[
+        PreviewInvoicesRequestExpandItem,
+        typing.Sequence[PreviewInvoicesRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
     
 </dd>
 </dl>
@@ -10141,7 +3378,7 @@ client.signals.void_signal(
 </dl>
 </details>
 
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">void_signal_by_idempotency_key</a>(...) -&gt; AsyncHttpResponse[SignalVoidResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">preview_from_usage</a>(...) -&gt; AsyncHttpResponse[InvoicePreviewList]</code></summary>
 <dl>
 <dd>
 
@@ -10153,1807 +3390,7 @@ client.signals.void_signal(
 <dl>
 <dd>
 
-Early access. Voids one ingested signal by the idempotency key it was sent with, with the same result as voiding it by ID. The key is matched exactly as stored: a signal sent with a customer-scoped API key is stored under a namespaced key and is voided by its ID. A key that names no signal answers 404; a key that names more than one answers 409 and voids nothing. A signal whose key is `.` or `..` cannot be addressed by key: void it by ID. An organization without signal voiding gets 404.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.void_signal_by_idempotency_key(
-    idempotency_key="idempotencyKey",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**idempotency_key:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**reason:** `typing.Optional[str]` — Why you are voiding the signal, kept with the void. At most 500 characters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">create_signal_summary_export</a>(...) -&gt; AsyncHttpResponse[SignalSummaryExport]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Produces a usage summary file: one row per customer per month, with columns broken down by the signal payload fields you name. Choose `format` to get JSON or a wide CSV; JSON is the default. The export runs in the background, so this returns immediately with a pending export and the file appears on it once it succeeds. Give `spec` to describe the columns, or `copyFrom` with an earlier export's id to reuse that export's columns over a new window. The spec is stored on the export, so an old file can always be explained by the export that produced it. Signals are bucketed by month in UTC on their effective timestamp, the same basis billing uses, so the totals reconcile with invoices. One export runs per organization at a time.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import (
-    Paid,
-    SignalSummaryBandsDimensionBracketsItem,
-    SignalSummaryMeasure,
-    SignalSummarySignalSelection,
-    SignalSummarySpecInput,
-    SignalSummarySpecInputDimensionsItem_Bands,
-)
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.create_signal_summary_export(
-    spec=SignalSummarySpecInput(
-        name="Monthly workflow usage",
-        signal_names=[
-            SignalSummarySignalSelection(
-                name="workflow_run",
-                group="Workflow runs",
-                slug="runs",
-            )
-        ],
-        dimensions=[
-            SignalSummarySpecInputDimensionsItem_Bands(
-                path="steps",
-                applies_to=["workflow_run"],
-                brackets=[
-                    SignalSummaryBandsDimensionBracketsItem(
-                        from_=1,
-                        up_to=10,
-                        slug="1_10_steps",
-                        group="1-10 steps",
-                    ),
-                    SignalSummaryBandsDimensionBracketsItem(
-                        slug="11_plus_steps",
-                        group="11+ steps",
-                    ),
-                ],
-            )
-        ],
-        measures=[
-            SignalSummaryMeasure(
-                fn="count",
-            )
-        ],
-    ),
-    from_="2026-01-01",
-    to="2026-04-01",
-    format="csv",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**from_:** `str` — Start of the window, inclusive, snapped down to a period start. Cannot be earlier than 2025-09-01.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**to:** `str` — End of the window, exclusive, snapped down to a period start.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**spec:** `typing.Optional[SignalSummarySpecInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**copy_from:** `typing.Optional[str]` — Reuse the shape of an earlier export, so a monthly run produces the same columns without restating them. Give this or spec, not both.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_ids:** `typing.Optional[typing.Sequence[str]]` — Restrict the file to these customers. Accepts Paid IDs, UUIDs, or your external IDs. Omit for every customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**format:** `typing.Optional[CreateSignalSummaryExportRequestFormat]` — Format of the produced file. `json` gives the columns and one object per customer per month; `csv` gives the wide spreadsheet with three header rows.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">get_signal_summary_export</a>(...) -&gt; AsyncHttpResponse[SignalSummaryExport]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns one export with its status and the shape it ran. While it is succeeded and unexpired, each read issues a fresh short-lived download link.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.get_signal_summary_export(
-    id="sse_5pZa1Kd8Nqx",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.signals.<a href="src/paid/signals/client.py">get_signal_summary</a>(...) -&gt; AsyncHttpResponse[SignalSummaryResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Counts signals into period buckets. Use it to chart signal volume over time, split by signal name or by a signal-payload key such as team_id.
-
-Signals count against their effective timestamp in UTC. This is the same basis billing uses, so these figures reconcile with an invoice.
-
-The endpoint reads a pre-aggregated hourly rollup, not the raw signals. An hour is therefore the finest interval. One request may span at most 250 periods.
-
-A grouped request keeps the 100 groups with the most signals. It sums the rest under the key "other". Each period total stays complete, but a group inside "other" loses its own figure. Read groups.truncated to learn how many groups lost it. Zero means every group kept its own figure.
-
-Results are paged with limit and cursor. A page is never truncated in silence.
-
-To download the series as a file, call this endpoint over HTTP with format=csv. It returns the same points as a text/csv table with a single header row. A CSV cannot carry a cursor, so a result that does not fit one page returns 400 rather than a file that is missing rows.
-
-For a wide per-customer spreadsheet over arbitrary payload fields, use the batch export at /signals/summary/batch instead.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.signals.get_signal_summary(
-    start_date="2026-08-01",
-    end_date="2026-08-31",
-    interval="day",
-    group_by="signalName",
-    limit=1000,
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**start_date:** `str` — Window start, inclusive. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `str` — Window end, inclusive — a date-only value means through the end of that UTC day. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**interval:** `GetSignalSummaryRequestInterval` 
-
-Period size. Buckets align to UTC hours, calendar days, ISO weeks that start on Monday, or calendar months. An hour is the finest period available.
-
-The first and last bucket report bounds clipped to your window.
-
-A request may span at most 250 periods. That is about 10 days at hour, 8 months at day, and 20 years at month. A longer window returns 400 WINDOW_TOO_LARGE.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Narrow the summary to one customer. Accepts a Paid customer ID or, as a fallback, your external customer ID. Mutually exclusive with externalCustomerId. Omit both to summarize every customer.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Your external customer ID. Mutually exclusive with customerId.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**signal_names:** `typing.Optional[typing.Union[str, typing.Sequence[str]]]` — Narrow the summary to these signal names. Repeat the parameter for more than one. Omit to count every signal.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**group_by:** `typing.Optional[GetSignalSummaryRequestGroupBy]` 
-
-Split each period into one series per group. signalName groups by the signal's name. dimension groups by a signal-payload key named in dimensionKey — signals per team, for example. Omit for one total per period.
-
-A grouped request keeps the 100 groups with the most signals. It sums the rest under the key "other".
-
-Each period total stays complete, but a group inside "other" loses its own figure. Read groups.truncated to learn how many groups lost it. To name every group, narrow the request with signalNames, customerId, or a shorter window.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**dimension_key:** `typing.Optional[str]` — The signal-payload key to group by. Required when groupBy is dimension; rejected otherwise. The key must be one your organization has declared for grouping — an undeclared key is refused rather than answered by a full scan. A signal whose payload lacks the key, or holds it empty, groups under an empty groupKey.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` — Maximum points to return in this page. The response is never silently truncated: when more points exist, hasMore is true and nextCursor is set.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**cursor:** `typing.Optional[str]` — Continue from a previous response's nextCursor. Every other parameter must be unchanged.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## credits
-<details><summary><code>client.credits.<a href="src/paid/credits/client.py">list_credit_currencies</a>(...) -&gt; AsyncHttpResponse[CreditCurrencyListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List credit currencies for the organization. Includes active and archived currencies by default; use the status query parameter to filter.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.credits.list_credit_currencies()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListCreditCurrenciesRequestStatus]` — Filter credit currencies by status. Defaults to `all` so archived currencies remain readable after they are archived.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.credits.<a href="src/paid/credits/client.py">create_credit_currency</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a credit currency for the organization.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.credits.create_credit_currency(
-    name="API Credits",
-    key="api_credits",
-    description="Credits consumed by API calls.",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**name:** `str` — Human-readable name shown for this credit currency.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**key:** `str` — Stable machine-readable key for this credit currency. Use lowercase letters, numbers, underscores, and hyphens. Keys are unique within an organization.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional description for this credit currency.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.credits.<a href="src/paid/credits/client.py">list_credit_transactions</a>(...) -&gt; AsyncHttpResponse[CreditTransactionListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List credit ledger transactions (grants, spends, and pending grants) for the organization, newest first. Filter by customer, credit currency, type, order, or date range.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.credits.list_credit_transactions()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by customer external ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — Filter by credit currency ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credit_currency_key:** `typing.Optional[str]` — Filter by the stable machine-readable key of the credit currency.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**type:** `typing.Optional[ListCreditTransactionsRequestType]` — Filter by transaction type.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**order_id:** `typing.Optional[str]` — Filter by the order this transaction is linked to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**event_name:** `typing.Optional[str]` — Filter by the usage event that produced the transaction (exact match, untrimmed). Transactions with no event (grants, invoice-void clawbacks, manual adjustments) never match.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**created_at_from:** `typing.Optional[str]` — Only transactions recorded on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**created_at_to:** `typing.Optional[str]` — Only transactions recorded on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.credits.<a href="src/paid/credits/client.py">get_credit_transaction_summary</a>(...) -&gt; AsyncHttpResponse[CreditTransactionSummaryResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Aggregate credit ledger transactions of one type into period buckets grouped by a dimension, for charting credit consumption over time. Accepts the same filters as the transaction list and reads the same ledger, so bucket totals always match summing that list over the same filters and the same `type` — pass this endpoint's effective `type` (it defaults to `spend`) to the list, which has no default and otherwise returns every type.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.credits.get_credit_transaction_summary(
-    created_at_from="createdAtFrom",
-    group_by="eventName",
-    interval="day",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**created_at_from:** `str` — Start of the window (inclusive). Required: the window may span at most 92 days. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**group_by:** `GetCreditTransactionSummaryRequestGroupBy` — Dimension to group buckets by. `eventName` groups signal-driven spends by the usage event that produced them; transactions without one (grants, invoice-void clawbacks, manual adjustments) share a bucket whose `groupKey` is null.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**interval:** `GetCreditTransactionSummaryRequestInterval` — Period bucket size. Buckets align to UTC calendar days, ISO weeks (Monday start), or calendar months; the first and last bucket's published bounds are clipped to the requested window.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by customer external ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credits_currency_id:** `typing.Optional[str]` — Filter by credit currency ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credit_currency_key:** `typing.Optional[str]` — Filter by the stable machine-readable key of the credit currency.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**type:** `typing.Optional[GetCreditTransactionSummaryRequestType]` — Ledger type to summarize. Each call summarizes exactly one type, so a spend chart never nets grants against spends. Defaults to `spend`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**order_id:** `typing.Optional[str]` — Filter by the order this transaction is linked to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**event_name:** `typing.Optional[str]` — Filter by the usage event that produced the transaction (exact match, untrimmed). Transactions with no event (grants, invoice-void clawbacks, manual adjustments) never match.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**created_at_to:** `typing.Optional[str]` — End of the window (inclusive). Defaults to now. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.credits.<a href="src/paid/credits/client.py">update_credit_currency_by_id</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Update a credit currency description or set its active/archive status.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.credits.update_credit_currency_by_id(
-    id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-    description="Credits consumed by developer API calls.",
-    status="archived",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` — Credit currency ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Updated description for this credit currency. Use null to clear the description.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[UpdateCreditCurrencyRequestStatus]` — Set to `archived` to archive this credit currency, or `active` to restore it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## checkouts
-<details><summary><code>client.checkouts.<a href="src/paid/checkouts/client.py">list_checkouts</a>(...) -&gt; AsyncHttpResponse[CheckoutListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a list of checkouts for the organization
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.checkouts.list_checkouts()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListCheckoutsRequestStatus]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.checkouts.<a href="src/paid/checkouts/client.py">create_checkout</a>(...) -&gt; AsyncHttpResponse[Checkout]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a checkout link that generates a URL for a customer to complete a purchase
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import CheckoutProductInput, Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.checkouts.create_checkout(
-    products=[
-        CheckoutProductInput(
-            id="id",
-        )
-    ],
-    success_url="successUrl",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**products:** `typing.Sequence[CheckoutProductInput]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**success_url:** `str` — Where the customer goes after paying. `{CHECKOUT_ID}` is replaced with this checkout's ID when it's created, and `{CHECKOUT_SESSION_ID}` with the customer's own checkout session ID (`cs_…`) when they start paying, so on a reusable checkout each customer returns with their own.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — External customer identifier. Creates the customer on first use, resolves to the existing customer on subsequent uses.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**cancel_url:** `typing.Optional[str]` — Where the customer goes if they leave without paying. Takes the same `{CHECKOUT_ID}` and `{CHECKOUT_SESSION_ID}` placeholders as `successUrl`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expires_at:** `typing.Optional[dt.datetime]` — When the checkout link expires. Must be in the future. Defaults to 24 hours after creation.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**collect_address:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**collect_phone:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**success_title:** `typing.Optional[str]` — Heading on the confirmation screen the customer sees after completing checkout, shown instead of "Payment successful". Plain text, up to 80 characters. Omit it to keep the default.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**success_message:** `typing.Optional[str]` — Text under the heading on the confirmation screen, shown instead of "Thank you for your purchase!". Plain text, up to 500 characters. Omit it to keep the default. Right after checkout, the page still adds "You will be redirected shortly." before sending the customer to `successUrl`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**single_use:** `typing.Optional[bool]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `typing.Optional[str]` — Lock checkout to a specific currency. Omit to allow all currencies supported by the selected plans. If the checkout is for a customer with an active subscription, the currency must match that subscription's currency — subscriptions cannot change currency.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**custom_cards:** `typing.Optional[typing.Sequence[CheckoutCustomCardInput]]` — Additional informational pricing cards rendered alongside the plans.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.checkouts.<a href="src/paid/checkouts/client.py">get_checkout</a>(...) -&gt; AsyncHttpResponse[CheckoutDetails]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a checkout by ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.checkouts.get_checkout(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.checkouts.<a href="src/paid/checkouts/client.py">archive_checkout</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Archive a checkout by ID so it can no longer be paid. A completed (paid) checkout can't be archived and returns 409.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.checkouts.archive_checkout(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## checkout-sessions
-<details><summary><code>client.checkout_sessions.<a href="src/paid/checkout_sessions/client.py">list_checkout_sessions</a>(...) -&gt; AsyncHttpResponse[CheckoutSessionListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists checkout sessions, newest first: one for each time a customer started paying on a checkout. Filter by checkout to see everyone who opened a reusable checkout.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.checkout_sessions.list_checkout_sessions()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**checkout_id:** `typing.Optional[str]` — Only sessions of this checkout
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListCheckoutSessionsRequestStatus]` — `open` until the customer pays, `processing` while the payment goes through (including 3D Secure), `completed` once paid, `expired` if it ran out of time first, `canceled` if it was canceled.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**client_reference_id:** `typing.Optional[str]` — Only sessions started with this `client_reference_id`
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.checkout_sessions.<a href="src/paid/checkout_sessions/client.py">get_checkout_session</a>(...) -&gt; AsyncHttpResponse[CheckoutSession]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get one customer's checkout session by ID, for example the `{CHECKOUT_SESSION_ID}` they returned with
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.checkout_sessions.get_checkout_session(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## customer-portals
-<details><summary><code>client.customer_portals.<a href="src/paid/customer_portals/client.py">create_customer_portal</a>(...) -&gt; AsyncHttpResponse[CustomerPortal]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deprecated — the customer portal is being retired, and this endpoint will be removed in a future release. It keeps working for existing integrations meanwhile: it creates a portal session for the customer and returns a short-lived URL to the customer portal. Contact Paid before building anything new on it.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.customer_portals.create_customer_portal()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — The Paid customer ID (display ID or UUID). Either this or externalCustomerId must be provided.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Your external customer ID. Either this or customerId must be provided.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**return_url:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expires_at:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## value-receipts
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">list_value_receipts</a>(...) -&gt; AsyncHttpResponse[ValueReceiptListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List value receipts for the organization
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.list_value_receipts()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by customer display ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by customer external ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**order_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product_id:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**archived:** `typing.Optional[ListValueReceiptsRequestArchived]` — Include archived value receipts. Defaults to false.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">create_value_receipt</a>(...) -&gt; AsyncHttpResponse[ValueReceiptSyncResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Creates a value receipt for a customer and date range, optionally scoped to a product or an order. Every call creates a receipt, so calling twice for the same period gives the customer two. The date range must have ended; a range with nothing delivered in it reports zero. Returns the receipt's ID and public URL.
+Prices the usage you send on a draft order, with the draft's negotiated pricing, and returns every invoice the order would issue from its activation until its first billing period's usage is billed, in issue order. They are the invoices billing would build if the order were activated and the same usage recorded: a fee billed in advance is on the invoice issued when it starts, and usage is on the one issued when its period closes, beside any fee due that day. Usage lines carry the same rate card details and discount rows as an issued invoice's. Nothing is stored and no usage is recorded: a read sent as a POST, safe to retry. The order must be a draft; for an active or paused order, `invoices.preview` previews the next invoice from recorded usage. A reading on a rate card priced in credits is refused.
 </dd>
 </dl>
 </dd>
@@ -11970,1490 +3407,23 @@ Creates a value receipt for a customer and date range, optionally scoped to a pr
 ```python
 import datetime
 
-from paid import Paid
+from paid import InvoicePreviewUsage, Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.value_receipts.create_value_receipt(
-    start_date=datetime.datetime.fromisoformat(
-        "2024-01-15 09:30:00+00:00",
-    ),
-    end_date=datetime.datetime.fromisoformat(
-        "2024-01-15 09:30:00+00:00",
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**start_date:** `dt.datetime` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `dt.datetime` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Mutually exclusive with externalCustomerId. Exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Mutually exclusive with customerId. Exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product:** `typing.Optional[SyncValueReceiptRequestProduct]` — Mutually exclusive with orderId. Provide at most one.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**order_id:** `typing.Optional[str]` — Mutually exclusive with product. Provide at most one.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">sync_value_receipt</a>(...) -&gt; AsyncHttpResponse[ValueReceiptSyncResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deprecated — use POST /value-receipts. Returns the receipt this customer already has for the date range (200), and creates one only if there is none (201), so calling twice does not give the customer two receipts. A receipt does not change after it is created, so a repeated call reports the same figures. Create a new receipt to report the period again with newer data.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-import datetime
-
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.sync_value_receipt(
-    start_date=datetime.datetime.fromisoformat(
-        "2024-01-15 09:30:00+00:00",
-    ),
-    end_date=datetime.datetime.fromisoformat(
-        "2024-01-15 09:30:00+00:00",
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**start_date:** `dt.datetime` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `dt.datetime` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Mutually exclusive with externalCustomerId. Exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Mutually exclusive with customerId. Exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**product:** `typing.Optional[SyncValueReceiptRequestProduct]` — Mutually exclusive with orderId. Provide at most one.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**order_id:** `typing.Optional[str]` — Mutually exclusive with product. Provide at most one.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">get_value_receipt_by_id</a>(...) -&gt; AsyncHttpResponse[ValueReceiptDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a value receipt by ID, including its publish/share state.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.get_value_receipt_by_id(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">refresh_value_receipt</a>(...) -&gt; AsyncHttpResponse[ValueReceiptSyncResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deprecated. A value receipt is immutable from creation, so it cannot be re-populated. A receipt you own answers 409, and one that does not exist or belongs to another organization answers 404. To get current data, create a new receipt for the period with `POST /value-receipts`.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.refresh_value_receipt(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">seal_value_receipt</a>(...) -&gt; AsyncHttpResponse[SuccessResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Deprecated. A value receipt is immutable from creation, so it is already sealed and this call has nothing to do. It answers 200 for any receipt the organization owns.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.seal_value_receipt(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">archive_value_receipt</a>(...) -&gt; AsyncHttpResponse[SuccessResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Soft-archive a value receipt. Archived VRs are hidden from list by default.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.archive_value_receipt(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">unarchive_value_receipt</a>(...) -&gt; AsyncHttpResponse[SuccessResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Restore an archived value receipt. A receipt with no content, or one that failed to build, stays archived and answers 409. So does one whose period another value receipt now covers.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.unarchive_value_receipt(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">publish_value_receipt</a>(...) -&gt; AsyncHttpResponse[ValueReceiptDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Make a value receipt publicly accessible via URL. An archived receipt is rejected with 409 — unarchive it first. So is one with no content, which has nothing to show.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.publish_value_receipt(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**publish_expires_at:** `typing.Optional[dt.datetime]` — When the public link stops working. Must be in the future, or the request fails with 409. Omit or set null for a link that does not expire.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_receipts.<a href="src/paid/value_receipts/client.py">unpublish_value_receipt</a>(...) -&gt; AsyncHttpResponse[ValueReceiptDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Revoke public access to a value receipt. Available for archived receipts too, so a live link can always be revoked.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_receipts.unpublish_value_receipt(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## delivered-value
-<details><summary><code>client.delivered_value.<a href="src/paid/delivered_value/client.py">get_delivered_value</a>(...) -&gt; AsyncHttpResponse[DeliveredValueResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the value delivered to a customer over a period, computed live from your active value model on every call — per value metric: its definition, a display-ready calculation, the measured unit total, monetary total, and signal counts, plus a per-event signal breakdown. The same data a value receipt presents, without creating one — built for value dashboards and reporting. Figures always reflect the currently active value model. Shortly after you publish a model change, totals can still be priced under the previous model's rates.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.delivered_value.get_delivered_value(
-    external_customer_id="acme-corp",
-    start_date="2026-08-01",
-    end_date="2026-08-31",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**start_date:** `str` — Period start, inclusive. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `str` — Period end, inclusive — a date-only value means through the end of that UTC day. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — The customer to compute delivered value for. Accepts a Paid customer ID or, as a fallback, your external customer ID. Mutually exclusive with externalCustomerId; exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Your external customer ID. Mutually exclusive with customerId; exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.delivered_value.<a href="src/paid/delivered_value/client.py">get_delivered_value_summary</a>(...) -&gt; AsyncHttpResponse[DeliveredValueSummaryResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Aggregates delivered value into period buckets for charting value over time, grouped by value metric, by a signal-payload key (for example, value delivered per team_id), or by the formula condition band that priced each row (for example, value delivered per workflow complexity). Any grouping can be narrowed to a single value metric, which is also what lets a dimension grouping state a unit total. Reads the same rows as GET /delivered-value, so summing every bucket's monetaryTotal matches that endpoint's total for the same customer and window. Figures always reflect the currently active value model. Shortly after you publish a model change, totals can still be priced under the previous model's rates. Grouping by band reads a figure recorded when the row was priced, so value delivered before this grouping existed reports under the "none" band until a value-model backfill re-derives it.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.delivered_value.get_delivered_value_summary(
-    external_customer_id="acme-corp",
-    start_date="2026-08-01",
-    end_date="2026-08-31",
-    group_by="valueMetric",
-    interval="month",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**start_date:** `str` — Window start, inclusive. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**end_date:** `str` — Window end, inclusive — a date-only value means through the end of that UTC day. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**group_by:** `GetDeliveredValueSummaryRequestGroupBy` — How to group the buckets. valueMetric groups by the value metric that delivered the money. dimension groups by a signal-payload key named in dimensionKey, summed across metrics unless valueMetric narrows it to one — for example, value delivered per team when your signals carry a team_id field. formulaCondition cuts each metric by the condition band that priced it, for a value model that prices in graduated bands — for example, value delivered per workflow complexity when the metric bands runs by step count. A band the window never hit still reports a zero in every period, so the series keeps its shape. signal groups by the source event, one row per period per signal the value model binds to a metric, summed across the metrics the signal feeds unless valueMetric narrows it to one — the per-event breakdown GET /delivered-value states for a whole window, cut into periods. A signal the window never fired still reports a zero in every period.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**interval:** `GetDeliveredValueSummaryRequestInterval` — Period bucket size. Buckets align to UTC hours, calendar days, ISO weeks (Monday start), calendar months or calendar quarters; the first and last bucket's published bounds are clipped to the requested window. The window cannot hold more than 400 buckets.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — The customer to summarize delivered value for. Accepts a Paid customer ID or, as a fallback, your external customer ID. Mutually exclusive with externalCustomerId; exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Your external customer ID. Mutually exclusive with customerId; exactly one is required.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**dimension_key:** `typing.Optional[str]` — The signal-payload key to group by (up to 64 letters, digits, or underscores). Required when groupBy is dimension; rejected otherwise. A signal whose payload lacks the key, or holds it empty, groups under an empty groupKey.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**value_metric:** `typing.Optional[str]` — Narrow the summary to a single value metric, by slug. Every grouping accepts it: it restricts which rows are read, so the totals are that metric's alone. Under groupBy=dimension and groupBy=signal it is also what makes unitTotal stateable — one metric is one unit, where a sum across metrics is in none. Under groupBy=signal it also keeps only the signals bound to that metric as groups. An archived metric may be named; a slug the value model has never defined is rejected.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## webhooks
-<details><summary><code>client.webhooks.<a href="src/paid/webhooks/client.py">list_webhooks</a>() -&gt; AsyncHttpResponse[WebhookListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-List customer-facing billing webhooks for the authenticated organization, along with whether the organization has generated a signing secret.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.webhooks.list_webhooks()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.webhooks.<a href="src/paid/webhooks/client.py">update_webhook</a>(...) -&gt; AsyncHttpResponse[WebhookUpdateResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Enable or disable a webhook and configure the destination URL for the authenticated organization.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.webhooks.update_webhook(
-    webhook_name="billing-invoice-paid",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**webhook_name:** `UpdateWebhookRequestWebhookName` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**enabled:** `typing.Optional[bool]` — Whether the webhook is enabled for delivery.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**url:** `typing.Optional[str]` — The HTTPS endpoint Paid should deliver this webhook to. It must use HTTPS and a public host: localhost, private networks (10.x, 172.16-31.x, 192.168.x), link-local addresses and .local names are rejected. Set to null to clear it while disabled.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.webhooks.<a href="src/paid/webhooks/client.py">test_webhook</a>(...) -&gt; AsyncHttpResponse[WebhookTestResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Send a synthetic webhook delivery to the configured destination for this webhook.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.webhooks.test_webhook(
-    webhook_name="billing-invoice-paid",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**webhook_name:** `TestWebhookRequestWebhookName` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.webhooks.<a href="src/paid/webhooks/client.py">rotate_webhook_secret</a>() -&gt; AsyncHttpResponse[RotateWebhookSecretResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Generate a new HMAC signing secret used by every webhook in this organization and return it exactly once. The previous secret is invalidated immediately on next delivery.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.webhooks.rotate_webhook_secret()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## pricing
-<details><summary><code>client.pricing.<a href="src/paid/pricing/client.py">list_pricing</a>(...) -&gt; AsyncHttpResponse[PricingListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns pricing for all product attributes of a product. Each entry includes the attribute's pricing configuration and credit benefits.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.pricing.list_pricing(
-    product_id="productId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**product_id:** `str` — Product display ID or UUID
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.pricing.<a href="src/paid/pricing/client.py">get_pricing</a>(...) -&gt; AsyncHttpResponse[PricingResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns pricing and credit benefits for a single product attribute.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.pricing.get_pricing(
-    product_attribute_id="productAttributeId",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**product_attribute_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.pricing.<a href="src/paid/pricing/client.py">update_pricing</a>(...) -&gt; AsyncHttpResponse[PricingResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Updates pricing on an existing product attribute. To create a new attribute, use the update product endpoint (updateProductById), which upserts productAttributes. If creditBenefits is provided, it fully replaces existing benefits. If omitted, existing benefits are preserved.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid, PricingInput_RecurringPerUnit, SimplePricePoint
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.pricing.update_pricing(
-    product_attribute_id="productAttributeId",
-    pricing=PricingInput_RecurringPerUnit(
-        billing_frequency="Monthly",
-        price_points=[
-            SimplePricePoint(
-                currency="currency",
-                unit_price=1,
-            )
-        ],
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**product_attribute_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**pricing:** `PricingInput` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**credit_benefits:** `typing.Optional[typing.Sequence[CreditBenefitInput]]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## costs
-<details><summary><code>client.costs.<a href="src/paid/costs/client.py">create_costs</a>(...) -&gt; AsyncHttpResponse[CostIngestResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Ingests a batch of cost records. Each record is either a pre-computed `cost` (caller supplies amount + currency) or a `usage` record (caller supplies vendor/model/token counts and Paid prices it server-side). The batch is all-or-nothing: if any record fails validation, the entire request is rejected with a 400 and nothing is persisted.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Cost_Cost, CustomerById, Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.costs.create_costs(
-    costs=[
-        Cost_Cost(
-            customer=CustomerById(
-                customer_id="customerId",
+client.invoices.preview_from_usage(
+    order="ord_5Kp2Wz",
+    usage=[
+        InvoicePreviewUsage(
+            at=datetime.datetime.fromisoformat(
+                "2024-01-15 09:30:00+00:00",
             ),
-            amount=1.1,
-            currency="currency",
+            quantity="1200000",
+            rate="lite",
+            rate_card="search",
         )
     ],
 )
@@ -13472,7 +3442,23 @@ client.costs.create_costs(
 <dl>
 <dd>
 
-**costs:** `typing.Sequence[Cost]` 
+**order:** `str` — The `ord_` draft order whose first invoices to preview.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**usage:** `typing.Sequence[InvoicePreviewUsage]` — The usage to price, 1 to 1000 readings. Nothing is recorded.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -13492,8 +3478,7 @@ client.costs.create_costs(
 </dl>
 </details>
 
-## analytics
-<details><summary><code>client.analytics.<a href="src/paid/analytics/client.py">execute_analytics_query</a>(...) -&gt; AsyncHttpResponse[AnalyticsQueryResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">list_lineages</a>(...) -&gt; AsyncPager[InvoiceLineageLine, InvoiceLineageList]</code></summary>
 <dl>
 <dd>
 
@@ -13505,11 +3490,7 @@ client.costs.create_costs(
 <dl>
 <dd>
 
-Runs a single ClickHouse SELECT (or WITH … SELECT) against your organization's analytics views. Before writing a query, call `getAnalyticsSchema` (GET /schema) for the available views and columns, and `getSignalsMetadata` (GET /signals/metadata) for the JSON paths inside `fact_signal.data`. Results are automatically scoped to your organization — no org filter is needed or possible. Only SELECT/WITH statements are accepted.
-
-Conventions: monetary amounts are minor units (cents — divide by 100 for the major unit); most are integers, but `fact_cost.cost_amount` is fractional cents (Decimal) since a single AI call usually costs less than a cent; 64-bit integers (counts, ids, amounts) are returned as JSON strings to preserve precision, so parse them client-side; Decimal columns (fractional cents, and credit amounts, which are counts of credits rather than cents and are never divided by 100) come back as JSON numbers instead, so a value beyond 2^53 is already rounded — select toString(col) when you need its exact digits. Query signal payloads via JSON paths, e.g. `SELECT data.country::String AS country, count() FROM fact_signal GROUP BY country`.
-
-Limits: 30 seconds of execution time and 10,000 result rows (truncation is flagged via `meta.truncated`). Queries exceeding the 4 GB memory allowance return HTTP 422 with code `QUERY_MEMORY_LIMIT_EXCEEDED`. Prefer aggregates and a `created_at` date filter on large tables — this endpoint is for interactive analytics, not bulk export.
+Lists invoice lines across issued and draft invoices, oldest first, each the invoice line `GET /v1/invoices/{invoice}/lines` returns with its `invoice`, `customer` and `order`. Each line says what it is made of: `calculation` how it was priced, `usageLine` the usage it bills, and `adjusts` when it is late or voided usage for an earlier, already invoiced period. Filter by `invoice`, `customer` or `order` (one is required), and by the days a line pays for: `startsAt` and `endsAt`, midnights in the account's billing timezone (else 400 `misaligned_range`), select lines whose `servicePeriod.startsAt` is in the window, and are required unless `invoice` is set. A 403 `beta_not_enabled` means the account's usage line identities or service days are still being backfilled.
 </dd>
 </dl>
 </dd>
@@ -13527,11 +3508,18 @@ Limits: 30 seconds of execution time and 10,000 result rows (truncation is flagg
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.analytics.execute_analytics_query(
-    query="SELECT signal_name, count() AS signals FROM fact_signal WHERE created_at > now() - INTERVAL 30 DAY GROUP BY signal_name ORDER BY signals DESC",
+response = client.invoices.list_lineages(
+    customer="cus_W4bT3c",
 )
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -13547,7 +3535,55 @@ client.analytics.execute_analytics_query(
 <dl>
 <dd>
 
-**query:** `str` — A single ClickHouse SELECT (or WITH ... SELECT) statement against the analytics views. Results are automatically scoped to your organization. See GET /schema for the available views and columns.
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only lines on this customer's invoices. One of `invoice`, `customer` or `order` is required: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at:** `typing.Optional[dt.datetime]` — End of the window, exclusive: a midnight in the account's billing timezone, after `startsAt`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice:** `typing.Optional[str]` — Only this `inv_` invoice's lines. One of `invoice`, `customer` or `order` is required.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**order:** `typing.Optional[str]` — Only lines this `ord_` order produced. With `customer`, the order must be the customer's.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — Start of the window, inclusive: a midnight in the account's billing timezone. A line is in the window when its `servicePeriod.startsAt` is in [`startsAt`, `endsAt`); a line whose days aren't recorded is in no window. Required, with `endsAt`, unless `invoice` is set.
     
 </dd>
 </dl>
@@ -13567,7 +3603,7 @@ client.analytics.execute_analytics_query(
 </dl>
 </details>
 
-<details><summary><code>client.analytics.<a href="src/paid/analytics/client.py">get_analytics_schema</a>() -&gt; AsyncHttpResponse[AnalyticsSchemaResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -13579,7 +3615,7 @@ client.analytics.execute_analytics_query(
 <dl>
 <dd>
 
-Returns the analytics views available to POST /query, with column names, ClickHouse types, and descriptions. Dimensions (`dim_*`) describe entities; facts (`fact_*`) are event/transaction tables that join to dimensions via the `*_id` columns described in each comment.
+Returns one invoice. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -13597,9 +3633,13 @@ Returns the analytics views available to POST /query, with column names, ClickHo
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.analytics.get_analytics_schema()
+client.invoices.retrieve(
+    invoice="invoice",
+)
 
 ```
 </dd>
@@ -13611,6 +3651,14 @@ client.analytics.get_analytics_schema()
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**invoice:** `str` — The invoice's `inv_` ID.
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -13627,7 +3675,7 @@ client.analytics.get_analytics_schema()
 </dl>
 </details>
 
-<details><summary><code>client.analytics.<a href="src/paid/analytics/client.py">get_signals_metadata</a>(...) -&gt; AsyncHttpResponse[SignalsMetadataResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">update</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -13639,7 +3687,7 @@ client.analytics.get_analytics_schema()
 <dl>
 <dd>
 
-Lists the JSON paths (and their observed types) present in the `data` payload of your signals within a time window (default: last 30 days), grouped by signal name. Use the returned paths in queries against `fact_signal`, e.g. `WHERE data.<path>::String = '...'`. Keys a signal summary can be grouped by are marked `declared` and listed first. The window may be read in whole UTC hours: every hour from the one holding `fromDate` up to the one holding `toDate`, leaving that last hour out when `toDate` is exactly on the hour, so a path seen up to an hour outside the window can be listed. Each path carries a `signals` count of the signals in those hours that carried it only when the window was read in whole hours.
+Changes `metadata` and `billingContacts` in any status; `dueAt` and `purchaseOrderNumber` on drafts; `paymentTerms` and `lines` on manual drafts. Order drafts' lines change only through `regenerate`. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -13657,9 +3705,13 @@ Lists the JSON paths (and their observed types) present in the `data` payload of
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.analytics.get_signals_metadata()
+client.invoices.update(
+    invoice="invoice",
+)
 
 ```
 </dd>
@@ -13675,7 +3727,7 @@ client.analytics.get_signals_metadata()
 <dl>
 <dd>
 
-**signal_name:** `typing.Optional[str]` — Restrict discovery to a single signal name.
+**invoice:** `str` — The invoice's `inv_` ID.
     
 </dd>
 </dl>
@@ -13683,7 +3735,7 @@ client.analytics.get_signals_metadata()
 <dl>
 <dd>
 
-**from_date:** `typing.Optional[dt.datetime]` — Start of the discovery window. Defaults to 30 days ago.
+**billing_contacts:** `typing.Optional[typing.Sequence[str]]` — Any status. Replaces the list; `[]` clears it. An archived contact the invoice already names may stay, but can't be added (`resource_archived`).
     
 </dd>
 </dl>
@@ -13691,7 +3743,47 @@ client.analytics.get_signals_metadata()
 <dl>
 <dd>
 
-**to_date:** `typing.Optional[dt.datetime]` — End of the discovery window. Defaults to now.
+**due_at:** `typing.Optional[dt.datetime]` — Drafts only.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**lines:** `typing.Optional[typing.Sequence[ManualInvoiceLineInput]]` — Manual drafts only: the full new list. Order drafts are rebuilt with `regenerate`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_terms:** `typing.Optional[UpdateInvoiceRequestPaymentTerms]` — Manual drafts only.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**purchase_order_number:** `typing.Optional[str]` — Drafts only. `null` clears it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -13711,8 +3803,7 @@ client.analytics.get_signals_metadata()
 </dl>
 </details>
 
-## custom-views-experimental
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">list_custom_views</a>() -&gt; AsyncHttpResponse[CustomViewListResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">list_lines</a>(...) -&gt; AsyncPager[InvoiceLine, InvoiceLineList]</code></summary>
 <dl>
 <dd>
 
@@ -13724,9 +3815,7 @@ client.analytics.get_signals_metadata()
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Lists the organization's custom views (newest first) with lightweight summary info — name, status, query count, default date range, created date. Does not return the SQL or render bundle; fetch a single view via getCustomView for those.
+Lists an invoice's lines in the order it prints them. Calculation and usageLine fields and the usageLine filter also require the seller org’s completed usage line identity backfill in addition to Paid-Beta: invoices=v1 and enrollment. Until then, the fields are omitted and the usageLine filter returns 400 invalid_request. When rate card details are enabled for the account, those lines show the rate, version, unit price and discounts recorded when they were billed. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -13744,9 +3833,18 @@ Lists the organization's custom views (newest first) with lightweight summary in
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.list_custom_views()
+response = client.invoices.list_lines(
+    invoice="invoice",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -13762,78 +3860,7 @@ client.custom_views_experimental.list_custom_views()
 <dl>
 <dd>
 
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">create_custom_view</a>(...) -&gt; AsyncHttpResponse[CustomView]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-⚠️ Only call this when the user has EXPLICITLY asked to save or create the view. After generating or previewing a dashboard, do NOT automatically save it — show it to the user and wait for them to ask you to save it. A customer-scoped view is created as a DRAFT — creating it is NOT permission to publish; never chain a publish onto a create. An organization-scoped view is created already PUBLISHED instead: it has no draft state and no publish step at all (never call publishCustomView on one — it's a no-op, and unpublishView refuses it outright). After saving, hand the user the previewUrl and wait for their feedback before doing anything else. Saves named analytics queries + a self-contained HTML render bundle. **Call getCustomViewAuthoringGuide (GET /experimental/views/authoring-guide) first** — it returns the full guide and a copy-paste interactive template. Key rules: (1) Do NOT add a customer filter to the SQL — the database scopes every query to the viewing customer at embed time. (2) Each query's SQL must be SELECT-only; return clearly-named columns. Compute metric VALUES in SQL (e.g. (count()*2)/5 AS custom_metric) — derive a number in the render bundle only when it depends on user interaction (toggle/filter/hover) or is pure formatting of a value a query already returns. (3) The render bundle must be SELF-CONTAINED — inline all CSS/JS/charting, NO external loads or fetch (the sandbox has connect-src 'none'); it must listen for the `paid:data` message (data keyed by query id) and re-render on each one. (4) Make it INTERACTIVE — mousemove hover tooltips and at least one addEventListener-wired control that re-renders (a static chart feels broken). (5) The render bundle is the single source of truth — BEFORE saving, preview the EXACT bundle in the user's current client (call getCustomViewPreviewHarness with your bundle + sample data and render the HTML it returns) and show it to the user; that preview in the current client is how the user first sees the dashboard. Do NOT save a draft just to preview it in Paid — creating writes to the user's real account and is never a preview step. Do NOT build a separate chart, and only show numbers that come from a declared query. (6) A view is a FULL dashboard — include as many charts/KPIs as the analysis has. Keep every element derived from the single viewing customer (KPIs, trends, type mix); drop only cross-customer comparisons (rankings, share-of-total, 'N customers'). Don't simplify to one chart. (7) To make the date range adjustable (e.g. the user says 'last month'), write the date boundary as `{period_start:DateTime}` / `{period_end:DateTime}` placeholders in the SQL and pass a default `period` (relative like {kind:'relative',unit:'month',amount:1}, or absolute start/end). The org user can then change it in Paid without re-authoring. A query using the placeholders REQUIRES a period. Do NOT add your own date-range picker to the render bundle — Paid owns the timeframe and the bundle receives already-filtered data; a second in-bundle picker cannot re-run the SQL. (8) Check your draft with validateCustomView (POST /experimental/views/validate) BEFORE asking the user to save — it runs these same gates without persisting and reports every problem at once. The response returns a `previewUrl` — give it to the user so they can open the new view in Paid.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import CustomViewQuery, Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.custom_views_experimental.create_custom_view(
-    name="Usage over time",
-    queries=[
-        CustomViewQuery(
-            id="usage",
-            sql="SELECT toDate(created_at) AS day, count() AS signals FROM fact_signal GROUP BY day ORDER BY day",
-        )
-    ],
-    render_bundle="<!doctype html><body>…</body>",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**name:** `str` — Human-readable view name (shown in preview + audit log).
+**invoice:** `str` — The invoice's `inv_` ID.
     
 </dd>
 </dl>
@@ -13841,7 +3868,7 @@ client.custom_views_experimental.create_custom_view(
 <dl>
 <dd>
 
-**queries:** `typing.Sequence[CustomViewQuery]` — One or more named queries. Each becomes a separately-keyed result set in the embed.
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
     
 </dd>
 </dl>
@@ -13849,7 +3876,12 @@ client.custom_views_experimental.create_custom_view(
 <dl>
 <dd>
 
-**render_bundle:** `str` — Self-contained HTML document that renders the result sets. Inline ALL CSS/JS/charting libraries — the render sandbox has no network access. It receives the keyed result sets via a `message` event (`data[<queryId>]`) and must not fetch anything itself.
+**expand:** `typing.Optional[
+    typing.Union[
+        ListLinesInvoicesRequestExpandItem,
+        typing.Sequence[ListLinesInvoicesRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
     
 </dd>
 </dl>
@@ -13857,7 +3889,7 @@ client.custom_views_experimental.create_custom_view(
 <dl>
 <dd>
 
-**hierarchy_enabled:** `typing.Optional[bool]` — Enable customer unit navigation for a customer-scoped view. Setting true requires customer hierarchies to be enabled for your organization, and every query must support unit selection. Existing views default to false.
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
     
 </dd>
 </dl>
@@ -13865,39 +3897,7 @@ client.custom_views_experimental.create_custom_view(
 <dl>
 <dd>
 
-**caps_enabled:** `typing.Optional[bool]` — Send the customer's unit caps to the render bundle as `context.caps`. Needs `hierarchyEnabled` on a customer-scoped view. Turn it on only for views that draw cap usage: each load then reads cap usage from billing. Caps are spend policy, so an API key also needs `read:billing` to receive them in the data (they are left out otherwise) or to mint this view's embed token. Defaults to false.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Optional longer description of what the view shows.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period:** `typing.Optional[CreateCustomViewRequestPeriod]` — Optional default date range. Required if any query uses the `{period_start:DateTime}` / `{period_end:DateTime}` placeholders. Can be changed later in Paid without re-authoring.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**filters:** `typing.Optional[typing.Sequence[CustomViewFilter]]` — Optional per-request filter parameters. Required for every {filter_<name>:String} placeholder the queries reference.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**scope:** `typing.Optional[CreateCustomViewRequestScope]` — 'customer' (default): data is scoped to one viewing customer and the view is embeddable per-customer. 'organization': data is org-wide; the view is internal-only (visible to org members in Paid, never embeddable).
+**usage_line:** `typing.Optional[str]` — Only charges billing this stored usage line. Requires Paid-Beta: invoices=v1, enrollment and the seller org’s completed usage line identity backfill; until then this filter returns 400 invalid_request.
     
 </dd>
 </dl>
@@ -13917,7 +3917,7 @@ client.custom_views_experimental.create_custom_view(
 </dl>
 </details>
 
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">publish_custom_view</a>(...) -&gt; AsyncHttpResponse[CustomView]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">finalize</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -13929,9 +3929,7 @@ client.custom_views_experimental.create_custom_view(
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-⚠️ Never publish as an automatic follow-up to creating or generating a view. Only call this after you have shown the user the built/previewed view and they have EXPLICITLY approved publishing — building and publishing are separate user decisions, and answering an earlier question (e.g. the view's scope) is NOT publish approval. Flips the view from DRAFT to PUBLISHED. Only PUBLISHED views are served on the embed data path — this is the gate that stops an unreviewed view reaching end-customers. Idempotent: publishing an already-published view is a no-op success. The response returns a `previewUrl` — give it to the user so they can open the view in Paid.
+Issues a draft: assigns its legal `number`, stamps `issuedAt`, re-stamps `dueAt` and commits tax. Irreversible. If the customer has a default card and the account charges through Paid, the card is charged. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -13949,10 +3947,12 @@ client.custom_views_experimental.create_custom_view(
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.publish_custom_view(
-    display_id="displayId",
+client.invoices.finalize(
+    invoice="invoice",
 )
 
 ```
@@ -13969,7 +3969,23 @@ client.custom_views_experimental.publish_custom_view(
 <dl>
 <dd>
 
-**display_id:** `str` 
+**invoice:** `str` — The invoice's `inv_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**send:** `typing.Optional[bool]` — Email it to `billingContacts` once finalized. Omit it to follow the order's `invoiceSettings.autoSend` (`false` for manual invoices).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -13989,7 +4005,7 @@ client.custom_views_experimental.publish_custom_view(
 </dl>
 </details>
 
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">update_custom_view_period</a>(...) -&gt; AsyncHttpResponse[CustomView]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">send</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -14001,93 +4017,7 @@ client.custom_views_experimental.publish_custom_view(
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Updates the view's default date range (the period applied to queries that use the `{period_start:DateTime}` / `{period_end:DateTime}` placeholders). Accepts a relative rolling window (e.g. last 30 days) or a fixed start/end range. Lets the period be changed after deployment without re-authoring the SQL. Applies to DRAFT or PUBLISHED views.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-from paid.custom_views_experimental import UpdateCustomViewPeriodRequestPeriod
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.custom_views_experimental.update_custom_view_period(
-    display_id="displayId",
-    period=UpdateCustomViewPeriodRequestPeriod(
-        kind="relative",
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**display_id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period:** `UpdateCustomViewPeriodRequestPeriod` — Default date range for the view's queries. Use `{period_start:DateTime}` / `{period_end:DateTime}` placeholders in your SQL to make the range adjustable. Either relative (unit+amount) or absolute (start+end).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">get_custom_view</a>(...) -&gt; AsyncHttpResponse[CustomViewDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Returns the view's name, status, query ids, and the author render bundle for the owning organization. Only PUBLISHED views are returned; a DRAFT returns 404 (use getCustomViewAuthoring to read a DRAFT). Used by the trusted preview/embed frame to render the sandbox; the per-customer data is fetched separately via /:displayId/data.
+Emails a finalized invoice to `to` when given, otherwise to its active `billingContacts`, or the customer's billing contacts when it names none, and sets `sentAt`. With no one to send to, it's 400 `no_recipients`. Can be repeated. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -14105,10 +4035,12 @@ Returns the view's name, status, query ids, and the author render bundle for the
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.get_custom_view(
-    display_id="displayId",
+client.invoices.send(
+    invoice="invoice",
 )
 
 ```
@@ -14125,7 +4057,23 @@ client.custom_views_experimental.get_custom_view(
 <dl>
 <dd>
 
-**display_id:** `str` 
+**invoice:** `str` — The invoice's `inv_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**to:** `typing.Optional[typing.Sequence[str]]` — Up to 10 addresses to send it to instead of `billingContacts`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -14145,7 +4093,7 @@ client.custom_views_experimental.get_custom_view(
 </dl>
 </details>
 
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">update_custom_view</a>(...) -&gt; AsyncHttpResponse[CustomView]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">pay</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -14157,9 +4105,7 @@ client.custom_views_experimental.get_custom_view(
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Partially updates a view. Omitted fields are left unchanged. For REVISIONS, prefer the incremental fields — `bundleEdits` (exact search-and-replace on the stored render bundle) and `queryUpserts`/`queryRemovals` (per-query changes) — so you transmit only what changed instead of re-sending the whole payload. The full-replacement fields remain for rewrites: `renderBundle`, and `queries` (a FULL replacement of the query list — never drop queries the user didn't ask to remove). Replacement and incremental forms of the same aspect cannot be combined. The resulting SQL and bundle pass the same validation as createCustomView (SELECT-only, size cap, self-contained, paid:data listener). Works on DRAFT or PUBLISHED views — published embeds pick the change up on their next load. If the queries or hierarchy setting change during validation, returns 409 CUSTOM_VIEW_UPDATE_CONFLICT; fetch the current authoring definition and reapply your changes before retrying.
+Charges what a finalized or uncollectible invoice still owes to a saved card through the account's payment processor. Returns the invoice once the charge succeeds or while it's processing; a declined charge or one needing the buyer's 3-D Secure step is a 402. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -14177,10 +4123,12 @@ Partially updates a view. Omitted fields are left unchanged. For REVISIONS, pref
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.update_custom_view(
-    display_id="displayId",
+client.invoices.pay(
+    invoice="invoice",
 )
 
 ```
@@ -14197,7 +4145,7 @@ client.custom_views_experimental.update_custom_view(
 <dl>
 <dd>
 
-**display_id:** `str` 
+**invoice:** `str` — The invoice's `inv_` ID.
     
 </dd>
 </dl>
@@ -14205,7 +4153,7 @@ client.custom_views_experimental.update_custom_view(
 <dl>
 <dd>
 
-**hierarchy_enabled:** `typing.Optional[bool]` — Enable customer unit navigation for a customer-scoped view. Setting true requires customer hierarchies to be enabled for your organization, and every query must support unit selection. Existing views default to false.
+**payment_method:** `typing.Optional[str]` — The `pm_` card to charge. It must belong to the customer the invoice charges. Defaults to that customer's default payment method.
     
 </dd>
 </dl>
@@ -14213,71 +4161,7 @@ client.custom_views_experimental.update_custom_view(
 <dl>
 <dd>
 
-**caps_enabled:** `typing.Optional[bool]` — Send the customer's unit caps to the render bundle as `context.caps`. Needs `hierarchyEnabled` on a customer-scoped view. Turn it on only for views that draw cap usage: each load then reads cap usage from billing. Caps are spend policy, so an API key also needs `read:billing` to receive them in the data (they are left out otherwise) or to mint this view's embed token. Defaults to false.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` — New human-readable view name.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — New description; pass null to clear it.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**queries:** `typing.Optional[typing.Sequence[CustomViewQuery]]` — Full replacement of the view's query list. Each SQL is re-validated (SELECT-only) exactly like createCustomView. For changing one or two queries, prefer `queryUpserts`/`queryRemovals` instead. Cannot be combined with them.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**render_bundle:** `typing.Optional[str]` — Replacement render bundle. Re-validated (size cap, self-contained, paid:data listener) exactly like createCustomView. For small changes, prefer `bundleEdits` instead. Cannot be combined with `bundleEdits`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**bundle_edits:** `typing.Optional[typing.Sequence[RenderBundleEdit]]` — PREFERRED for revisions: exact search-and-replace edits applied in order to the stored render bundle, so you send only the changed text instead of re-transmitting the whole bundle. The edited result passes the same validation as a full replacement. Cannot be combined with `renderBundle`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**query_upserts:** `typing.Optional[typing.Sequence[CustomViewQuery]]` — PREFERRED for revisions: per-query changes — each entry replaces the stored query with the same id, or is appended as a new query. Queries not mentioned are left unchanged. Cannot be combined with `queries`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**query_removals:** `typing.Optional[typing.Sequence[str]]` — Ids of stored queries to remove (applied before `queryUpserts`). Rejected if an id does not exist. Cannot be combined with `queries`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**filters:** `typing.Optional[typing.Sequence[CustomViewFilter]]` — Full replacement of the view's declared filter parameters; pass null to remove them all. Every {filter_<name>:String} placeholder the (resulting) queries reference must stay declared.
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -14297,7 +4181,7 @@ client.custom_views_experimental.update_custom_view(
 </dl>
 </details>
 
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">get_custom_view_customer_units</a>(...) -&gt; AsyncHttpResponse[ViewCustomerUnitsResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">void</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -14309,9 +4193,7 @@ client.custom_views_experimental.update_custom_view(
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Lists active customer units for a published customer-scoped view with hierarchyEnabled set to true. Hierarchy eligibility is independent of the requested page or usage; requires credit hierarchies to be enabled for the organization.
+Voids an invoice and undoes what it caused: the order's billing rewinds so the next run rebuilds the period. Final. Refused once anything was paid: issue a credit note instead. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -14329,11 +4211,12 @@ Lists active customer units for a published customer-scoped view with hierarchyE
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.get_custom_view_customer_units(
-    display_id="displayId",
-    customer_id="cus_acme",
+client.invoices.void(
+    invoice="invoice",
 )
 
 ```
@@ -14350,7 +4233,7 @@ client.custom_views_experimental.get_custom_view_customer_units(
 <dl>
 <dd>
 
-**display_id:** `str` 
+**invoice:** `str` — The invoice's `inv_` ID.
     
 </dd>
 </dl>
@@ -14358,23 +4241,7 @@ client.custom_views_experimental.get_custom_view_customer_units(
 <dl>
 <dd>
 
-**customer_id:** `str` — The customer's external ID, Paid customer ID, or internal ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -14394,7 +4261,7 @@ client.custom_views_experimental.get_custom_view_customer_units(
 </dl>
 </details>
 
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">get_custom_view_data</a>(...) -&gt; AsyncHttpResponse[ViewDataResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">mark_uncollectible</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -14406,9 +4273,7 @@ client.custom_views_experimental.get_custom_view_customer_units(
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Runs every stored query of the view on the read-only analytics database and returns the result sets keyed by query id. For a customer-scoped view (the default), the query is scoped to the caller's organization AND the given `customerId` (both enforced as ClickHouse row filters) — `customerId` is required. For an organization-scoped view, the data is org-wide (scoped only to the caller's organization) and `customerId` is ignored. The scope is enforced by the database — it cannot be widened by the stored SQL. If the view declares filters, pass per-request values as `filter_<name>` query parameters (e.g. `filter_region=eu`); undeclared names or disallowed values are rejected with 400. Filters narrow data within the scope — never widen it. Only PUBLISHED views are served by default; a DRAFT returns 404. To check a saved DRAFT's real data before publishing, pass `includeDraft=true`. Embeds and share links never serve a DRAFT.
+Writes off a finalized invoice that still owes something: it stops counting as overdue and dunning stops. A payment recorded later still applies. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -14426,10 +4291,12 @@ Runs every stored query of the view on the read-only analytics database and retu
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.get_custom_view_data(
-    display_id="displayId",
+client.invoices.mark_uncollectible(
+    invoice="invoice",
 )
 
 ```
@@ -14446,7 +4313,7 @@ client.custom_views_experimental.get_custom_view_data(
 <dl>
 <dd>
 
-**display_id:** `str` 
+**invoice:** `str` — The invoice's `inv_` ID.
     
 </dd>
 </dl>
@@ -14454,71 +4321,7 @@ client.custom_views_experimental.get_custom_view_data(
 <dl>
 <dd>
 
-**customer_id:** `typing.Optional[str]` — Customer to scope the data to (dev/preview only; the embed derives this from the verified token). Required for customer-scoped views; ignored for organization-scoped views (their data is org-wide).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period_kind:** `typing.Optional[GetCustomViewDataRequestPeriodKind]` — Override the view's default date range for this request only. 'relative' = rolling window (set periodUnit + periodAmount); 'absolute' = fixed range (set periodStart + periodEnd).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period_unit:** `typing.Optional[GetCustomViewDataRequestPeriodUnit]` — relative override only: unit of the rolling window.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period_amount:** `typing.Optional[int]` — relative override only: how many units back from today.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period_start:** `typing.Optional[str]` — absolute override only: inclusive start date (YYYY-MM-DD).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**period_end:** `typing.Optional[str]` — absolute override only: inclusive end date (YYYY-MM-DD).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_draft:** `typing.Optional[GetCustomViewDataRequestIncludeDraft]` — Pass 'true' to also serve a DRAFT view, so you can check its real data before publishing. Without it a DRAFT returns 404. End-customer embeds and share links never serve a DRAFT.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**unit_mode:** `typing.Optional[GetCustomViewDataRequestUnitMode]` — Unit selection for this request. Omit both unit parameters for all customer activity. Shared links instead use their saved starting selection when omitted; pass all to reset a shared link.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**unit_external_id:** `typing.Optional[str]` — The unit's external ID. Required with direct or subtree, and omitted with all.
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -14538,7 +4341,7 @@ client.custom_views_experimental.get_custom_view_data(
 </dl>
 </details>
 
-<details><summary><code>client.custom_views_experimental.<a href="src/paid/custom_views_experimental/client.py">get_custom_view_embed_token</a>(...) -&gt; AsyncHttpResponse[CustomViewEmbedTokenResponse]</code></summary>
+<details><summary><code>client.invoices.<a href="src/paid/invoices/client.py">regenerate</a>(...) -&gt; AsyncHttpResponse[Invoice]</code></summary>
 <dl>
 <dd>
 
@@ -14550,9 +4353,7 @@ client.custom_views_experimental.get_custom_view_data(
 <dl>
 <dd>
 
-⚠️ **Experimental** — this endpoint may change or be removed without notice and is not subject to v2 backwards-compatibility guarantees. Do not build production-critical integrations against it yet.
-
-Mints a short-lived, customer-scoped token for embedding a published custom view. Call this from your server with your API key, then pass the returned token to the embed SDK. Organization-scoped views cannot be embedded per-customer — this returns a 400 (`ORG_SCOPED_VIEW_NOT_EMBEDDABLE`) for one.
+Rebuilds an order draft's lines from the order as it is now and recalculates tax, keeping the `inv_` ID. `{invoice}` takes the invoice's `inv_` ID.
 </dd>
 </dl>
 </dd>
@@ -14570,11 +4371,12 @@ Mints a short-lived, customer-scoped token for embedding a published custom view
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.custom_views_experimental.get_custom_view_embed_token(
-    display_id="displayId",
-    customer_id="customerId",
+client.invoices.regenerate(
+    invoice="invoice",
 )
 
 ```
@@ -14591,7 +4393,7 @@ client.custom_views_experimental.get_custom_view_embed_token(
 <dl>
 <dd>
 
-**display_id:** `str` 
+**invoice:** `str` — The invoice's `inv_` ID.
     
 </dd>
 </dl>
@@ -14599,15 +4401,7 @@ client.custom_views_experimental.get_custom_view_embed_token(
 <dl>
 <dd>
 
-**customer_id:** `str` — The customer to scope the view to: external id, Paid display id (cus_…), or internal id.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**ttl_seconds:** `typing.Optional[int]` — Token lifetime in seconds (capped at 3600).
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -14627,8 +4421,8 @@ client.custom_views_experimental.get_custom_view_embed_token(
 </dl>
 </details>
 
-## value-models
-<details><summary><code>client.value_models.<a href="src/paid/value_models/client.py">get_current_value_model</a>() -&gt; AsyncHttpResponse[ValueModelDetail]</code></summary>
+## orders
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">list</a>(...) -&gt; AsyncPager[Order, OrderList]</code></summary>
 <dl>
 <dd>
 
@@ -14640,7 +4434,7 @@ client.custom_views_experimental.get_custom_view_embed_token(
 <dl>
 <dd>
 
-Returns the current (latest active) value model for the organization.
+Lists orders newest first, each with all its lines, ended ones included. Filter by `customer`, `status`, `externalId`, `startsAt[gte]` or `endsAt[lt]`. Ended orders are included unless `includeEnded` is `false`.
 </dd>
 </dl>
 </dd>
@@ -14658,9 +4452,16 @@ Returns the current (latest active) value model for the organization.
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.value_models.get_current_value_model()
+response = client.orders.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -14672,6 +4473,70 @@ client.value_models.get_current_value_model()
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at_lt:** `typing.Optional[dt.datetime]` — Exclusive end filter.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — Your stable identifier, 1 to 255 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_ended:** `typing.Optional[ListOrdersRequestIncludeEnded]` — Include ended orders; defaults to true.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at_gte:** `typing.Optional[dt.datetime]` — Inclusive start filter.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListOrdersRequestStatus]` — Order lifecycle state.
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -14688,7 +4553,7 @@ client.value_models.get_current_value_model()
 </dl>
 </details>
 
-<details><summary><code>client.value_models.<a href="src/paid/value_models/client.py">update_value_model</a>(...) -&gt; AsyncHttpResponse[ValueModelDetail]</code></summary>
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">create</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
 <dl>
 <dd>
 
@@ -14700,7 +4565,7 @@ client.value_models.get_current_value_model()
 <dl>
 <dd>
 
-Uploads a new value model version. Validates the content, creates a new version, archives the previous active version, and syncs to ClickHouse. This updates how value is calculated going forward — new signals are valued under the new model. It does NOT re-rate historical signals; run POST /api/v2/value-models/backfill to re-rate history as a separate, explicit action. Any unpublished draft saved in the Paid app is discarded. Send expectedActiveVersion to get a 409 instead of overwriting a version published since you read it.
+Creates a draft order and attaches the version in effect at each line's start. An `invoiceSettings` setting left out takes the account's; `includeVirtualBankAccount` needs virtual bank accounts enabled for the account (403 `feature_not_enabled` otherwise, 500 `api_error` when Paid can't check), and the order returned shows it only when they are. The order is returned as a `draft`, with `activatedAt` null, and bills nothing until `activate` is called. The customer who pays (the customer's `parent`, else the customer) needs a complete billing address, which its `addressComplete` tells; without one the order is refused with `billing_address_missing`. Send an Idempotency-Key to create the order and retry if billing cannot confirm the result.
 </dd>
 </dl>
 </dd>
@@ -14717,1729 +4582,27 @@ Uploads a new value model version. Validates the content, creates a new version,
 ```python
 import datetime
 
-from paid import (
-    Paid,
-    ValueModelContent,
-    ValueModelContentFormulasItem,
-    ValueModelContentFormulasItemVariablesItem,
-    ValueModelContentSignalsItem,
-    ValueModelContentValueTypesItem,
-    ValueModelContentValueTypesItemCalculationTimelineItem,
-    ValueModelContentValueTypesItemCalculationTimelineItemCalculation,
-    ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZero,
-)
+from paid import CreateRateCardOrderPriceLinePrice, Paid
+from paid.orders import CreateRateCardOrderRequestLinesItem_Price
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.value_models.update_value_model(
-    content=ValueModelContent(
-        currency="currency",
-        value_types=[
-            ValueModelContentValueTypesItem(
-                slug="slug",
-                name="name",
-                calculation_timeline=[
-                    ValueModelContentValueTypesItemCalculationTimelineItem(
-                        effective_from=datetime.datetime.fromisoformat(
-                            "2024-01-15 09:30:00+00:00",
-                        ),
-                        calculation=ValueModelContentValueTypesItemCalculationTimelineItemCalculation(
-                            unit=ValueModelContentValueTypesItemCalculationTimelineItemCalculationUnitZero(
-                                type="monetary",
-                            ),
-                            formula_ids=["formulaIds"],
-                            signal_event_names=["signalEventNames"],
-                            segment_table_ids=["segmentTableIds"],
-                            override_ids=["overrideIds"],
-                        ),
-                    )
-                ],
-            )
-        ],
-        formulas=[
-            ValueModelContentFormulasItem(
-                id="id",
-                value_type_slug="valueTypeSlug",
-                label="label",
-                variables=[
-                    ValueModelContentFormulasItemVariablesItem(
-                        id="id",
-                        label="label",
-                    )
-                ],
-                expression="expression",
-            )
-        ],
-        signals=[
-            ValueModelContentSignalsItem(
-                event_name="eventName",
-                label="label",
-            )
-        ],
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**content:** `ValueModelContent` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**effective_from:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**effective_to:** `typing.Optional[dt.datetime]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expected_active_version:** `typing.Optional[int]` — Optimistic concurrency guard: the active version this upload is based on. When supplied and it does not match the live active version, the upload fails with 409 instead of overwriting a concurrent change.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_models.<a href="src/paid/value_models/client.py">list_value_model_versions</a>(...) -&gt; AsyncHttpResponse[ValueModelVersionListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns all value model versions sorted by version descending. Does not include the full content.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_models.list_value_model_versions()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_models.<a href="src/paid/value_models/client.py">get_value_model_version</a>(...) -&gt; AsyncHttpResponse[ValueModelDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns a specific historical value model version by version number, including full content.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_models.get_value_model_version(
-    version=1,
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**version:** `int` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_models.<a href="src/paid/value_models/client.py">refresh_value_model_backfill</a>() -&gt; AsyncHttpResponse[BackfillResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Manually triggers a recalculation of all ClickHouse rows against the current value model.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_models.refresh_value_model_backfill()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## value-metrics
-<details><summary><code>client.value_metrics.<a href="src/paid/value_metrics/client.py">list_value_metrics</a>(...) -&gt; AsyncHttpResponse[ValueMetricListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns the value metrics in the current value model, without their formulas. Archived metrics are hidden unless includeArchived is true.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_metrics.list_value_metrics()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_archived:** `typing.Optional[bool]` — Whether to include archived metrics in the response. Defaults to false.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_metrics.<a href="src/paid/value_metrics/client.py">create_value_metric</a>(...) -&gt; AsyncHttpResponse[ValueMetricWriteAck]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Adds one value metric — its unit, formula, signal binding and optional monetary conversion — to the value model. The signal must already exist: an event name your organization has sent, or one referenced by usage pricing on an active product. Publishes a new value model version that values NEW signals going forward; it does NOT recalculate historical delivered value. Re-rating history is a separate, explicit action (POST /api/v2/value-models/backfill).
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import (
-    Paid,
-    ValueMetricFormula,
-    ValueMetricFormulaVariable,
-    ValueMetricSignalBinding,
-    ValueMetricUnit,
-)
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_metrics.create_value_metric(
-    name="Time saved",
-    unit=ValueMetricUnit(
-        type="monetary",
-    ),
-    formula=ValueMetricFormula(
-        expression="minutes_saved / 60",
-        variables=[
-            ValueMetricFormulaVariable(
-                id="id",
-                label="label",
-            )
-        ],
-    ),
-    signal=ValueMetricSignalBinding(
-        event_name="ticket_resolved",
-    ),
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**name:** `str` — Customer-facing metric name.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**unit:** `ValueMetricUnit` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**formula:** `ValueMetricFormula` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**signal:** `ValueMetricSignalBinding` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**slug:** `typing.Optional[str]` — Stable identifier. Derived from the name when omitted.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**monetary_conversion:** `typing.Optional[ValueMetricMonetaryConversion]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**category:** `typing.Optional[CreateValueMetricRequestCategory]` — Classification: hve = human value equivalent, time = time saved, cost = cost savings, revenue = revenue generated, risk = risk avoided.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Short customer-facing copy shown on value receipts.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**long_description:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**sources:** `typing.Optional[typing.Sequence[CreateValueMetricRequestSourcesItem]]` — Up to 3 customer-facing citations backing this metric.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expected_active_version:** `typing.Optional[int]` — Optimistic concurrency guard. When supplied and it does not match the live active version, the request fails with 409 instead of overwriting a concurrent change.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_metrics.<a href="src/paid/value_metrics/client.py">get_value_metric</a>(...) -&gt; AsyncHttpResponse[ValueMetricDetail]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Returns one value metric with its formula, signal binding and monetary conversion joined together. Call getCurrentValueModel if you need the active version number to guard a follow-up write.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_metrics.get_value_metric(
-    slug="slug",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**slug:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_metrics.<a href="src/paid/value_metrics/client.py">archive_value_metric</a>(...) -&gt; AsyncHttpResponse[ValueMetricWriteAck]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Marks a value metric archived so it stops appearing in listValueMetrics. Its formula and signal bindings are deliberately kept, so historical delivered value and sealed value receipts still resolve — which also means an archived metric's signals continue to be ingested and can still surface on value receipts. Removing it from receipts entirely requires deleting its signal bindings. Restore it with updateValueMetric and archivedAt null.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_metrics.archive_value_metric(
-    slug="slug",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**slug:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expected_active_version:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.value_metrics.<a href="src/paid/value_metrics/client.py">update_value_metric</a>(...) -&gt; AsyncHttpResponse[ValueMetricWriteAck]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Changes one value metric. Omitted fields are left alone. You can change its name, category, unit, customer-facing copy, sources, monetary rate, archive state, and the value, label or display format of any variable its formula declares. The formula expression and the signal it is bound to cannot be changed — recreate the metric, or use the whole value-model upload. Publishes a new value model version.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.value_metrics.update_value_metric(
-    slug="slug",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**slug:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**name:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**unit:** `typing.Optional[ValueMetricUnit]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**monetary_conversion:** `typing.Optional[ValueMetricMonetaryConversion]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**variables:** `typing.Optional[typing.Dict[str, ValueMetricVariableEdit]]` — Per-variable edits, keyed by the variable id the formula declares. Merged: a variable you do not name is untouched. Naming one the formula does not declare is an error rather than a no-op.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**archived_at:** `typing.Optional[dt.datetime]` — Set null to restore an archived metric.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**category:** `typing.Optional[UpdateValueMetricRequestCategory]` — Classification: hve = human value equivalent, time = time saved, cost = cost savings, revenue = revenue generated, risk = risk avoided.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**description:** `typing.Optional[str]` — Short customer-facing copy shown on value receipts.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**long_description:** `typing.Optional[str]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**sources:** `typing.Optional[typing.Sequence[UpdateValueMetricRequestSourcesItem]]` — Up to 3 customer-facing citations backing this metric.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**expected_active_version:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## payment-methods
-<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">list_payment_methods</a>(...) -&gt; AsyncHttpResponse[PaymentMethodListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists the payment methods saved for a customer
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_methods.list_payment_methods(
-    customer_id="cus_1234abcd",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by Paid customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by your external customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">create_payment_method</a>(...) -&gt; AsyncHttpResponse[PaymentMethodSetup]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Starts attaching a payment method to a customer by exchanging a client-side confirmation token for a setup intent. Complete any additional authentication client-side using the returned client secret.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_methods.create_payment_method(
-    confirmation_token="ctoken_1NXWPnLkdIwHu7ix",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**confirmation_token:** `str` — Confirmation token generated client-side by the payment processor's elements (e.g. a Stripe ConfirmationToken ID).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Paid customer ID to attach the payment method to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Your external customer ID to attach the payment method to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**return_url:** `typing.Optional[str]` — URL the customer is redirected to after completing any additional authentication step (e.g. 3-D Secure).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, str]]` — Key-value metadata stored on the setup intent.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">get_payment_method</a>(...) -&gt; AsyncHttpResponse[PaymentMethod]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a payment method by its ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_methods.get_payment_method(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">delete_payment_method</a>(...) -&gt; AsyncHttpResponse[EmptyResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Detaches a payment method from the customer and removes it from the payment processor
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_methods.delete_payment_method(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">update_default_payment_method</a>(...) -&gt; AsyncHttpResponse[PaymentMethod]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Makes this payment method the customer's default for future charges
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_methods.update_default_payment_method(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## payments
-<details><summary><code>client.payments.<a href="src/paid/payments/client.py">list_payments</a>(...) -&gt; AsyncHttpResponse[PaymentListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists payments for your organization
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payments.list_payments()
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Filter by Paid customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Filter by your external customer ID.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[ListPaymentsRequestStatus]` — Filter by payment status.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payments.<a href="src/paid/payments/client.py">create_payment</a>(...) -&gt; AsyncHttpResponse[Payment]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Records a payment received from a customer, e.g. a bank transfer or check collected outside Paid. Allocate it to invoice lines with the payment allocations endpoints.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payments.create_payment(
-    amount=15000,
-    currency="USD",
-    payment_type="creditCard",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**amount:** `int` — Payment amount in cents (minor currency units).
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**currency:** `str` — Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**payment_type:** `PaymentType` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**customer_id:** `typing.Optional[str]` — Paid customer ID the payment belongs to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**external_customer_id:** `typing.Optional[str]` — Your external customer ID the payment belongs to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**payment_date:** `typing.Optional[dt.datetime]` — When the payment was made (ISO 8601). Defaults to the current time.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**status:** `typing.Optional[PaymentCreateStatus]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Key-value metadata stored on the payment.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payments.<a href="src/paid/payments/client.py">get_payment</a>(...) -&gt; AsyncHttpResponse[Payment]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Get a payment by its ID
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payments.get_payment(
-    id="id",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `str` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-## payment-allocations
-<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">list_payment_allocations</a>(...) -&gt; AsyncHttpResponse[PaymentAllocationListResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Lists payment allocations for a payment or an invoice
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_allocations.list_payment_allocations(
-    payment_id="pay_1234abcd",
-    invoice_id="inv_1234abcd",
-)
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**limit:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**offset:** `typing.Optional[int]` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**payment_id:** `typing.Optional[str]` — Filter by the payment the amounts were allocated from.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**invoice_id:** `typing.Optional[str]` — Filter by the invoice the allocated lines belong to.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">create_payment_allocation</a>(...) -&gt; AsyncHttpResponse[PaymentAllocationCreateResponse]</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Allocates a payment across one or more invoice lines of posted invoices, in the payment's currency. When an invoice becomes fully paid, its credit entitlements are processed. Returns 409 when a concurrent allocation has already spent the balance.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```python
-from paid import Paid, PaymentAllocationInput
-
-client = Paid(
-    token="YOUR_TOKEN",
-)
-client.payment_allocations.create_payment_allocation(
-    payment_id="pay_1234abcd",
-    allocations=[
-        PaymentAllocationInput(
-            invoice_line_id="invoiceLineId",
-            amount=15000,
+client.orders.create(
+    currency="usd",
+    customer="customer",
+    lines=[
+        CreateRateCardOrderRequestLinesItem_Price(
+            price=CreateRateCardOrderPriceLinePrice(
+                price="price",
+            ),
         )
     ],
+    starts_at=datetime.datetime.fromisoformat(
+        "2024-01-15 09:30:00+00:00",
+    ),
 )
 
 ```
@@ -16456,7 +4619,7 @@ client.payment_allocations.create_payment_allocation(
 <dl>
 <dd>
 
-**payment_id:** `str` — The payment to allocate from.
+**currency:** `str` — Required. The currency the order bills in, as a lowercase ISO 4217 code, e.g. `usd`. Must be one of the account's active currencies; an order keeps its currency if the currency is made inactive later.
     
 </dd>
 </dl>
@@ -16464,7 +4627,854 @@ client.payment_allocations.create_payment_allocation(
 <dl>
 <dd>
 
-**allocations:** `typing.Sequence[PaymentAllocationInput]` — Invoice lines to allocate the payment to.
+**customer:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**lines:** `typing.Sequence[CreateRateCardOrderRequestLinesItem]` — The rate card lines assigned before activation, and any recurring price lines, such as a flat platform fee or a price that grants credits. At least one rate card line is required, and a price can appear once.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `dt.datetime` — When billing starts.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**billing_contacts:** `typing.Optional[typing.Sequence[str]]` — Up to 100 `con_` contacts of the customer who pays (the customer's `parent`, else the customer), who receive the order's invoice emails. Left out or `[]`, the order lists none and its emails go to the customer's billing and accounts payable contacts. Another customer's contact is `customer_mismatch` and an archived one `resource_archived`, both with `param: billingContacts[i]`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**billing_cycle:** `typing.Optional[CreateRateCardOrderRequestBillingCycle]` — When the order invoices: every calendar month, on `anchorDay`, or on the day it starts when `anchorDay` is left out.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at:** `typing.Optional[dt.datetime]` — Exclusive end; null means no end.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — Your stable identifier, 1 to 255 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice_settings:** `typing.Optional[OrderInvoiceSettings]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — The resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**negotiated_pricing:** `typing.Optional[typing.Sequence[NegotiatedPricingEntryInput]]` — Changes to the list price for this deal: contracted prices, discounts and surcharges. They belong to the order: deleting a draft order deletes them, and on a running order only an amendment adds or ends entries. Defaults to none.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_terms:** `typing.Optional[CreateRateCardOrderRequestPaymentTerms]` — Invoice payment terms.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**purchase_order_number:** `typing.Optional[str]` — Purchase-order number printed on invoices.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">search</a>(...) -&gt; AsyncPager[Order, OrderList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Finds orders by conditions on their fields, such as `status`, part of the customer's name or email, a date range or a metadata value, with `or` groups, and returns them as the list does: a page, newest first, each with all its lines. Every entry of `filters` must hold. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `orders.list` when a list filter is all you need.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid, SearchOrdersCondition, SearchOrdersGroup
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.orders.search(
+    filters=[
+        SearchOrdersCondition(
+            field="status",
+            op="eq",
+            values=["active"],
+        ),
+        SearchOrdersCondition(
+            field="currency",
+            op="eq",
+            values=["usd"],
+        ),
+        SearchOrdersGroup(
+            or_=[
+                SearchOrdersCondition(
+                    field="customer.name",
+                    op="contains",
+                    values=["northwind"],
+                ),
+                SearchOrdersCondition(
+                    field="customer.email",
+                    op="contains",
+                    values=["northwind"],
+                ),
+            ],
+        ),
+    ],
+    limit=20,
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**filters:** `typing.Optional[typing.Sequence[SearchOrdersRequestFiltersItem]]` — Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one order in any status, with all its lines, ended ones included. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.retrieve(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">delete</a>(...) -&gt; AsyncHttpResponse[DeletedResource]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Permanently deletes a draft order and its lines, with or without a rate card line. A rate card line's link to its card's version is removed; the rate card and its versions are kept. Deleting an order that isn't a `draft` is `status_conflict`, and a draft that an invoice of any status names, or an invoice line names through one of its lines, is `resource_in_use`, so an invoice never loses its order. So is a draft with a rate card line whose version changes after its first, which a failed delete couldn't restore. A rate card draft on an account without rate cards is `invalid_request`. When billing doesn't confirm it released the draft's credits and rate card lines, nothing is deleted and the answer is `billing_unavailable`; retry the delete. While another change to the order is in progress it is `order_locked`. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.delete(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">update</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes an order's `name`, `externalId`, `metadata`, `purchaseOrderNumber`, `paymentTerms`, `billTo`, `billingContacts` or `invoiceSettings`, in any status; a field left out keeps its value, and `null` clears a nullable one; for `invoiceSettings.autoFinalize` and `autoSend` it follows the account's setting again, and `invoiceSettings.includePaymentInstructions`, `includePaymentLink` and `includeVirtualBankAccount` take no `null`; `includeVirtualBankAccount` needs virtual bank accounts enabled for the account (403 `feature_not_enabled` otherwise, 500 `api_error` when Paid can't check, before anything is written), and an order shows it only when they are. `metadata` and `billingContacts` replace the whole map or list. Any other field is `invalid_request` naming it: change lines, dates, currency or the billing cycle with an amendment; for a fee priced by a rate card, delete and recreate a draft order, or move an active order to another version with a migration. An `externalId` another order of the account holds for overlapping dates is `resource_exists`. An update that changes nothing writes nothing. While another change to the order is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.update(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**billing_contacts:** `typing.Optional[typing.Sequence[str]]` — Replaces the list, up to 100: `con_` contacts of the customer who pays, who receive its invoice emails from now on, including later emails about invoices already made; `[]` removes them all. Another customer's contact is `customer_mismatch` and an archived one not already listed `resource_archived`, both with `param: billingContacts[i]`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**bill_to:** `typing.Optional[str]` — The customer who pays for invoices issued from now on; null bills the order's customer.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — Your stable identifier, 1 to 255 characters; null removes it. One another order of the account holds for overlapping dates is `resource_exists`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice_settings:** `typing.Optional[UpdateOrderInvoiceSettings]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — Replaces the whole map; `{}` removes every key. Values up to 500 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — The resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_terms:** `typing.Optional[UpdateOrderRequestPaymentTerms]` — Payment terms of invoices issued from now on. An order that stores none bills on net30.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**purchase_order_number:** `typing.Optional[str]` — Purchase-order number printed on invoices issued from now on; null removes it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">pause</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Stops invoicing an active order without ending it. Usage is still recorded while it is paused. Pausing an order that isn't `active` is `status_conflict`; pausing one with a fee priced by a rate card is `beta_not_enabled` unless the account is in the `rate_cards` beta; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order, now `paused`; if it is paused but can't be read back, it is `order_read_back_failed`, which the same key replays: retrieve the order rather than retry. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, also replayed: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.pause(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reason:** `typing.Optional[str]` — Why invoicing is paused, recorded with the pause and in the audit log. Up to 500 characters. When none is sent, `Paused through the API` is recorded.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">resume</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Restarts invoicing a paused order, including one still `activating`. Resuming an order whose invoicing isn't paused is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order as it now stands; if it is resumed but can't be read back, it is `order_read_back_failed`, which the same key replays: retrieve the order rather than retry. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, also replayed: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.resume(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">activate</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Starts billing a draft order. Returns `200` with the order `active`, or `202` with it `activating` while billing finishes setting up a rate card order. A rate card order billing set up but whose credits due at activation it hasn't confirmed (a `503` `rate_card_order_unconfirmed`) gets them when activate is retried. Activating any other order that isn't a `draft` is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. A churned, archived or missing customer, or an order with no lines, is `invalid_request`; a `draft` customer's order can be activated. An order whose payer (`billTo`, else its customer) has no complete billing address is `billing_address_missing`. When billing refuses, the order stays a draft and the refusal is returned. If billing can't be reached, the order stays a draft and it is `billing_unavailable`, retried with the same key. If billing fails, or its answer doesn't arrive, while setting up an order without rate card lines, the order stays `active` and it is `order_change_unconfirmed`, which the same key replays: retrieve the order rather than activate it again. Gated with create, by `rate_cards=v1`. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.activate(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.orders.<a href="src/paid/orders/client.py">deactivate</a>(...) -&gt; AsyncHttpResponse[Order]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns an active order to `draft` and voids its credit grants. An order with a fee priced by a rate card can't return to draft and returns `order_has_rate_card_fee` — use pre-start amendments, End, or Cancel instead. For other orders, deactivate is only allowed before anything is billed: an order that has started, or has an invoice of any status, is `order_already_billed`; change it with an amendment instead. Deactivating an order that isn't `active` is `status_conflict`; while another change to it is in progress it is `order_locked`, retried with the same Idempotency-Key. Returns the order, now a `draft` with `activatedAt` null. If billing's answer doesn't arrive (it times out, or the connection fails after the request may have been sent), it is `order_change_unconfirmed`, which the same key replays: retrieve the order to see whether the change was made, and use a new key to try again. `{order}` takes the order's `ord_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.orders.deactivate(
+    order="order",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -16485,7 +5495,7 @@ client.payment_allocations.create_payment_allocation(
 </details>
 
 ## amendments
-<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">get_order_amendment_options</a>(...) -&gt; AsyncHttpResponse[AmendmentOptions]</code></summary>
+<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">list</a>(...) -&gt; AsyncPager[Amendment, AmendmentList]</code></summary>
 <dl>
 <dd>
 
@@ -16497,7 +5507,7 @@ client.payment_allocations.create_payment_allocation(
 <dl>
 <dd>
 
-Returns which amendments the order admits right now: per-attribute intents and treatment axes with choosable options, defaults, and unavailability reasons, plus the order version, currency, and effective date an amendment request needs.
+Lists the order's amendments, newest first, scheduled and canceled ones included. A canceled amendment is listed once, with `status: "canceled"` and its `canceledAt`. An amendment made outside the Date Versioned API is listed with `source.type: "other"` and no `changes`. `{order}` takes the order's `ord_` ID or your `externalId`.
 </dd>
 </dl>
 </dd>
@@ -16515,11 +5525,18 @@ Returns which amendments the order admits right now: per-attribute intents and t
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.amendments.get_order_amendment_options(
-    order_id="orderId",
+response = client.amendments.list(
+    order="ord_5Kp2Wz",
 )
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -16535,7 +5552,23 @@ client.amendments.get_order_amendment_options(
 <dl>
 <dd>
 
-**order_id:** `str` — Display id of the order (for example `ord_5rLZXDFSHNw`). Line and attribute ids in amendment bodies are UUIDs from the options response.
+**order:** `str` — The order's `ord_` ID or your `externalId`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
     
 </dd>
 </dl>
@@ -16555,7 +5588,7 @@ client.amendments.get_order_amendment_options(
 </dl>
 </details>
 
-<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">preview_order_amendment</a>(...) -&gt; AsyncHttpResponse[AmendmentPlan]</code></summary>
+<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">create</a>(...) -&gt; AsyncHttpResponse[Amendment]</code></summary>
 <dl>
 <dd>
 
@@ -16567,7 +5600,7 @@ client.amendments.get_order_amendment_options(
 <dl>
 <dd>
 
-Compiles amendment intents into a plan (operations, money effects, credit effects, state diff) without executing. The returned planHash can be passed to the execute endpoint for two-phase, drift-guarded execution.
+Applies exactly the changes previewed with `previewToken`: send the same `changes`, `effectiveAt` and `proration` as the preview. Increments the order's `version`. Without `effectiveAt` they take effect now and the amendment is `completed`; with a later day it is `scheduled` until then, and can be canceled. A scheduled amendment dated later than this one that changes the same lines fails it with 409 `scheduled_amendment_conflict`. Fails with `preview_stale` if the order changed since the preview, or `order_version_mismatch` since `expectedVersion`; preview again and retry. Returns `503` `billing_unavailable`, with nothing changed, if billing can't be reached; `order_change_unconfirmed` if billing didn't answer and may still apply it; and `order_read_back_failed` if the amendment was made but couldn't be read back. The same Idempotency-Key replays either of the last two, so list the order's amendments rather than retry. `{order}` takes the order's `ord_` ID or your `externalId`.
 </dd>
 </dl>
 </dd>
@@ -16582,18 +5615,259 @@ Compiles amendment intents into a plan (operations, money effects, credit effect
 <dd>
 
 ```python
-from paid import Paid, UnifiedAmendmentIntent_UpdateQuantity
+from paid import (
+    AmendmentChange_AddLine,
+    OrderLineInput_Price,
+    OrderPriceLine,
+    Paid,
+)
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.amendments.preview_order_amendment(
-    order_id="orderId",
-    order_version=1,
-    intents=[
-        UnifiedAmendmentIntent_UpdateQuantity(
-            order_line_attribute_id="orderLineAttributeId",
-            new_quantity=1,
+client.amendments.create(
+    order="ord_5Kp2Wz",
+    changes=[
+        AmendmentChange_AddLine(
+            add_line=OrderLineInput_Price(
+                price=OrderPriceLine(
+                    price="price",
+                ),
+            ),
+        )
+    ],
+    preview_token="previewToken",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — The order's `ord_` ID or your `externalId`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**changes:** `typing.Sequence[AmendmentChange]` — The changes to make, applied together in one amendment, in order.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**preview_token:** `str` — The `previewToken` from previewing exactly these changes.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**commits:** `typing.Optional[typing.Sequence[InlineCommit]]` — Commits to add with the amendment. Not taken yet: any is `amendment_change_not_supported`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**effective_at:** `typing.Optional[dt.datetime]` — When the amendment takes effect: midnight UTC of a day from today to the order's `endsAt`. Any other time of day is refused, never rounded. Leave it out to apply the changes now. A later day schedules the amendment, which can be canceled until then. An amendment of negotiated pricing alone applies when it is created, each entry from its own dates: `effectiveAt` dates it, and may be any day from the start of the order's open billing period.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_version:** `typing.Optional[int]` — The order `version` you read; a different current version is `order_version_mismatch`. Leave it out to amend whatever the version.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, such as a CRM deal or change ticket, up to 500 characters per value. Returned on the amendment.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**proration:** `typing.Optional[CreateAmendmentRequestProration]` — `prorate` credits and charges recurring fees billed in advance for the part of the period the change covers; `none` changes them from `effectiveAt` with no credit or charge.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Amendment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one amendment: the changes it applied, when it takes or took effect (`effectiveAt`), its `status`, the order version after it (`versionAfter`) and its `source`. `{order}` takes the order's `ord_` ID or your `externalId`, and `{amendment}` the amendment's `amd_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.amendments.retrieve(
+    order="ord_5Kp2Wz",
+    amendment="amd_6Tg2Np",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — The order's `ord_` ID or your `externalId`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**amendment:** `str` — The amendment's `amd_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">preview</a>(...) -&gt; AsyncHttpResponse[AmendmentPreview]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Calculates the effect of `changes` on the order without applying anything. Billing calculates every amount: the proration credits and charges in `moneyEffects`, and a `previewToken` for creating the amendment. A read sent as a POST: it needs `orders:read` and is safe to retry. Returns `503` if billing can't be reached. `{order}` takes the order's `ord_` ID or your `externalId`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import (
+    AmendmentChange_AddLine,
+    OrderLineInput_Price,
+    OrderPriceLine,
+    Paid,
+)
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.amendments.preview(
+    order="ord_5Kp2Wz",
+    changes=[
+        AmendmentChange_AddLine(
+            add_line=OrderLineInput_Price(
+                price=OrderPriceLine(
+                    price="price",
+                ),
+            ),
         )
     ],
 )
@@ -16612,7 +5886,7 @@ client.amendments.preview_order_amendment(
 <dl>
 <dd>
 
-**order_id:** `str` — Display id of the order (for example `ord_5rLZXDFSHNw`). Line and attribute ids in amendment bodies are UUIDs from the options response.
+**order:** `str` — The order's `ord_` ID or your `externalId`.
     
 </dd>
 </dl>
@@ -16620,7 +5894,7 @@ client.amendments.preview_order_amendment(
 <dl>
 <dd>
 
-**order_version:** `int` — Must match `orderVersion` from the options response. Returns 409 if the order has been amended since.
+**changes:** `typing.Sequence[AmendmentChange]` — The changes to make, applied together in one amendment, in order.
     
 </dd>
 </dl>
@@ -16628,7 +5902,7 @@ client.amendments.preview_order_amendment(
 <dl>
 <dd>
 
-**intents:** `typing.Sequence[UnifiedAmendmentIntent]` — At least one intent, discriminated by type.
+**commits:** `typing.Optional[typing.Sequence[InlineCommit]]` — Commits to add with the amendment. Not taken yet: any is `amendment_change_not_supported`.
     
 </dd>
 </dl>
@@ -16636,7 +5910,31 @@ client.amendments.preview_order_amendment(
 <dl>
 <dd>
 
-**default_treatment:** `typing.Optional[UnifiedAmendmentPreviewRequestDefaultTreatment]` — Recurring charges pick next-cycle vs settle-now. Usage price changes pick new usage only vs the whole current period.
+**effective_at:** `typing.Optional[dt.datetime]` — When the amendment takes effect: midnight UTC of a day from today to the order's `endsAt`. Any other time of day is refused, never rounded. Leave it out to apply the changes now. A later day schedules the amendment, which can be canceled until then. An amendment of negotiated pricing alone applies when it is created, each entry from its own dates: `effectiveAt` dates it, and may be any day from the start of the order's open billing period.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_version:** `typing.Optional[int]` — The order `version` you read; a different current version is `order_version_mismatch`. Leave it out to amend whatever the version.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**proration:** `typing.Optional[PreviewAmendmentRequestProration]` — `prorate` credits and charges recurring fees billed in advance for the part of the period the change covers; `none` changes them from `effectiveAt` with no credit or charge.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -16656,7 +5954,7 @@ client.amendments.preview_order_amendment(
 </dl>
 </details>
 
-<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">execute_order_amendment</a>(...) -&gt; AsyncHttpResponse[UnifiedAmendmentResponse]</code></summary>
+<details><summary><code>client.amendments.<a href="src/paid/amendments/client.py">cancel</a>(...) -&gt; AsyncHttpResponse[Amendment]</code></summary>
 <dl>
 <dd>
 
@@ -16668,7 +5966,7 @@ client.amendments.preview_order_amendment(
 <dl>
 <dd>
 
-Executes amendment intents against an order. One-shot by default; pass the previewed planHash to require the recomputed plan to match (409 PLAN_CONFLICT on drift).
+Withdraws a `scheduled` amendment before its `effectiveAt`: the order goes back to what it was before it, and the amendment is `canceled`, with `canceledAt` set. An amendment that has taken effect, or was canceled, can't be canceled (409 `status_conflict`). When a later scheduled amendment changes the same lines, cancel that one first (409 `newer_scheduled_amendment_exists`). `{order}` takes the order's `ord_` ID or your `externalId`, and `{amendment}` the amendment's `amd_` ID.
 </dd>
 </dl>
 </dd>
@@ -16683,18 +5981,4266 @@ Executes amendment intents against an order. One-shot by default; pass the previ
 <dd>
 
 ```python
-from paid import Paid, UnifiedAmendmentIntent_UpdateQuantity
+from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.amendments.execute_order_amendment(
-    order_id="orderId",
-    order_version=1,
-    intents=[
-        UnifiedAmendmentIntent_UpdateQuantity(
-            order_line_attribute_id="orderLineAttributeId",
-            new_quantity=1,
+client.amendments.cancel(
+    order="ord_5Kp2Wz",
+    amendment="amd_6Tg2Np",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**order:** `str` — The order's `ord_` ID or your `externalId`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**amendment:** `str` — The amendment's `amd_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_version:** `typing.Optional[int]` — The order `version` you read; a different current version is `order_version_mismatch`. Leave it out to cancel whatever the order's version.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## products
+<details><summary><code>client.products.<a href="src/paid/products/client.py">list</a>(...) -&gt; AsyncPager[Product, ProductList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists products newest first. Filter by `active` or `externalId`. Archived products are left out unless `includeArchived` is `true`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.products.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**active:** `typing.Optional[ListProductsRequestActive]` — Filter by availability.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — Your stable identifier, 1 to 255 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListProductsRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.products.<a href="src/paid/products/client.py">create</a>(...) -&gt; AsyncHttpResponse[Product]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a product: the catalog entry that prices, rate cards, orders and events point at. A product has no pricing of its own; price it with prices or rate cards. `active` defaults to `true`. `externalId` is optional, and must be unique across your products, archived ones included, compared exactly, case included: a taken one is `resource_exists`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.products.create(
+    name="name",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**name:** `str` — The resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**active:** `typing.Optional[bool]` — Available for new orders and checkout; defaults to true.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the resource represents.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**display_name:** `typing.Optional[str]` — What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included. Can't be cleared once set.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**product_code:** `typing.Optional[str]` — Your accounting or SKU code.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.products.<a href="src/paid/products/client.py">search</a>(...) -&gt; AsyncPager[Product, ProductList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Finds products by conditions on their fields, such as part of a `name`, `productCode` or `description`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived products are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `products.list` when a list filter is all you need.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid, SearchProductsCondition, SearchProductsGroup
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.products.search(
+    filters=[
+        SearchProductsCondition(
+            field="active",
+            op="eq",
+            values=["true"],
+        ),
+        SearchProductsGroup(
+            or_=[
+                SearchProductsCondition(
+                    field="name",
+                    op="contains",
+                    values=["agent"],
+                ),
+                SearchProductsCondition(
+                    field="productCode",
+                    op="startsWith",
+                    values=["agt"],
+                ),
+            ],
+        ),
+    ],
+    limit=20,
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**filters:** `typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]]` — Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[bool]` — `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.products.<a href="src/paid/products/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Product]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one product, archived or not. Its prices and rate cards aren't embedded; list them with the `product` filter. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.products.retrieve(
+    product="product",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**product:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.products.<a href="src/paid/products/client.py">update</a>(...) -&gt; AsyncHttpResponse[Product]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes only the fields sent; an update that changes nothing returns the product as it is and writes nothing. An archived product can't be changed: `resource_archived`. `metadata` replaces the whole map, and is refused (`invalid_request`) for a product whose saved metadata holds values other than strings. `externalId` can change but can't be cleared. A taken one is `resource_exists`, archived products included, and a change is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once for another product, and signals sent under it then count for that product. Past signals, orders and invoices stay with the product. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.products.update(
+    product="product",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**product:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**active:** `typing.Optional[bool]` — Available for new orders and checkout.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the resource represents.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**display_name:** `typing.Optional[str]` — What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**external_id:** `typing.Optional[str]` — Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included; a taken one is `resource_exists`. Can't be cleared. Changing it is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once, and another product can take it; signals sent under it then count for that product. Past signals, orders and invoices stay with the product.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Replaces the whole map; `{}` clears it. Refused for a product whose saved metadata holds values other than strings.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — The resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**product_code:** `typing.Optional[str]` — Your accounting or SKU code.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.products.<a href="src/paid/products/client.py">archive</a>(...) -&gt; AsyncHttpResponse[Product]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Archives the product, which can't be undone through the API. Nothing blocks it. The product stays readable and on its invoices, running orders keep billing it, and its `externalId` stays reserved. Archiving an archived product is `status_conflict`; a retry with the same `Idempotency-Key` replays the first archive's response instead. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.products.archive(
+    product="product",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**product:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## segments
+<details><summary><code>client.segments.<a href="src/paid/segments/client.py">list</a>(...) -&gt; AsyncPager[Segment, SegmentList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists segments, newest first. Archived segments are left out unless `includeArchived` is `true`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.segments.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListSegmentsRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.segments.<a href="src/paid/segments/client.py">create</a>(...) -&gt; AsyncHttpResponse[Segment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a named set of customers, such as key accounts or EMEA. `key` must be unique in the account, archived segments included, and cannot change. An account has at most 500 segments, archived ones included. Put a customer in it with `segments` when creating the customer, or `addSegments` when updating one.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.segments.create(
+    key="key_accounts",
+    name="Key accounts",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**key:** `str` — Your stable name for the segment, 1 to 64 lowercase letters, digits and `_`. Unique on your account, archived segments included. Immutable. Accepted wherever a segment is named.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — Display name, shown in the dashboard. Customers never see it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the segment is for, up to 500 characters, or null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.segments.<a href="src/paid/segments/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Segment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one segment, archived or not. `{segment}` takes the segment's `seg_` ID or its `key`. A value starting `seg_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.segments.retrieve(
+    segment="key_accounts",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**segment:** `str` — The segment's `seg_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.segments.<a href="src/paid/segments/client.py">update</a>(...) -&gt; AsyncHttpResponse[Segment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes only the fields sent: `name`, `description` or `metadata`. `key` cannot change. An archived segment cannot be changed. `{segment}` takes the segment's `seg_` ID or its `key`. A value starting `seg_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.segments.update(
+    segment="key_accounts",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**segment:** `str` — The segment's `seg_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the segment is for, up to 500 characters, or null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — Display name, shown in the dashboard. Customers never see it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.segments.<a href="src/paid/segments/client.py">archive</a>(...) -&gt; AsyncHttpResponse[Segment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Archives the segment and removes it from every customer. It stays readable and its `key` stays reserved, and it can't be added to a customer again. Archiving an archived segment is `status_conflict`. `{segment}` takes the segment's `seg_` ID or its `key`. A value starting `seg_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.segments.archive(
+    segment="key_accounts",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**segment:** `str` — The segment's `seg_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## alerts
+<details><summary><code>client.alerts.<a href="src/paid/alerts/client.py">list</a>(...) -&gt; AsyncPager[Alert, AlertList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists alerts, newest first, filtered by type, customer, `appliesToType` or credit currency. Archived alerts are left out unless `includeArchived` is set. To see which balances are below a threshold now, list credit balances with `available[lte]` or `percentAvailable[lte]`.
+
+Needs `Paid-Beta: alerts=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.alerts.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**applies_to_type:** `typing.Optional[ListAlertsRequestAppliesToType]` — Only alerts whose `appliesTo.type` is this.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_currency:** `typing.Optional[str]` — Only `creditBalance` alerts on this credit currency, by `key` or `cc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Every alert that watches this customer: its customer alerts and the account alerts. A `cus_` ID, your own ID for it or an alias.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListAlertsRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**type:** `typing.Optional[ListAlertsRequestType]` — Only alerts of this type. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.alerts.<a href="src/paid/alerts/client.py">create</a>(...) -&gt; AsyncHttpResponse[Alert]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a threshold on a figure Paid keeps for one customer, or for every customer. `type: creditBalance`, the only type today, watches a balance in one credit currency: when a change takes it from above the threshold to at or below it, Paid sends a `creditBalance.alertTriggered` webhook event, usually within seconds; when it rises back above, `creditBalance.alertCleared`. An alert fires only on a crossing, never for a balance already below its threshold when the alert is created, and it only notifies: it never stops spending.
+
+Needs `Paid-Beta: alerts=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import (
+    AlertAppliesToInput_Customer,
+    AlertAppliesToInputCustomerCustomer,
+    CreateAlertRequest_CreditBalance,
+    CreateAlertRequestCreditBalanceCreditBalance,
+    CreditBalanceAlertThreshold_Available,
+    CreditBalanceAlertThresholdAvailableAvailable,
+    Paid,
+)
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.alerts.create(
+    request=CreateAlertRequest_CreditBalance(
+        applies_to=AlertAppliesToInput_Customer(
+            customer=AlertAppliesToInputCustomerCustomer(
+                customer="cus_8HqL2xT",
+            ),
+        ),
+        credit_balance=CreateAlertRequestCreditBalanceCreditBalance(
+            credit_currency="framewise_credits",
+            threshold=CreditBalanceAlertThreshold_Available(
+                available=CreditBalanceAlertThresholdAvailableAvailable(
+                    value="1500",
+                ),
+            ),
+        ),
+        name="30 seconds of runway",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `CreateAlertRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.alerts.<a href="src/paid/alerts/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Alert]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves an alert by its `alrt_` ID, archived ones included.
+
+Needs `Paid-Beta: alerts=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.alerts.retrieve(
+    alert="alert",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**alert:** `str` — The alert's `alrt_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.alerts.<a href="src/paid/alerts/client.py">update</a>(...) -&gt; AsyncHttpResponse[Alert]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes an alert's name, threshold or metadata. A balance already at or below a new threshold fires nothing until it rises above it and falls again; one the alert has triggered on that is above the new threshold is cleared. `type`, `appliesTo` and `creditCurrency` can't change.
+
+Needs `Paid-Beta: alerts=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.alerts.update(
+    alert="alert",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**alert:** `str` — The alert's `alrt_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_balance:** `typing.Optional[UpdateAlertRequestCreditBalance]` — For a `creditBalance` alert: its new threshold.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — What the alert is for, for people. Not shown to customers.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.alerts.<a href="src/paid/alerts/client.py">archive</a>(...) -&gt; AsyncHttpResponse[Alert]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Archives an alert. It never fires again, and stays readable, since webhook events name it in `context.alert`.
+
+Needs `Paid-Beta: alerts=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.alerts.archive(
+    alert="alert",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**alert:** `str` — The alert's `alrt_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## CreditCurrencies
+<details><summary><code>client.credit_currencies.<a href="src/paid/credit_currencies/client.py">list</a>(...) -&gt; AsyncPager[CreditCurrency, CreditCurrencyList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists credit currencies, newest first. Archived credit currencies are left out unless `includeArchived` is `true`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.credit_currencies.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListCreditCurrenciesRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_currencies.<a href="src/paid/credit_currencies/client.py">create</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates your own unit that credits are granted and spent in, such as Framewise credits. `key` is 1 to 64 lowercase letters, digits, `_` and `-`. It must be unique in the account, archived credit currencies included (`resource_exists`), and can't be an ISO 4217 currency code (`credit_currency_key_reserved`). `key` never changes.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_currencies.create(
+    key="framewise_credits",
+    name="Framewise credits",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**key:** `str` — Your stable name for the credit currency. Unique on your account, archived credit currencies included, and immutable. Accepted wherever a credit currency is named. 1 to 64 lowercase letters, digits, `_` and `-`, and not an ISO 4217 currency code.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — The credit currency's name, such as Framewise credits. 1 to 255 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the credit currency is for, or null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**display_name:** `typing.Optional[str]` — The name your customers see, or null to use `name`. Stored and returned; nothing shows it yet. Up to 250 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_currencies.<a href="src/paid/credit_currencies/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one credit currency, archived or not. `{creditCurrency}` takes the credit currency's `cc_` ID or its `key`. A value starting `cc_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_currencies.retrieve(
+    credit_currency="framewise_credits",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_currency:** `str` — The credit currency's `cc_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_currencies.<a href="src/paid/credit_currencies/client.py">update</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes only the fields sent: `name`, `displayName`, `description` and `metadata`. `metadata` replaces the whole map, and `displayName: null` clears it. `key` can't be changed. An archived credit currency can't be updated (`resource_archived`). An update that changes nothing returns the credit currency as it is. `{creditCurrency}` takes the credit currency's `cc_` ID or its `key`. A value starting `cc_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_currencies.update(
+    credit_currency="framewise_credits",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_currency:** `str` — The credit currency's `cc_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the credit currency is for, or null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**display_name:** `typing.Optional[str]` — The name your customers see, or null to use `name`. Stored and returned; nothing shows it yet. Up to 250 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — The credit currency's name, such as Framewise credits. 1 to 255 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_currencies.<a href="src/paid/credit_currencies/client.py">archive</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Archives the credit currency. From then on it is refused for new use: new manual grants, new prices, products and plans that don't already use it, and new negotiated overage entries. Grants already made in it keep spending. Archiving an archived credit currency is `status_conflict`. `{creditCurrency}` takes the credit currency's `cc_` ID or its `key`. A value starting `cc_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_currencies.archive(
+    credit_currency="framewise_credits",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_currency:** `str` — The credit currency's `cc_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_currencies.<a href="src/paid/credit_currencies/client.py">unarchive</a>(...) -&gt; AsyncHttpResponse[CreditCurrency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Makes the credit currency usable again for new grants, prices, products, plans and overage entries. Unarchiving a credit currency that isn't archived is `status_conflict`. `{creditCurrency}` takes the credit currency's `cc_` ID or its `key`. A value starting `cc_` is tried as a Paid ID first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_currencies.unarchive(
+    credit_currency="framewise_credits",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_currency:** `str` — The credit currency's `cc_` ID or its `key`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## CreditBalances
+<details><summary><code>client.credit_balances.<a href="src/paid/credit_balances/client.py">list</a>(...) -&gt; AsyncPager[CreditBalance, ListCreditBalancesResponse]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists what each customer can spend now, one balance per customer and credit currency with a grant that can be spent now. Filter by `customer` and `creditCurrency` for a single balance. `available[lte]` and `percentAvailable[lte]` find customers nearing their limit; unlimited balances never match them. They only filter: the list is in one order, by customer, newest first, then by credit currency key, with or without them. Which grants count is fixed at the list's `asOf` for every page; amounts are read when each page is read, and the order never depends on them, so paging never skips or repeats a balance. A balance whose amounts cross an `[lte]` filter between pages can be in or out of a later page. Credits granted to a seat are not in this version. `billing_unavailable` when the balances can't be read; retry.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.credit_balances.list(
+    available_lte="1000",
+    credit_currency="framewise_credits",
+    customer="cus_W4bT3c",
+    percent_available_lte="20",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**available_lte:** `typing.Optional[str]` — Only balances with `available` at or below this amount. Unlimited balances never match.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_currency:** `typing.Optional[str]` — Only balances in this credit currency: its `key` or its `cc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only this customer's balances: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**percent_available_lte:** `typing.Optional[str]` — Only balances with `percentAvailable` at or below this percentage. Unlimited balances never match.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## CreditGrants
+<details><summary><code>client.credit_grants.<a href="src/paid/credit_grants/client.py">list</a>(...) -&gt; AsyncPager[CreditGrant, CreditGrantList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists credit grants across the account, newest first. Filter by `customer`, `creditCurrency`, `status`, `source` or `order`. Each grant reports its granted amount, usage excluding overage, spendable `available` (respecting any active rollover cap), `overage`, `voided` and `expired` totals, and lifecycle `status`. Credits granted to a seat are not in this version. A page that takes longer than its 5-second time limit to read is refused with `query_too_large`, never cut short; add filters such as `customer`, `order` or `creditCurrency` and retry. When too many long reads run at once the answer is 429 `rate_limited`, with a `Retry-After`. `billing_unavailable` when spendable amounts can't be read from billing; retry.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.credit_grants.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_currency:** `typing.Optional[str]` — Filter to one credit currency, by key or `cc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Filter to one customer, by `cus_` ID, external ID or alias.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**order:** `typing.Optional[str]` — Only grants from this order, by `ord_` ID or external ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**source:** `typing.Optional[ListCreditGrantsRequestSource]` — Filter by grant source (`purchased`, `promotion` or `manual`).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListCreditGrantsRequestStatus]` — Filter by grant lifecycle status.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_grants.<a href="src/paid/credit_grants/client.py">create</a>(...) -&gt; AsyncHttpResponse[CreditGrant]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a manual credit grant for an active customer in an active credit currency. Requires an `Idempotency-Key` header so retries never grant twice. `startsAt` defaults to now. A future `startsAt` creates a `scheduled` grant: its credits can't be spent before then, and it never pays for overage from before `startsAt`. A scheduled grant can be voided before it starts. `endsAt`, when set, must be UTC midnight (`T00:00:00Z`); leave it out or send `null` for credits that never expire. `billing_unavailable` when billing couldn't be reached and nothing changed (key released; retry); `credit_grant_change_unconfirmed` when billing may have acted (stored against the key); `credit_grant_read_back_failed` when billing committed the grant but it couldn't be read back, or its balance wasn't recorded so the credit grant endpoints can't show it (stored against the key; don't retry with a new key).
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_grants.create(
+    amount="5000",
+    credit_currency="squint_credits",
+    customer="cus_W4bT3c",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**amount:** `str` — Positive exact credit amount to grant.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_currency:** `str` — The credit currency to grant, by key or `cc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `str` — The customer to grant credits to (`cus_` ID, external ID or alias).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at:** `typing.Optional[dt.datetime]` — When the grant ends and its unspent credits expire; must be UTC midnight (`T00:00:00Z`). `null` means it never ends.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**note:** `typing.Optional[str]` — Optional internal note explaining why credits were granted (trimmed, up to 300 characters).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — When credits become available; defaults to now. A future time creates a `scheduled` grant.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_grants.<a href="src/paid/credit_grants/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[CreditGrant]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one credit grant with its figures, terms and lifecycle status. `{creditGrant}` takes the grant's `cgr_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_grants.retrieve(
+    credit_grant="cgr_9xT1aB",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_grant:** `str` — The credit grant's `cgr_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_grants.<a href="src/paid/credit_grants/client.py">void</a>(...) -&gt; AsyncHttpResponse[CreditGrant]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Voids a manual credit grant early and forfeits any remaining balance. Credits already spent stay spent. `forfeitRemaining: true` is always required on void, whether or not credits remain. Only single-customer manual grants can be voided. `{creditGrant}` takes the grant's `cgr_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_grants.void(
+    credit_grant="cgr_9xT1aB",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_grant:** `str` — The credit grant's `cgr_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**forfeit_remaining:** `typing.Optional[bool]` — Must be `true` to confirm voiding the grant and forfeiting any remaining credits. Always required on every void, whether or not credits remain.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## CreditTransactions
+<details><summary><code>client.credit_transactions.<a href="src/paid/credit_transactions/client.py">list</a>(...) -&gt; AsyncPager[CreditTransaction, CreditTransactionList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the entries of the credit ledger: every grant, spend, expiry and void of one, each with its `type` and a `reason` that is never null. Newest first by `createdAt`, the date an entry is listed at, then by the order the entries were written. Filter by `customer`, `creditCurrency`, `type`, `creditGrant` (requires `Paid-Beta: credit_grants=v1`) or a `createdAt` range, on the date each entry is listed at, the same value as its `createdAt`. Credits that belong to a seat, and entries in no credit currency, are not listed. A page that takes longer than its 5-second time limit to read is refused with `query_too_large`, never cut short. A `createdAt` range, `customer` and `type` keep a page fast. A `creditCurrency` that no recent entry is in, or a `creditGrant` with few entries among many of its customer's, can answer `query_too_large`: add `customer` or a `createdAt` range (around the grant's life, for `creditGrant`) and retry. When too many long reads run at once the answer is 429 `rate_limited`, with a `Retry-After`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.credit_transactions.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**created_at_gte:** `typing.Optional[dt.datetime]` — Only entries listed at or after this time: the date each entry is listed at, the same value as its `createdAt`, not `occurredAt`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_lt:** `typing.Optional[dt.datetime]` — Only entries listed before this time: the date each entry is listed at, the same value as its `createdAt`, not `occurredAt`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_currency:** `typing.Optional[str]` — Only entries in this credit currency: its `cc_` ID or its key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_grant:** `typing.Optional[str]` — Only entries on this credit grant, by its `cgr_` ID. Requires `Paid-Beta: credit_grants=v1`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only this customer's entries: its `cus_` ID, external ID or alias.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**type:** `typing.Optional[ListCreditTransactionsRequestType]` — What the entry does to the grant's credits: `grant` adds them, `grantVoid` takes back what a grant gave, `spend` uses them, `spendVoid` undoes a spend, and `expiry` forfeits what was left when a grant ended. More types may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_transactions.<a href="src/paid/credit_transactions/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[CreditTransaction]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one credit ledger entry. Entries are read-only; credits change through grants and usage. Credits that belong to a seat, and entries in no credit currency, are not listed. `{creditTransaction}` takes the entry's `ctxn_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_transactions.retrieve(
+    credit_transaction="creditTransaction",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_transaction:** `str` — The credit transaction's `ctxn_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## WebhookEndpoints
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">list</a>(...) -&gt; AsyncPager[WebhookEndpoint, WebhookEndpointList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the account's webhook endpoints, newest first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.webhook_endpoints.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListWebhookEndpointsRequestStatus]` — `enabled` or `disabled`. Clients must accept unknown values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">create</a>(...) -&gt; AsyncHttpResponse[WebhookEndpointWithSecret]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a URL Paid sends webhook events to. The response carries the signing secret; it isn't shown again.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_endpoints.create(
+    enabled_events=["invoice.finalized", "invoice.paid"],
+    url="https://hooks.clausebase.com/paid",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**enabled_events:** `typing.Sequence[str]` — The webhook event types to send, e.g. `invoice.paid`, or exactly `["*"]` for every type, including types added later. Changes take effect for webhook events created after the update.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**url:** `str` — Where webhook events are POSTed. `https` only, up to 2,048 characters, no credentials. The host must resolve only to public addresses; it's checked on save and again on every delivery. Redirects are not followed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**api_version:** `typing.Optional[str]` — A released dated version. Defaults to the account's pinned version, not the request's `Paid-Version`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**betas:** `typing.Optional[typing.Sequence[str]]` — Betas this endpoint opts into, as `name=vN`. A webhook event of a type that belongs to a beta is sent only to endpoints listing that beta, rendered in that beta version's shape. A type that is generally available on the endpoint's `apiVersion` needs no entry.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — For people, up to 500 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[WebhookEndpoint]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves a webhook endpoint. Its `secret` is always null.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_endpoints.retrieve(
+    webhook_endpoint="webhookEndpoint",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `str` — The webhook endpoint's `whep_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">delete</a>(...) -&gt; AsyncHttpResponse[DeletedResource]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes a webhook endpoint, cancels its pending retries and deletes its secrets.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_endpoints.delete(
+    webhook_endpoint="webhookEndpoint",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `str` — The webhook endpoint's `whep_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">update</a>(...) -&gt; AsyncHttpResponse[WebhookEndpoint]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes a webhook endpoint's URL, types, betas, description, status or metadata. Set `status` to `disabled` to stop deliveries and keep the configuration.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_endpoints.update(
+    webhook_endpoint="webhookEndpoint",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `str` — The webhook endpoint's `whep_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**api_version:** `typing.Optional[str]` — Can't change: sending it fails with `immutable_field`. A version upgrade is a new endpoint.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**betas:** `typing.Optional[typing.Sequence[str]]` — Betas this endpoint opts into, as `name=vN`. A webhook event of a type that belongs to a beta is sent only to endpoints listing that beta, rendered in that beta version's shape. A type that is generally available on the endpoint's `apiVersion` needs no entry.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — For people, up to 500 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**enabled_events:** `typing.Optional[typing.Sequence[str]]` — The webhook event types to send, e.g. `invoice.paid`, or exactly `["*"]` for every type, including types added later. Changes take effect for webhook events created after the update.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[UpdateWebhookEndpointRequestStatus]` — `enabled` or `disabled`. Clients must accept unknown values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**url:** `typing.Optional[str]` — Where webhook events are POSTed. `https` only, up to 2,048 characters, no credentials. The host must resolve only to public addresses; it's checked on save and again on every delivery. Redirects are not followed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">roll_secret</a>(...) -&gt; AsyncHttpResponse[WebhookEndpointWithSecret]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Mints a new signing secret, returned once. The previous secret keeps signing alongside it for 24 hours by default, so the receiver can deploy the new one without dropping deliveries.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_endpoints.roll_secret(
+    webhook_endpoint="webhookEndpoint",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `str` — The webhook endpoint's `whep_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**previous_secret_expires_after:** `typing.Optional[SecretOverlap]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_endpoints.<a href="src/paid/webhook_endpoints/client.py">test</a>(...) -&gt; AsyncHttpResponse[WebhookEndpointTest]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Sends a `webhookEndpoint.test` webhook event to this endpoint only and answers with the outcome of that one attempt.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_endpoints.test(
+    webhook_endpoint="webhookEndpoint",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `str` — The webhook endpoint's `whep_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## WebhookEvents
+<details><summary><code>client.webhook_events.<a href="src/paid/webhook_events/client.py">list</a>(...) -&gt; AsyncPager[WebhookEvent, WebhookEventList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the account's webhook events from the last 90 days, newest first, each with its deliveries. Filter by type, time, the object they're about, delivery status or endpoint to find what a receiver missed.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.webhook_events.list(
+    object="inv_7Rk2Pd",
+    type="invoice.finalized,invoice.paid",
+    webhook_endpoint="whep_3Kd9Lq",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**object:** `typing.Optional[str]` — Only webhook events about this object, by its Paid ID. Credit balance events are filed under their customer's `cus_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_gt:** `typing.Optional[dt.datetime]` — Created after this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_gte:** `typing.Optional[dt.datetime]` — Created at or after this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_lt:** `typing.Optional[dt.datetime]` — Created before this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_lte:** `typing.Optional[dt.datetime]` — Created at or before this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**delivery_status:** `typing.Optional[ListWebhookEventsRequestDeliveryStatus]` — Only webhook events with a delivery in this status.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**type:** `typing.Optional[str]` — One type, or several comma-separated.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `typing.Optional[str]` — Only webhook events sent or being sent to this endpoint.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_events.<a href="src/paid/webhook_events/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[WebhookEvent]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves a webhook event with its deliveries, its `data` rendered in the request's `Paid-Version`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_events.retrieve(
+    webhook_event="webhookEvent",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_event:** `str` — The webhook event's `whevt_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.webhook_events.<a href="src/paid/webhook_events/client.py">resend</a>(...) -&gt; AsyncHttpResponse[WebhookEvent]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Queues one new delivery of a webhook event to one endpoint, with the same `id`, rendered in that endpoint's version. Use it after fixing a receiver.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.webhook_events.resend(
+    webhook_event="webhookEvent",
+    webhook_endpoint="whep_3Kd9Lq",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**webhook_event:** `str` — The webhook event's `whevt_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**webhook_endpoint:** `str` — The `whep_` ID of the one endpoint to send it to.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## events
+<details><summary><code>client.events.<a href="src/paid/events/client.py">list</a>(...) -&gt; AsyncPager[Event, EventList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the account's events newest first, by `createdAt` (when Paid received them), ties broken by `id`, whichever API sent them. Without a `createdAt` range it covers the last 7 days, and a range may span at most 31. Filter by `customer`, `customerUnit`, `product`, `eventName` or `dedupeKey`, and with `eventName` by up to 5 payload values (`payload[run_id]=run_42`). Voided events and events a meter derived are left out. An event can take a few minutes to appear after it's created. Every page after the first reads the window the first page resolved, carried in its cursor. A page can hold fewer than `limit` events while `hasMore` is true, when an event's newest version no longer matches the filters. A page whose read runs past its time budget, or past the memory one read may use, is refused with `query_too_large`, never cut short: narrow the window or add a filter.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.events.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**created_at_gte:** `typing.Optional[dt.datetime]` — Inclusive start of the receive window. Defaults to 7 days before `createdAt[lt]`; at most 31 days before it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_lt:** `typing.Optional[dt.datetime]` — Exclusive end of the receive window, after `createdAt[gte]`. Defaults to now.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only this customer's events: a `cus_` ID, external ID or alias.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer_unit:** `typing.Optional[str]` — Only this unit's events: a `cu_` ID, or the unit's `externalId`. An `externalId` alone is accepted when only one customer's unit has it; when several customers' units do, it's `invalid_request`, so send `customer` too. A unit few events have can still read the whole window and answer `query_too_large`: narrow `createdAt[gte]` and `createdAt[lt]`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**dedupe_key:** `typing.Optional[str]` — Only the event with this dedupe key, as it was sent, whichever key sent it. When more than 10 customers have customer-scoped API keys, it's `invalid_request` without `customer`, so send `customer` too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**event_name:** `typing.Optional[str]` — Only events with this name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payload:** `typing.Optional[typing.Dict[str, str]]` — Only events whose payload value at a key equals the value sent, as text: `payload[run_id]=run_42`. The key is a top-level key or a dotted path (`payload[usage.model]`); a number or boolean matches its JSON text (`payload[step]=3`, `payload[retry]=true`). Up to 5 keys, each sent once, all of which must hold, with values up to 1,024 characters. Needs `eventName`. A value few events have can still read the whole window and answer `query_too_large`: send `customer` and narrow `createdAt[gte]` and `createdAt[lt]`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**product:** `typing.Optional[str]` — Only this product's events: a `prod_` ID or external ID. A product few events have can still read the whole window and answer `query_too_large`: narrow `createdAt[gte]` and `createdAt[lt]`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.events.<a href="src/paid/events/client.py">create</a>(...) -&gt; AsyncHttpResponse[CreatedEvent]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Records one usage event. `customer` takes a `cus_` ID, your external ID or an alias, `product` a `prod_` ID or your external ID, and `customerUnit` a `cu_` ID, the unit's `externalId` or an alias; the response returns Paid IDs, with what you sent in `sentAs`. A reference that names nothing is `reference_not_found`, an archived customer `resource_archived`; nothing is created for you. Answers `201` with the event, built from the request: it is readable through list and retrieve shortly after, usually within seconds. A `dedupeKey` the account already used, on this API or the legacy one (a customer-scoped key's own keys are kept apart for its customer), stores nothing and answers `200` with `duplicate: true`, the original event's `id` and `createdAt`, and the rest from this request. `creditHold` and `cost` are not accepted yet: an event that sends one is refused with `invalid_request`. The `Idempotency-Key` header is checked for format only and has no replay effect: `dedupeKey` is what makes a resend safe.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.events.create(
+    customer="cus_8HqL2v",
+    dedupe_key="msg_991",
+    event_name="chat_message",
+    product="prod_4Vn1Rq",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**customer:** `str` — The customer the event is for: a `cus_` ID, your external ID or an alias. The response returns the `cus_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**dedupe_key:** `str` — Your unique key for this event. An event whose key the account already used, on this API or the legacy one, or earlier in the same batch, is a duplicate and is not stored again. A key sent with a customer-scoped API key is kept apart for that customer: it is a duplicate only of one sent with a key scoped to the same customer, never of the same key sent with an account key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**event_name:** `str` — The event's name, such as `chat_message`. Meters and usage prices select events by it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**product:** `str` — The product the event is for: a `prod_` ID or your external ID. An archived product is accepted.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cost:** `typing.Optional[typing.Sequence[EventCostInput]]` — Cost lines for the event. Not accepted yet: an event that sends it is refused with `invalid_request`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**credit_hold:** `typing.Optional[str]` — The `hold_` ID of a credit hold the event settles. Not accepted yet: an event that sends it is refused with `invalid_request`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer_unit:** `typing.Optional[str]` — The customer's unit the event is for: a `cu_` ID, the unit's `externalId` or an alias that points at it. It must belong to `customer`; a deleted unit is `reference_not_found`. Omit it and the event goes where `customer` lands, as on the legacy API: by `cus_` ID, to the customer; by external ID or alias, to the unit that identifier belongs to, if any (an external ID's is the customer's root). If that unit is deleted, the event is refused as if you had named it, unless it is the customer's root: a deleted root still takes the event, because the legacy API can delete a live customer's root.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payload:** `typing.Optional[typing.Dict[str, typing.Any]]` — Your event data. Keys Paid writes, and `costData` and `total_cost` (costs go in `cost`), are refused with `invalid_request`: the top-level keys `_derived`, `_dims`, `_billing`, `historicalTimestamp`, `costData` and `total_cost`; `rawExternalCustomerId` and `rawExternalCustomerUnitId` inside `paid` or `paidMetadata`; and any key starting with one of these and a dot.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timestamp:** `typing.Optional[dt.datetime]` — When the event occurred, as an ISO 8601 time with `Z` or an offset (`2026-12-02T10:00:00+01:00`). It is stored and returned in UTC (`2026-12-02T09:00:00.000Z`). Defaults to when Paid receives it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.events.<a href="src/paid/events/client.py">create_batch</a>(...) -&gt; AsyncHttpResponse[EventBatch]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Records up to 500 events in one request, each with the same fields and checks as a single create. Events succeed or fail independently: `data` holds one result per event in input order, with `status` `ingested`, `duplicate` or `failed`, the event's `id` or the error (its `param` names the event, as `events[3].customer`), and `summary` counts each status. Only a body that fails validation, the rate limit, a body over 10 MB and `ingest_unavailable` refuse the whole batch; send the same batch again after an `ingest_unavailable`, and events stored the first time come back as duplicates. The `Idempotency-Key` header is checked for format only and has no replay effect: each event's `dedupeKey` is what makes a resend safe.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import CreateEventRequest, Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.events.create_batch(
+    events=[
+        CreateEventRequest(
+            customer="cus_8HqL2v",
+            dedupe_key="msg_991",
+            event_name="chat_message",
+            product="prod_4Vn1Rq",
         )
     ],
 )
@@ -16713,7 +10259,7 @@ client.amendments.execute_order_amendment(
 <dl>
 <dd>
 
-**order_id:** `str` — Display id of the order (for example `ord_5rLZXDFSHNw`). Line and attribute ids in amendment bodies are UUIDs from the options response.
+**events:** `typing.Sequence[CreateEventRequest]` — Up to 500 events, each with the same fields as a single create.
     
 </dd>
 </dl>
@@ -16721,31 +10267,7 @@ client.amendments.execute_order_amendment(
 <dl>
 <dd>
 
-**order_version:** `int` — Must match `orderVersion` from the options response. Returns 409 if the order has been amended since.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**intents:** `typing.Sequence[UnifiedAmendmentIntent]` — At least one intent, discriminated by type.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**default_treatment:** `typing.Optional[UnifiedAmendmentExecuteRequestDefaultTreatment]` — Recurring charges pick next-cycle vs settle-now. Usage price changes pick new usage only vs the whole current period.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**plan_hash:** `typing.Optional[str]` — From preview. When set, execute recomputes the plan and returns 409 `PLAN_CONFLICT` if billing state has drifted. Omit only for one-shot execute.
+**idempotency_key:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -16765,8 +10287,7 @@ client.amendments.execute_order_amendment(
 </dl>
 </details>
 
-## analytics-experimental
-<details><summary><code>client.analytics_experimental.<a href="src/paid/analytics_experimental/client.py">execute_experimental_analytics_query</a>(...) -&gt; AsyncHttpResponse[AnalyticsQueryResponse]</code></summary>
+<details><summary><code>client.events.<a href="src/paid/events/client.py">list_lineages</a>(...) -&gt; AsyncPager[EventLineage, ListLineagesEventsResponse]</code></summary>
 <dl>
 <dd>
 
@@ -16778,13 +10299,7 @@ client.amendments.execute_order_amendment(
 <dl>
 <dd>
 
-This experimental path is deprecated and is not supported for new integrations. Use `POST /api/v2/analytics/query` instead; the old path remains available for existing integrations.
-
-Runs a single ClickHouse SELECT (or WITH … SELECT) against your organization's analytics views. Before writing a query, call `getAnalyticsSchema` (GET /schema) for the available views and columns, and `getSignalsMetadata` (GET /signals/metadata) for the JSON paths inside `fact_signal.data`. Results are automatically scoped to your organization — no org filter is needed or possible. Only SELECT/WITH statements are accepted.
-
-Conventions: monetary amounts are minor units (cents — divide by 100 for the major unit); most are integers, but `fact_cost.cost_amount` is fractional cents (Decimal) since a single AI call usually costs less than a cent; 64-bit integers (counts, ids, amounts) are returned as JSON strings to preserve precision, so parse them client-side; Decimal columns (fractional cents, and credit amounts, which are counts of credits rather than cents and are never divided by 100) come back as JSON numbers instead, so a value beyond 2^53 is already rounded — select toString(col) when you need its exact digits. Query signal payloads via JSON paths, e.g. `SELECT data.country::String AS country, count() FROM fact_signal GROUP BY country`.
-
-Limits: 30 seconds of execution time and 10,000 result rows (truncation is flagged via `meta.truncated`). Queries exceeding the 4 GB memory allowance return HTTP 422 with code `QUERY_MEMORY_LIMIT_EXCEEDED`. Prefer aggregates and a `created_at` date filter on large tables — this endpoint is for interactive analytics, not bulk export.
+Lists where events went in billing, latest received first, each in the same shape as an event's lineage. Filter by `customer`, `invoice`, `invoiceLine`, `usageLine`, `eventName` or `status`; without one of the first five, set a `timestamp` window of at most 92 days; with one, `timestamp[lt]` can be at most 10 years after `timestamp[gte]` and at most 10 years from now. When held transparency is enabled, the default list excludes waiting and outdated holds, including broad `status=notCounted` reads. Select waiting holds with `status=notCounted&outcome=held`, or outdated holds with `status=notCounted&outcome=outdated`. Pass `include=summary` for counts over every selected event, including not-counted events by reason; with `usageLine` as well, the summary explains that usage line. The `timestamp` window is of event timestamps, from 2026-08-05: an event received since then with an earlier `timestamp` is only retrieved by its ID.
 </dd>
 </dl>
 </dd>
@@ -16802,11 +10317,16 @@ Limits: 30 seconds of execution time and 10,000 result rows (truncation is flagg
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.analytics_experimental.execute_experimental_analytics_query(
-    query="SELECT signal_name, count() AS signals FROM fact_signal WHERE created_at > now() - INTERVAL 30 DAY GROUP BY signal_name ORDER BY signals DESC",
-)
+response = client.events.list_lineages()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
 
 ```
 </dd>
@@ -16822,7 +10342,108 @@ client.analytics_experimental.execute_experimental_analytics_query(
 <dl>
 <dd>
 
-**query:** `str` — A single ClickHouse SELECT (or WITH ... SELECT) statement against the analytics views. Results are automatically scoped to your organization. See GET /schema for the available views and columns.
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only this customer's events: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**event_name:** `typing.Optional[str]` — The event's name, such as `ticket.closed`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expand:** `typing.Optional[
+    typing.Union[
+        ListLineagesEventsRequestExpandItem,
+        typing.Sequence[ListLineagesEventsRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include:** `typing.Optional[ListLineagesEventsRequestInclude]` — Pass `summary` to add `summary`, counts over every event the filters select, not only this page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice:** `typing.Optional[str]` — Only events counted on this invoice, by its `inv_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice_line:** `typing.Optional[str]` — Only events counted on this invoice line, by its `invl_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**outcome:** `typing.Optional[ListLineagesEventsRequestOutcome]` — With `status=notCounted`, only events not counted for this reason, as `notCounted.type` gives it, voided events left out. `held` selects waiting holds; `outdated` selects holds recorded as outdated and requires held transparency to be enabled. Other or omitted outcomes select ordinary usage when enabled. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListLineagesEventsRequestStatus]` — Only events with this lineage `status`, or with `voided`, only voided events. With held transparency enabled, omitted status and broad `notCounted` select ordinary non-held usage; only an explicit held or outdated outcome selects holds. `invoice`, `invoiceLine` and `usageLine` select counted events only.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timestamp_gte:** `typing.Optional[dt.datetime]` — Inclusive start of the window of event `timestamp`s, no earlier than 2026-08-05. Required with `timestamp[lt]` unless `customer`, `invoice`, `invoiceLine`, `usageLine` or `eventName` is set, and at most 92 days before it. Without it the window starts on 2026-08-05, or 10 years before `timestamp[lt]` (or now) when that is later.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timestamp_lt:** `typing.Optional[dt.datetime]` — Exclusive end of the window of event `timestamp`s. When `customer`, `invoice`, `invoiceLine`, `usageLine` or `eventName` is set, at most 10 years after `timestamp[gte]` and at most 10 years from now; past either, the list is 400 `query_too_large`. Without it, `timestamp` has no upper bound, and the list stops at the events Paid had received when the first page was requested.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**usage_line:** `typing.Optional[str]` — Only events counted on this usage line, by the `ul_` ID an event's lineage returns in `usage`. With include=summary, summary.usageLine explains the line. Stored ul_ IDs are valid once the org’s usage line identity backfill is complete.
     
 </dd>
 </dl>
@@ -16842,7 +10463,7 @@ client.analytics_experimental.execute_experimental_analytics_query(
 </dl>
 </details>
 
-<details><summary><code>client.analytics_experimental.<a href="src/paid/analytics_experimental/client.py">get_experimental_analytics_schema</a>() -&gt; AsyncHttpResponse[AnalyticsSchemaResponse]</code></summary>
+<details><summary><code>client.events.<a href="src/paid/events/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Event]</code></summary>
 <dl>
 <dd>
 
@@ -16854,9 +10475,7 @@ client.analytics_experimental.execute_experimental_analytics_query(
 <dl>
 <dd>
 
-This experimental path is deprecated and is not supported for new integrations. Use `GET /api/v2/analytics/schema` instead; the old path remains available for existing integrations.
-
-Returns the analytics views available to POST /query, with column names, ClickHouse types, and descriptions. Dimensions (`dim_*`) describe entities; facts (`fact_*`) are event/transaction tables that join to dimensions via the `*_id` columns described in each comment.
+Returns one event by its `evt_` ID. An event is readable shortly after it's created, usually within seconds; until then it's `resource_missing`. A voided event is returned, with `voidedAt` set to when it was voided.
 </dd>
 </dl>
 </dd>
@@ -16874,9 +10493,7317 @@ Returns the analytics views available to POST /query, with column names, ClickHo
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.analytics_experimental.get_experimental_analytics_schema()
+client.events.retrieve(
+    event="event",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**event:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.events.<a href="src/paid/events/client.py">retrieve_lineage</a>(...) -&gt; AsyncHttpResponse[EventLineage]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns where one event went in billing: the usage lines it counted on and what it added to each, the invoice and invoice line that bill them, and the credits it spent. `expand=usage.invoice` returns each invoice, draft or issued, in place of its ID. When it counted on no line, `notCounted` says why. Lineage covers events received from 2026-08-05. `{event}` takes the event's `evt_` ID. With held transparency enabled, a known held or outdated event is retrieved directly, without a view selector; its stored customer can be null.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.events.retrieve_lineage(
+    event="event",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**event:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expand:** `typing.Optional[
+    typing.Union[
+        RetrieveLineageEventsRequestExpandItem,
+        typing.Sequence[RetrieveLineageEventsRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## CreditNotes
+<details><summary><code>client.credit_notes.<a href="src/paid/credit_notes/client.py">list</a>(...) -&gt; AsyncPager[CreditNote, CreditNoteList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the account's credit notes, newest first, each with its lines. Filter by `customer`, `invoice`, `order`, `adjustment` or `status`. An unknown `customer`, `invoice`, `order` or `adjustment` is 400 `reference_not_found`. Every amount is an integer in minor units of the credit note's `currency` (cents for `usd`).
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.credit_notes.list(
+    customer="cus_W4bT3c",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**adjustment:** `typing.Optional[str]` — Only credit notes with a line carrying this `adj_` adjustment's money.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only this customer's credit notes: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice:** `typing.Optional[str]` — Only credit notes issued against this `inv_` invoice. Credit applied to it from credit notes issued elsewhere (a negative invoice's, or customer credit applied when it was posted) isn't matched, so these can add up to less than the invoice's `amounts.credited`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**order:** `typing.Optional[str]` — Only this `ord_` order's credit notes.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListCreditNotesRequestStatus]` — `issued` from the moment it is created: a credit note has no drafts. `voided` once voided, which is final. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.credit_notes.<a href="src/paid/credit_notes/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[CreditNote]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one credit note and its lines by its `cn_` ID. Another account's credit note is 404 `resource_missing`, as an unknown one is. Every amount is an integer in minor units of the credit note's `currency` (cents for `usd`).
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.credit_notes.retrieve(
+    credit_note="creditNote",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**credit_note:** `str` — The credit note's `cn_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## PaymentAllocations
+<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">list</a>(...) -&gt; AsyncPager[PaymentAllocation, PaymentAllocationList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists where one payment went (`payment`) or what paid one invoice (`invoice`), newest first, voided allocations included.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.payment_allocations.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expand:** `typing.Optional[
+    typing.Union[
+        ListPaymentAllocationsRequestExpandItem,
+        typing.Sequence[ListPaymentAllocationsRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice:** `typing.Optional[str]` — What paid this `inv_`. Send exactly one of `payment` and `invoice`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment:** `typing.Optional[str]` — Where this `pay_` went. Send exactly one of `payment` and `invoice`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListPaymentAllocationsRequestStatus]` — `active` while the money is applied to the invoice, `voided` once `void` reverses it, which is final. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">create</a>(...) -&gt; AsyncHttpResponse[PaymentAllocation]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Applies a succeeded payment to a finalized or written-off (`uncollectible`) invoice of the same customer, in the payment's currency. Leave out `amount` to pay what the invoice still owes, up to what's left of the payment. Paid spreads it across the invoice's open lines, and an invoice paid in full becomes `paid`; a written-off one paid in full is `finalized` again.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_allocations.create(
+    invoice="inv_3Sa90Kd",
+    payment="pay_7Lq2Xn",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**invoice:** `str` — The `inv_` to pay. It must be finalized or written off (`uncollectible`).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment:** `str` — The `pay_` to apply. It must have succeeded.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**amount:** `typing.Optional[int]` — Minor units of the payment's currency. Leave it out to pay what the invoice still owes, up to what's left of the payment.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[PaymentAllocation]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one payment allocation, active or voided. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_allocations.retrieve(
+    payment_allocation="paymentAllocation",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_allocation:** `str` — The payment allocation's `palloc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expand:** `typing.Optional[
+    typing.Union[
+        RetrievePaymentAllocationsRequestExpandItem,
+        typing.Sequence[RetrievePaymentAllocationsRequestExpandItem],
+    ]
+]` — References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">update</a>(...) -&gt; AsyncHttpResponse[PaymentAllocation]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes `metadata`, the only field that can change. To move money, void the allocation and allocate again. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_allocations.update(
+    payment_allocation="paymentAllocation",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_allocation:** `str` — The payment allocation's `palloc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_allocations.<a href="src/paid/payment_allocations/client.py">void</a>(...) -&gt; AsyncHttpResponse[PaymentAllocation]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Reverses all of it: the invoice owes it again and the payment has it to apply elsewhere. Credit grants an invoice's payment already triggered stay. `{paymentAllocation}` takes the allocation's `palloc_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_allocations.void(
+    payment_allocation="paymentAllocation",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_allocation:** `str` — The payment allocation's `palloc_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## PaymentMethodSetups
+<details><summary><code>client.payment_method_setups.<a href="src/paid/payment_method_setups/client.py">create</a>(...) -&gt; AsyncHttpResponse[PaymentMethodSetup]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Starts adding a new card to a customer. Without `processor`, it returns `requiresPaymentMethod` and the `useProcessorSdk` details the browser needs to collect and confirm the card. With `processor`, Paid confirms the card the browser already collected: the setup comes back `succeeded` with its `paymentMethod`, `requiresAction` with a `nextAction` for 3-D Secure, or `failed` with `lastError`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_method_setups.create(
+    customer="cus_W4bT3c",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**customer:** `str` — The customer to add the card to: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**processor:** `typing.Optional[PaymentMethodSetupProcessorInput]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**return_url:** `typing.Optional[str]` — Where the buyer comes back to if a card's 3-D Secure step redirects. Optional: without it, 3-D Secure runs in the page through `nextAction.useProcessorSdk`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**type:** `typing.Optional[CreatePaymentMethodSetupRequestType]` — What to collect. Defaults to `card`. A `usBankAccount` is linked in the processor's form, instantly or by two microdeposits, and needs the account to accept ACH debits (`payment_method_type_not_enabled` otherwise).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_method_setups.<a href="src/paid/payment_method_setups/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[PaymentMethodSetup]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the setup as the processor reports it now, e.g. after the buyer comes back to `returnUrl`. `{paymentMethodSetup}` takes the setup's `pmset_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_method_setups.retrieve(
+    payment_method_setup="paymentMethodSetup",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_method_setup:** `str` — The setup's `pmset_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_method_setups.<a href="src/paid/payment_method_setups/client.py">cancel</a>(...) -&gt; AsyncHttpResponse[PaymentMethodSetup]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Cancels a setup still waiting on the buyer (`requiresPaymentMethod` or `requiresAction`), so its client secret can't be used. Fails with `status_conflict` from any other status. `{paymentMethodSetup}` takes the setup's `pmset_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_method_setups.cancel(
+    payment_method_setup="paymentMethodSetup",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_method_setup:** `str` — The setup's `pmset_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## PaymentMethods
+<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">list</a>(...) -&gt; AsyncPager[PaymentMethod, PaymentMethodList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists a customer's payment methods, newest first. Archived ones are left out unless `includeArchived` is `true`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.payment_methods.list(
+    customer="cus_W4bT3c",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**customer:** `str` — The customer whose payment methods to list: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListPaymentMethodsRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**type:** `typing.Optional[ListPaymentMethodsRequestType]` — The kind of payment method, and the name of the sub-object that describes it. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">create</a>(...) -&gt; AsyncHttpResponse[PaymentMethod]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds a payment method that needs no buyer step: a card already attached to the customer at the processor (`type: card`), or a dedicated bank transfer account (`type: bankTransfer`), which returns the existing account for that currency with a 200 if there is one, un-archiving it if needed. Bank transfer accounts are in early access: an account without them gets 403 `feature_not_enabled` with `param: "type"` (500 `api_error` when Paid can't check), before the customer is looked up. To collect a new card, create a payment method setup.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import (
+    CreatePaymentMethodRequest_Card,
+    CreatePaymentMethodRequestCardCard,
+    CreatePaymentMethodRequestCardCardProcessor,
+    Paid,
+)
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_methods.create(
+    request=CreatePaymentMethodRequest_Card(
+        card=CreatePaymentMethodRequestCardCard(
+            processor=CreatePaymentMethodRequestCardCardProcessor(
+                id="pm_1QxR2a",
+                type="stripe",
+            ),
+        ),
+        customer="cus_W4bT3c",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `CreatePaymentMethodRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[PaymentMethod]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one payment method, archived or not. `{paymentMethod}` takes the payment method's `pm_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_methods.retrieve(
+    payment_method="paymentMethod",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_method:** `str` — The payment method's `pm_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payment_methods.<a href="src/paid/payment_methods/client.py">archive</a>(...) -&gt; AsyncHttpResponse[PaymentMethod]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Withdraws the instruction: a card is detached at the processor so it can't be charged again, and a bank transfer account leaves new invoices but keeps receiving transfers. It stays readable, so past payments still resolve it. Archiving the default moves it to the newest remaining card, otherwise the newest bank transfer account. `{paymentMethod}` takes the payment method's `pm_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payment_methods.archive(
+    payment_method="paymentMethod",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment_method:** `str` — The payment method's `pm_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## payments
+<details><summary><code>client.payments.<a href="src/paid/payments/client.py">list</a>(...) -&gt; AsyncPager[Payment, PaymentList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists payments, newest first by when they were recorded. Filter on `receivedAt` for when the money arrived. What paid an invoice is the payment allocations list.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.payments.list(
+    customer="cus_W4bT3c",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**amount_unallocated_gt:** `typing.Optional[int]` — More than this left to apply. `0` finds every payment with money left.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**amount_unallocated_gte:** `typing.Optional[int]` — At least this left to apply.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**amount_unallocated_lt:** `typing.Optional[int]` — Less than this left to apply.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**amount_unallocated_lte:** `typing.Optional[int]` — At most this left to apply.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `typing.Optional[str]` — Only this customer's payments: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_method:** `typing.Optional[str]` — Only payments made with this `pm_` payment method.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_method_type:** `typing.Optional[ListPaymentsRequestPaymentMethodType]` — How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**received_at_gte:** `typing.Optional[dt.datetime]` — Received at or after this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**received_at_lt:** `typing.Optional[dt.datetime]` — Received before this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListPaymentsRequestStatus]` — `processing` while the processor works on a charge, `requiresAction` while the buyer owes a 3-D Secure step, `succeeded` once the money is in, `failed` when a charge didn't go through, `voided` once a recorded payment is voided. `failed` and `voided` are final. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payments.<a href="src/paid/payments/client.py">create</a>(...) -&gt; AsyncHttpResponse[Payment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Records a payment received outside Paid, such as a wire or a check, as `succeeded`. `allocations` applies it to invoices in the same call, all or nothing. Payments through Paid's processor are created by Paid.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payments.create(
+    amount=1800000,
+    currency="usd",
+    customer="cus_W4bT3c",
+    payment_method_type="card",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**amount:** `int` — What was paid, in minor units of `currency`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**currency:** `str` — Lowercase ISO 4217 currency code, e.g. `usd`. One of your account's active currencies, or one the customer has an unpaid invoice in (finalized or written off, unpaid or partly paid), even if it is inactive or no longer on your account's list. The invoices of every customer under the same top-level parent count, as they do for `allocations`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**customer:** `str` — The customer who paid: its `cus_` ID, your `externalId`, or one of its aliases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**payment_method_type:** `CreatePaymentRequestPaymentMethodType` — How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**allocations:** `typing.Optional[typing.Sequence[PaymentAllocationInput]]` — Invoices to apply the payment to, up to 50, in order. All or nothing: if one is refused, nothing is recorded.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**received_at:** `typing.Optional[dt.datetime]` — When the money arrived. Defaults to now; can't be in the future.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reference:** `typing.Optional[str]` — A check number, wire reference or remittance note, up to 255 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payments.<a href="src/paid/payments/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Payment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one payment. `{payment}` takes the payment's `pay_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payments.retrieve(
+    payment="payment",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment:** `str` — The payment's `pay_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payments.<a href="src/paid/payments/client.py">update</a>(...) -&gt; AsyncHttpResponse[Payment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes `reference` and `metadata` on any payment, and `receivedAt` on a recorded one. `{payment}` takes the payment's `pay_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payments.update(
+    payment="payment",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment:** `str` — The payment's `pay_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**received_at:** `typing.Optional[dt.datetime]` — When the money arrived. Only on a recorded payment; can't be in the future.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reference:** `typing.Optional[str]` — A new reference, or `null` to clear it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.payments.<a href="src/paid/payments/client.py">void</a>(...) -&gt; AsyncHttpResponse[Payment]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Voids every allocation of a recorded payment, then the payment: its invoices owe what they did before it. Only a succeeded payment you recorded (`processor` is `null`); one through the processor is refunded there. `{payment}` takes the payment's `pay_` ID.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.payments.void(
+    payment="payment",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**payment:** `str` — The payment's `pay_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## workflows
+<details><summary><code>client.workflows.<a href="src/paid/workflows/client.py">list_event_displays</a>(...) -&gt; AsyncPager[EventDisplay, EventDisplayList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Private beta: your account must be enrolled by Paid, and each request sends `Paid-Beta: event_displays=v1`.
+
+Lists the event displays of the account, newest first: one for each event name that has one.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.workflows.list_event_displays()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.workflows.<a href="src/paid/workflows/client.py">create_event_display</a>(...) -&gt; AsyncHttpResponse[EventDisplay]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Private beta: your account must be enrolled by Paid, and each request sends `Paid-Beta: event_displays=v1`.
+
+Creates the event display of an event name: how Paid shows its events. An event name has one event display at most: when it has one, the create is refused with `resource_exists`; update that event display instead.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import EventDisplayFieldRequest, Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.workflows.create_event_display(
+    event_name="meeting_booked",
+    fields=[
+        EventDisplayFieldRequest(
+            key="attendee_name",
+            label="Attendee",
+            type="text",
+        )
+    ],
+    name="Meeting booked",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**event_name:** `str` — The event name this event display describes, such as `meeting_booked`: the `eventName` of `/v1/events`. One event display per event name: it is the event display's key, and it never changes.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**fields:** `typing.Sequence[EventDisplayFieldRequest]` — The payload fields of the event to show, in the order to show them. At most 100 fields. At most one field has `display: title`, and an event display with a field that is shown needs one.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — How a reader names the event, such as `Meeting booked`. It replaces the event name wherever the event is shown.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.workflows.<a href="src/paid/workflows/client.py">retrieve_event_display</a>(...) -&gt; AsyncHttpResponse[EventDisplay]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Private beta: your account must be enrolled by Paid, and each request sends `Paid-Beta: event_displays=v1`.
+
+Returns the event display of one event name. `{eventDisplay}` takes the event display's `evd_` ID or its event name.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.workflows.retrieve_event_display(
+    event_display="meeting_booked",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**event_display:** `str` — The event display's `evd_` ID, or its event name. An `evd_` ID is looked up first, then the event name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.workflows.<a href="src/paid/workflows/client.py">delete_event_display</a>(...) -&gt; AsyncHttpResponse[DeletedResource]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Private beta: your account must be enrolled by Paid, and each request sends `Paid-Beta: event_displays=v1`.
+
+Deletes the event display of one event name: a workflow run shows its events with the default event display again: the event name in human case, and the payload fields that recent events carried. Events already received are kept. `{eventDisplay}` takes the event display's `evd_` ID or its event name.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.workflows.delete_event_display(
+    event_display="meeting_booked",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**event_display:** `str` — The event display's `evd_` ID, or its event name. An `evd_` ID is looked up first, then the event name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.workflows.<a href="src/paid/workflows/client.py">update_event_display</a>(...) -&gt; AsyncHttpResponse[EventDisplay]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Private beta: your account must be enrolled by Paid, and each request sends `Paid-Beta: event_displays=v1`.
+
+Changes only the parts sent: `name`, or `fields`, which replaces the fields whole. An update never creates an event display: an event name with no event display, or an event display deleted or replaced since it was read, is refused with `resource_missing`. With `expectedUpdatedAt`, the update is refused with `conflict` when the event display changed since you read it. An update that changes nothing writes nothing. `{eventDisplay}` takes the event display's `evd_` ID or its event name.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.workflows.update_event_display(
+    event_display="meeting_booked",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**event_display:** `str` — The event display's `evd_` ID, or its event name. An `evd_` ID is looked up first, then the event name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_updated_at:** `typing.Optional[dt.datetime]` — The `updatedAt` of the event display that you read. When the event display changed since then, the update is refused with `conflict`. Leave it out to update the event display whatever it is now.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**fields:** `typing.Optional[typing.Sequence[EventDisplayFieldRequest]]` — The payload fields of the event to show, in the order to show them. At most 100 fields. At most one field has `display: title`, and an event display with a field that is shown needs one. Sent, it replaces the stored fields whole: a field left out is removed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — How a reader names the event, such as `Meeting booked`. It replaces the event name wherever the event is shown.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## migrations
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">list</a>(...) -&gt; AsyncPager[Migration, MigrationList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists migrations, newest first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.migrations.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListMigrationsRequestStatus]` — Only migrations with this status.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">create</a>(...) -&gt; AsyncHttpResponse[Migration]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a draft migration. Nothing is binding until you commit it.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import (
+    MigrationOrderSelectionInput,
+    MigrationOrderTargetInput_Orders,
+    MigrationPricing_RateCard,
+    MigrationTiming_Immediate,
+    Paid,
+)
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.create(
+    orders=MigrationOrderSelectionInput(
+        include=[
+            MigrationOrderTargetInput_Orders(
+                orders=["ord_5Kp2Wz"],
+            )
+        ],
+    ),
+    pricing=MigrationPricing_RateCard(
+        rate_card="api_list_prices",
+    ),
+    timing=MigrationTiming_Immediate(),
+    to_version=2,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**orders:** `MigrationOrderSelectionInput` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**pricing:** `MigrationPricing` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timing:** `MigrationTiming` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**to_version:** `int` — The version of `pricing` that orders move to. Every selected order is on an earlier version; a migration only goes forward.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**choices:** `typing.Optional[typing.Sequence[MigrationChoiceInput]]` — Up to 1000 keep or drop choices for negotiated pricing entries. Commit needs a choice for every entry of every selected order, from a default or for the order. An update replaces the whole list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**deal_collisions:** `typing.Optional[CreateMigrationRequestDealCollisions]` — How to handle negotiated prices that collide on the target version. The flag setting asks you which entry to keep for each order. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice_timing:** `typing.Optional[CreateMigrationRequestInvoiceTiming]` — How a move partway through a billing period is billed. `nextScheduledInvoice`: the charges before and after the move go on the order's next scheduled invoice, so the customer gets one invoice for the period. `atChange`: Paid invoices the charges up to the move when the order moves; not built yet, it is refused with 400 `invalid_request`. A move at the start of a billing period bills the same either way. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — An internal label for the migration. Your customers never see it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**order_timings:** `typing.Optional[typing.Sequence[MigrationOrderTimingInput]]` — Up to 1000 timings for single orders, in place of `timing`. An update replaces the whole list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rate_map:** `typing.Optional[typing.Sequence[MigrationRateMapLine]]` — Where kept negotiated pricing carries across rate versions. A rate still present under the same key carries to itself unless explicitly mapped. Each source can appear once. An update replaces the whole list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**skip_blocked:** `typing.Optional[bool]` — Whether orders that can't move with their timing are left on their version, each listed with its reason, instead of needing an `orderTimings` entry or an exclusion. Defaults to `false`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Migration]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one migration, whatever its status.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.retrieve(
+    migration="mig_4Rt8Vn",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">delete</a>(...) -&gt; AsyncHttpResponse[DeletedResource]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Discards a draft migration. Only a draft can be deleted; a committed one is cancelled instead.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.delete(
+    migration="mig_4Rt8Vn",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">update</a>(...) -&gt; AsyncHttpResponse[Migration]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Edits a draft migration, including when it takes effect, and adds a revision. Fields you leave out are kept. Only a draft can be updated.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.update(
+    migration="mig_4Rt8Vn",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**choices:** `typing.Optional[typing.Sequence[MigrationChoiceInput]]` — Up to 1000 keep or drop choices for negotiated pricing entries. Commit needs a choice for every entry of every selected order, from a default or for the order. An update replaces the whole list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**deal_collisions:** `typing.Optional[UpdateMigrationRequestDealCollisions]` — How to handle negotiated prices that collide on the target version. The flag setting asks you which entry to keep for each order. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**invoice_timing:** `typing.Optional[UpdateMigrationRequestInvoiceTiming]` — How a move partway through a billing period is billed. `nextScheduledInvoice`: the charges before and after the move go on the order's next scheduled invoice, so the customer gets one invoice for the period. `atChange`: Paid invoices the charges up to the move when the order moves; not built yet, it is refused with 400 `invalid_request`. A move at the start of a billing period bills the same either way. More values may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — An internal label for the migration. Your customers never see it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**orders:** `typing.Optional[MigrationOrderSelectionInput]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**order_timings:** `typing.Optional[typing.Sequence[MigrationOrderTimingInput]]` — Up to 1000 timings for single orders, in place of `timing`. An update replaces the whole list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**pricing:** `typing.Optional[MigrationPricing]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rate_map:** `typing.Optional[typing.Sequence[MigrationRateMapLine]]` — Where kept negotiated pricing carries across rate versions. A rate still present under the same key carries to itself unless explicitly mapped. Each source can appear once. An update replaces the whole list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**skip_blocked:** `typing.Optional[bool]` — Whether orders that can't move with their timing are left on their version, each listed with its reason, instead of needing an `orderTimings` entry or an exclusion. Defaults to `false`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timing:** `typing.Optional[MigrationTiming]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**to_version:** `typing.Optional[int]` — The version of `pricing` that orders move to. Every selected order is on an earlier version; a migration only goes forward.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">restore</a>(...) -&gt; AsyncHttpResponse[Migration]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Makes an earlier revision of a draft migration its latest revision, so an edit can be undone and redone.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.restore(
+    migration="mig_4Rt8Vn",
+    revision=3,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**revision:** `int` — An earlier revision of this draft. Its content becomes a new, latest revision, so restoring is undone by restoring again.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">preview</a>(...) -&gt; AsyncPager[MigrationPlanOrder, MigrationPreview]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Shows what committing the draft migration would do, for its latest revision. Reading it changes nothing.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.migrations.preview(
+    migration="mig_4Rt8Vn",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">commit</a>(...) -&gt; AsyncHttpResponse[Migration]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Makes a draft migration binding. Send the revision you reviewed: the commit fails with 409 if the draft changed after it. Its status then follows from its dates.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.commit(
+    migration="mig_4Rt8Vn",
+    revision=3,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**revision:** `int` — The revision you reviewed. The commit fails with 409 if the draft has a later revision, so what becomes binding is exactly what you previewed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">cancel</a>(...) -&gt; AsyncHttpResponse[MigrationCancelResult]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Withdraws a committed migration's moves that are not yet in effect, for the orders you list or for all of them. A move already in effect stays; only a later change can move past it. A migration of many orders withdraws its moves in the background, one order at a time: the response shows `orderCounts` as they stand when the cancel is accepted, and the order list shows each move as it is withdrawn. Listed orders with no move to withdraw are ignored and returned in `ignoredOrders`. Listing an order that is not part of the migration answers 400 `reference_not_found`, and a cancel with nothing to withdraw answers 409 `status_conflict`. While the commit is still running, a cancel answers 409 `status_conflict`: retry when it ends.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.migrations.cancel(
+    migration="mig_4Rt8Vn",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**orders:** `typing.Optional[typing.Sequence[str]]` — 1 to 1000 orders whose move to cancel. Without it, every move not yet in effect is cancelled. A move already in effect stays.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.migrations.<a href="src/paid/migrations/client.py">list_orders</a>(...) -&gt; AsyncPager[MigrationOrder, MigrationOrderList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Pages through the orders a migration selected, in order ID order, each with its status and move date. Filter by `status` to follow progress: `failed` lists the orders that changed after the plan and were not moved, each with its `reason`; `skipped` lists the blocked orders left on their version. The list reads the same at any size and while a commit or cancel is still running.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.migrations.list_orders(
+    migration="mig_4Rt8Vn",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**migration:** `str` — The migration's `mig_` ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListOrdersMigrationsRequestStatus]` — Only orders with this status.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## metrics
+<details><summary><code>client.metrics.<a href="src/paid/metrics/client.py">query</a>(...) -&gt; AsyncHttpResponse[MetricsResult]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Aggregates usage events (the `events` view) or credit movements (the `credits` view) over a window: counts, and on `credits` sums of `amount`, split by any field of the view and optionally by hour, day, week or month. Returns one result with every row and no cursor; a query that could return more than 50,000 rows (groups × periods) is refused before it runs with `invalid_request`, `param` naming what to narrow. Reads the narrowest pre-summed table that holds every grouped and filtered field (`eventName` aside), and raw events otherwise, with the window capped at 31 days, or 90 with a customer filter on a read by name; a `credits` query reads the credit ledger's copy, about a minute behind it, with no window cap; a `metadata` query folds the raw events sharing a value of the payload key `key` names into entities, with the window capped at 31 days, or 90 with a customer filter. `readFrom` says which. A read, sent as a POST because the query is a structured body: it creates nothing and is safe to retry.
+
+Needs `Paid-Beta: metrics=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.metrics.query(
+    view="events",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**view:** `str` — The view to read, by the `key` `GET /v1/metrics/views` lists: `events` (usage events), `credits` (credit spends, grants and expiry) or `metadata` (entities: one customer's events sharing a value of the payload key `key` names). More views may be added.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**aggregations:** `typing.Optional[typing.Sequence[MetricsAggregationInput]]` — The figures each row carries, 1 to 10, each pair once. Defaults to `[{ "aggregation": "count" }]`. On `credits`, a `sum` needs one credit currency: filter `creditCurrency` with `eq`, else `invalid_request` naming `aggregations`; or group by `creditCurrency` alone, with `groupLimit` at least the account's number of credit currencies, else `invalid_request` naming `groupLimit`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**elapsed:** `typing.Optional[MetricsElapsed]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at:** `typing.Optional[dt.datetime]` — Exclusive end of the window, on a whole UTC hour and after `startsAt`. Leave it out to end at the first whole UTC hour after `asOf`, so the hour in progress is included.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**filters:** `typing.Optional[typing.Sequence[MetricsFilter]]` — Conditions every counted event or credit movement meets, up to 20, all of which must hold. Any field of the view can be filtered on. On `credits`, no `type` filter reads spends, grants and expiry together.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**granularity:** `typing.Optional[QueryMetricsRequestGranularity]` — The length of each period. Leave it out to treat the whole window as one period. With it, the window holds at most 250 periods.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**group_by:** `typing.Optional[typing.Sequence[str]]` — Fields to split the rows by, up to 20, each once. Any field of the view can be grouped by. Defaults to `[]`: one row per period.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**group_limit:** `typing.Optional[int]` — How many groups to keep, 1 to 10,000 without `granularity` and 1 to 1,000 with it (over is `invalid_request` naming `groupLimit`), ranked by `rankBy`, else by event (or movement) count, largest first, over the whole window, ties broken by the stored value. The rest fold into one remainder row per period, with `remainder: true` and every `group` value null. Defaults to 100. With `groupBy`, (`groupLimit` + 1) × periods can be at most 50,000 rows; over it is `invalid_request` naming `groupLimit`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**key:** `typing.Optional[MetricsKey]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rank_by:** `typing.Optional[MetricsRankBy]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — Inclusive start of the window, on a whole UTC hour. Events count by their `timestamp`, when they happened; credit movements by when billing places them. Leave it out to start at the first hour the view holds data for the account; with `endsAt` left out too, the window is all time. The result's `window` says where it started.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.metrics.<a href="src/paid/metrics/client.py">list_views</a>(...) -&gt; AsyncPager[MetricsView, MetricsViewList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists what a metrics query can read, `events`, `credits` and `metadata`: each view's fields, the aggregations it supports, the field sets its pre-summed tables hold and the granularities it takes.
+
+Needs `Paid-Beta: metrics=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.metrics.list_views()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## meters
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">list</a>(...) -&gt; AsyncPager[Meter, MeterList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists meters, each at its latest version. Archived meters are left out unless `includeArchived` is `true`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.meters.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListMetersRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">create</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a meter at version 1. A meter turns raw events, or the derived events of an enrichment, into measures that a rate card prices. `inputs` names what the meter reads, `outputs.measures` what it calculates, and `outputs.dimensions` how every measure is split so that each value can have its own rate. A rate card names the meter by its `key`, which must be unique and cannot change.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import (
+    CreateMeterOverRawEventsRequest,
+    EventAggregation_Count,
+    EventInput,
+    EventInputs,
+    EventMeasure,
+    EventMeterOutputs,
+    Paid,
+)
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.create(
+    request=CreateMeterOverRawEventsRequest(
+        inputs=EventInputs(
+            events=[
+                EventInput(
+                    event_names=["requests"],
+                    key="request",
+                )
+            ],
+            type="events",
+        ),
+        key="requests",
+        outputs=EventMeterOutputs(
+            measures=[
+                EventMeasure(
+                    aggregation=EventAggregation_Count(),
+                    key="requests",
+                    unit="unit",
+                )
+            ],
+        ),
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `CreateMeterRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one meter at its latest version, archived or not. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.retrieve(
+    meter="meter",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">update</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Changes the meter's `name`, `description` or `metadata`. Only the fields sent change. An update makes no version: to change what the meter calculates, create a version. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.update(
+    meter="meter",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — What the meter is for. Defaults to null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Optional[typing.Dict[str, str]]` — String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — A name for the meter, for people. It has no effect on what is calculated. Defaults to null.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">list_versions</a>(...) -&gt; AsyncPager[Meter, MeterVersionList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the meter's versions in version order, newest first. Each carries its own `createdAt`, the time that version was made. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.meters.list_versions(
+    meter="meter",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">create_version</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates the next version of the meter, from a whole definition (`type: "definition"`) or as a copy of an earlier version (`type: "copy"`). A version is frozen, and it names the exact enrichment version it reads: leave that version out and it reads the latest. A new version calculates from the time it is created and changes no bill until a rate card version names it. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import (
+    CreateMeterVersionRequest_Definition,
+    EventAggregation_Count,
+    EventInput,
+    EventInputs,
+    EventMeasure,
+    EventMeterOutputs,
+    MeterOverRawEventsDefinition,
+    Paid,
+)
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.create_version(
+    meter="meter",
+    request=CreateMeterVersionRequest_Definition(
+        definition=MeterOverRawEventsDefinition(
+            inputs=EventInputs(
+                events=[
+                    EventInput(
+                        event_names=["requests"],
+                        key="request",
+                    )
+                ],
+                type="events",
+            ),
+            outputs=EventMeterOutputs(
+                measures=[
+                    EventMeasure(
+                        aggregation=EventAggregation_Count(),
+                        key="requests",
+                        unit="unit",
+                    )
+                ],
+            ),
+        ),
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `CreateMeterVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">retrieve_version</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the meter as it is at one version, with that version's `createdAt`. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.retrieve_version(
+    meter="meter",
+    version="1",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">backfill_version</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Calculates one meter version over stored events from `startsAt`. A version calculates from the time it is created; this is the only way to calculate it further back, and nothing else starts a backfill. It fails with `invalid_request`, naming `startsAt`, when `startsAt` is further back than the backfill limit, or earlier than the enrichment version it reads is backfilled from. A request whose `startsAt` the version's current backfill already covers, running or ready, answers with the version as it is and starts no work. An earlier `startsAt` replaces a ready or failed backfill, and fails with `status_conflict` while a backfill runs. After `failed`, the same `startsAt` runs again. A backfill changes no bill. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+import datetime
+
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.backfill_version(
+    meter="meter",
+    version="1",
+    starts_at=datetime.datetime.fromisoformat(
+        "2024-01-15 09:30:00+00:00",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `dt.datetime` — The time to calculate the version back to. It can't be further back than the backfill limit, or earlier than what the version it reads is backfilled from.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.meters.<a href="src/paid/meters/client.py">archive</a>(...) -&gt; AsyncHttpResponse[Meter]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Archives the meter, which stops it calculating. It stays readable, because rate cards and invoices name it. A new rate card version cannot name an archived meter, and archiving fails with `resource_in_use` while an active rate card version names it. `{meter}` takes the meter's `mtr_` ID or its `key`.
+
+Needs `Paid-Beta: meters=v1`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.meters.archive(
+    meter="meter",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**meter:** `str` — A Paid ID, external ID or resource key, as supported by the referenced resource.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## RateCards
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list</a>(...) -&gt; AsyncPager[RateCard, RateCardList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists rate cards, newest first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**include_archived:** `typing.Optional[ListRateCardsRequestIncludeArchived]` — Pass `true` to include archived objects.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**product:** `typing.Optional[str]` — Only rate cards for this product.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">create</a>(...) -&gt; AsyncHttpResponse[RateCard]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a rate card with no versions. Its prices go in a version, which you create as a draft and commit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid, PricedIn_Money
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.create(
+    key="exa_api",
+    name="name",
+    priced_in=PricedIn_Money(
+        currency="usd",
+    ),
+    product="prod_7Hc1Za",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**key:** `str` — The rate card's key: 1 to 64 lowercase letters, digits or underscores, unique in the account. It can't change.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — The resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**priced_in:** `PricedIn` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**product:** `str` — The ID of the product the rate card prices.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[RateCard]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one rate card by its key.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.retrieve(
+    rate_card="exa_api",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">update</a>(...) -&gt; AsyncHttpResponse[RateCard]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Renames a rate card. Prices change only through a new version. An archived rate card can't be renamed.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.update(
+    rate_card="exa_api",
+    name="name",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — The resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">archive</a>(...) -&gt; AsyncHttpResponse[RateCard]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Archives the rate card. Orders already on it keep billing through every version, including scheduled ones, but it can't go on new orders or gain versions. A rate card is never deleted. Archiving an archived rate card changes nothing.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.archive(
+    rate_card="exa_api",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list_versions</a>(...) -&gt; AsyncPager[RateCardVersion, RateCardVersionList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the card's versions, newest first, each with its own current status. Filter on `startsAt[lte]` and `status=active` to find the version in effect at a time; that version shows its status now, which can differ from `active`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list_versions(
+    rate_card="exa_api",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at_lte:** `typing.Optional[dt.datetime]` — Only versions that start at or before this instant. With `status=active`, it finds the version in effect then; that version shows its status now, which can be `superseded` or `scheduled`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[ListVersionsRateCardsRequestStatus]` — Only versions with this status. Each returned version shows its own current status, so with `startsAt[lte]` the version found can show a different status than the filter.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">create_version</a>(...) -&gt; AsyncHttpResponse[RateCardVersion]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a draft rate card version. Nothing is binding until you commit it.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.create_version(
+    rate_card="exa_api",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**copied_from:** `typing.Optional[int]` — A version of this card to copy into the draft. The copy is made once and holds everything but `startsAt`: its meters, rates and display name. A version is frozen, so it can't change afterwards.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**display_name:** `typing.Optional[str]` — What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**meters:** `typing.Optional[typing.Sequence[MeterRef]]` — The meter versions the version prices, each meter at most once. Every target's meter is listed. A later version of the card keeps every meter, at the same or a later meter version, and a later meter version keeps each priced measure's key and aggregation, and isn't priced with billing-period tiers.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**modifiers:** `typing.Optional[typing.Sequence[Modifier]]` — The version's modifiers.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rates:** `typing.Optional[typing.Sequence[CreateRateCardVersionRequestRatesItem]]` — The version's rates.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — When the version takes effect. Commit rejects one in the past, or equal to another version's of the card.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">retrieve_version</a>(...) -&gt; AsyncHttpResponse[RateCardVersion]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one version of a rate card, whatever its status.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.retrieve_version(
+    rate_card="exa_api",
+    version="2",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">delete_version</a>(...) -&gt; AsyncHttpResponse[DeletedResource]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Discards a draft rate card version. Only a draft can be deleted; a committed one is cancelled instead.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.delete_version(
+    rate_card="exa_api",
+    version="2",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">update_version</a>(...) -&gt; AsyncHttpResponse[RateCardVersion]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Edits a draft rate card version, including when it takes effect, and adds a revision. Fields you leave out are kept. Only a draft can be updated.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.update_version(
+    rate_card="exa_api",
+    version="2",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**display_name:** `typing.Optional[str]` — What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**meters:** `typing.Optional[typing.Sequence[MeterRef]]` — The meter versions the version prices, each meter at most once. Every target's meter is listed. A later version of the card keeps every meter, at the same or a later meter version, and a later meter version keeps each priced measure's key and aggregation, and isn't priced with billing-period tiers.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**modifiers:** `typing.Optional[typing.Sequence[Modifier]]` — The version's modifiers.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rates:** `typing.Optional[typing.Sequence[UpdateRateCardVersionRequestRatesItem]]` — The version's rates.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — When the version takes effect. Commit rejects one in the past, or equal to another version's of the card.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">restore_version</a>(...) -&gt; AsyncHttpResponse[RateCardVersion]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Makes an earlier revision of a draft rate card version its latest revision, so an edit can be undone and redone.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.restore_version(
+    rate_card="exa_api",
+    version="2",
+    revision=3,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**revision:** `int` — An earlier revision of this draft. Its content becomes a new, latest revision, so restoring is undone by restoring again.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">preview_version</a>(...) -&gt; AsyncPager[RateCardVersionPreviewRate, RateCardVersionPreview]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Shows what committing the draft rate card version would do, for its latest revision: each rate added, changed, unchanged or removed with its price before and after, every error that would stop the commit, and the warnings. Every rate comes on one page, and reading it changes nothing. A draft with errors still answers 200; a version that is already committed answers 409 `status_conflict`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.preview_version(
+    rate_card="exa_api",
+    version="2",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">commit_version</a>(...) -&gt; AsyncHttpResponse[RateCardVersion]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Makes a draft rate card version binding. Send the revision you reviewed: the commit fails with 409 `preview_stale` if the draft changed after it. Two rates that match the same readings equally fail with 400 `ambiguous_match`. The version takes effect on its `startsAt`, which must be in the future and after every earlier version's. The version keeps every meter the earlier versions name, at the same or a later meter version (400 `invalid_request` on `meters` otherwise), and a later meter version keeps each priced measure's key and aggregation (400 `meter_measure_changed`) and isn't priced with billing-period tiers (400 `meter_version_tiered_rate`). When a priced measure has no fallback rate, the response carries a `Paid-Warning: no_fallback_rate` header.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.commit_version(
+    rate_card="exa_api",
+    version="2",
+    revision=3,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**revision:** `int` — The revision you reviewed. The commit fails with 409 if the draft has a later revision, so what becomes binding is exactly what you previewed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">cancel_version</a>(...) -&gt; AsyncHttpResponse[RateCardVersion]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Withdraws a committed rate card version before it takes effect. A version that an order line or a committed migration uses can't be canceled (409 `resource_in_use`, naming what uses it), and neither can one that has taken effect (409 `status_conflict`). Canceling a canceled version changes nothing.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.cancel_version(
+    rate_card="exa_api",
+    version="2",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list_backtests</a>(...) -&gt; AsyncPager[Backtest, BacktestList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists a draft version's backtests, newest first.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list_backtests(
+    rate_card="exa_api",
+    version="2",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">create_backtest</a>(...) -&gt; AsyncHttpResponse[Backtest]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Backtests the draft version's latest revision from `startsAt`. It runs once in the background and stores its results; an edit of the draft marks it stale and never reruns it. Only one backtest runs at a time: a second create while one runs answers 409 `status_conflict`. `startsAt` can't be more than 12 months back or before what the meter versions the draft names have computed back to (400 `invalid_request`, naming `startsAt`). A draft that names a later version of a meter than the versions in effect answers 501 `not_implemented`: backtesting a new meter version is not available yet.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+import datetime
+
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.create_backtest(
+    rate_card="exa_api",
+    version="2",
+    starts_at=datetime.datetime.fromisoformat(
+        "2024-01-15 09:30:00+00:00",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `dt.datetime` — Where the backtest starts. It can't be earlier than what the meter versions the draft names have computed back to.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">retrieve_backtest</a>(...) -&gt; AsyncHttpResponse[Backtest]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one backtest with its status, and `stale` when the draft has changed since it ran.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.rate_cards.retrieve_backtest(
+    rate_card="exa_api",
+    version="2",
+    backtest="bt_5Tn2Wq",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**backtest:** `str` — The backtest's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list_backtest_results</a>(...) -&gt; AsyncPager[BacktestResult, BacktestResultList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Pages through a ready backtest's stored results, one row per customer, billing period and currency, with a summary. For a rate card priced in credits a row has `type` `credits` and holds the credits billed and the credits the draft would have drawn, with the money overage next to them: the overage billed and an estimated draft overage, one figure per billing period. Each row's `negotiatedPricingNotCarried` lists the negotiated pricing entries the draft could not fully carry, with their order, key and the rates they lost. Reading them never computes again. A backtest that is still running or has failed answers 409 `status_conflict`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list_backtest_results(
+    rate_card="exa_api",
+    version="2",
+    backtest="bt_5Tn2Wq",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**backtest:** `str` — The backtest's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list_backtest_customers</a>(...) -&gt; AsyncPager[BacktestCustomer, BacktestCustomerList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Pages through a ready backtest's stored results as one row per customer and currency, with the whole backtest's `billed`, `draft` and `difference`, the change as a percentage, and the billing period in which the customer's bill changes the most, up or down. The customer with the largest change in one period comes first. `minChangePercent` or `minChangeAmount` keeps the customers with at least one billing period that changes by that much (the credits, for a rate card priced in credits); changing it needs no new backtest. Reading never computes again. A backtest that is still running or has failed answers 409 `status_conflict`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list_backtest_customers(
+    rate_card="exa_api",
+    version="2",
+    backtest="bt_5Tn2Wq",
+    min_change_amount=100000,
+    min_change_percent="10",
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `str` — The version number.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**backtest:** `str` — The backtest's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**min_change_amount:** `typing.Optional[int]` — Only customers with at least one billing period whose bill changes by this amount or more, up or down, in minor units. It is compared in the minor units of each row's own currency, so the same number is a different sum in a currency with another number of decimals. On a rate card priced in credits the amount is in whole credits and applies to the credits; the estimated overage is shown, not filtered on. Send this or `minChangePercent`, not both.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**min_change_percent:** `typing.Optional[str]` — Only customers with at least one billing period whose bill changes by this percentage or more, up or down: `"10"` lists a customer that rises 30% in one month and falls in the next. A period that billed nothing counts when the draft charges anything for it. On a rate card priced in credits it applies to the credits; the estimated overage is shown, not filtered on. Send this or `minChangeAmount`, not both.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list_unpriced_usage</a>(...) -&gt; AsyncPager[UnpricedUsage, UnpricedUsageList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the usage on the rate card's orders that no rate of the version in force prices, one row for each version and set of labels (or meter and measure), with its quantity, the number of orders, and when it was first and last seen. This usage is not billed. `startsAt` and `endsAt` select billing periods: a row includes usage from every billing period that overlaps the window, and usage that arrives after its period was billed appears in the period it is billed in. `firstSeenAt` and `lastSeenAt` are when the usage happened. The window is the last 30 days by default, and no longer than 13 months (400 `invalid_request`, naming the field). Usage that no meter reads isn't listed.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+import datetime
+
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list_unpriced_usage(
+    rate_card="exa_api",
+    ends_at=datetime.datetime.fromisoformat(
+        "2027-01-01 00:00:00+00:00",
+    ),
+    starts_at=datetime.datetime.fromisoformat(
+        "2026-12-01 00:00:00+00:00",
+    ),
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at:** `typing.Optional[dt.datetime]` — Exclusive end of the window, after `startsAt`. Leave it out to end now.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — Inclusive start of the window. The window selects billing periods: a row includes usage from every billing period that overlaps it, and usage that arrives after its period was billed appears in the period it is billed in. Leave it out to start 30 days before `endsAt`. The window can't be longer than 13 months.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.rate_cards.<a href="src/paid/rate_cards/client.py">list_unpriced_usage_orders</a>(...) -&gt; AsyncPager[UnpricedUsageOrder, UnpricedUsageOrderList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the orders that sent the usage of one row of the card's usage without a price, with each order's customer, its quantity, and when it was first and last seen. Name the row by its `version`, its `labels` (one by one as `labels[type]=%22research%22`, each value the JSON value exactly as the row lists it, here the string `research`, percent-encoded) or its `meter` and `measure`, exactly as `listUnpricedUsage` returned them, and send the same `startsAt` and `endsAt`. `startsAt` and `endsAt` select billing periods: a row includes usage from every billing period that overlaps the window, and usage that arrives after its period was billed appears in the period it is billed in. The window is the last 30 days by default, and no longer than 13 months (400 `invalid_request`, naming the field). A row with no such usage in the window is an empty list.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+import datetime
+
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.rate_cards.list_unpriced_usage_orders(
+    rate_card="exa_api",
+    version=3,
+    ends_at=datetime.datetime.fromisoformat(
+        "2027-01-01 00:00:00+00:00",
+    ),
+    measure="count",
+    meter="searches",
+    starts_at=datetime.datetime.fromisoformat(
+        "2026-12-01 00:00:00+00:00",
+    ),
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rate_card:** `str` — The rate card's key.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**version:** `int` — The version of the rate card the group is on.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ends_at:** `typing.Optional[dt.datetime]` — Exclusive end of the window, after `startsAt`. Leave it out to end now.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**labels:** `typing.Optional[typing.Dict[str, str]]` — The group's labels, exactly as its row lists them, one for each label, each value as a string of JSON text (percent-encoded in the URL): `labels[type]=%22research%22` (value `"research"`) for the string `research`, `labels[tier]=2` (value `"2"`) for the number 2, `labels[tier]=null` (value `"null"`) for null, `labels[meta]=%7B%22a%22%3A1%7D` (value `{"a":1}`) for an object. A string is in quotes, so `"2"` and `"\"2\""` select different groups. An object keeps the keys and values the row shows; the order of an object's keys doesn't matter. Send each name once. A group with no labels is asked for with none.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**measure:** `typing.Optional[str]` — The key of the group's measure. Send it with `meter`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**meter:** `typing.Optional[str]` — The key of the group's meter, as its row lists it. Send it with `measure`, or neither.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**starts_at:** `typing.Optional[dt.datetime]` — Inclusive start of the window. The window selects billing periods: a row includes usage from every billing period that overlaps it, and usage that arrives after its period was billed appears in the period it is billed in. Leave it out to start 30 days before `endsAt`. The window can't be longer than 13 months.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## RequestLogs
+<details><summary><code>client.request_logs.<a href="src/paid/request_logs/client.py">list</a>(...) -&gt; AsyncPager[RequestLog, RequestLogList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+The requests the account made to the API, newest first, each with what it sent and what Paid answered. Covers the last 24 hours unless `createdAt[gte]` says otherwise, and never more than the 30 days the log keeps.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.request_logs.list(
+    api_key="key_7Rm2Vd",
+    error_code="resource_missing",
+    operation="createCustomer",
+    status=404,
+)
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**api_key:** `typing.Optional[str]` — Requests made with the API key of this Paid ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_gte:** `typing.Optional[dt.datetime]` — Requests received at or after this time. Defaults to 24 hours ago; the log reaches back 30 days.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**created_at_lt:** `typing.Optional[dt.datetime]` — Requests received before this time.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**error_code:** `typing.Optional[str]` — Requests that failed with this error `code`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Requests that sent this `Idempotency-Key`: the original and its replays. Searches all 30 days unless `createdAt[gte]` is set.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**method:** `typing.Optional[ListRequestLogsRequestMethod]` — Requests with this HTTP method.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**operation:** `typing.Optional[str]` — Requests that matched this operation.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**outcome:** `typing.Optional[ListRequestLogsRequestOutcome]` — `succeeded` for a status below 400, `failed` for 400 and above.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[int]` — Requests answered with exactly this HTTP status.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.request_logs.<a href="src/paid/request_logs/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[RequestLog]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+One request by the `Request-Id` its response carried. 404 `resource_missing` once it is older than 30 days.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.request_logs.retrieve(
+    request_log="requestLog",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_log:** `str` — The request's `req_` ID: the `Request-Id` header of its response.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## TaxCodes
+<details><summary><code>client.tax_codes.<a href="src/paid/tax_codes/client.py">list</a>(...) -&gt; AsyncPager[TaxCode, TaxCodeList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the tax provider's catalog of tax codes, sorted by `code`, each with `active` saying whether it is on the account's list. Six software codes (`SW054001`, `SW054003` to `SW054007`) are on every account's list until removed. `active=true` lists only the account's own codes and does not call the provider, so it includes a code the provider has since retired; any other list reads a page of the provider's active codes, and fails with `tax_provider_unavailable` when the provider can't be reached. Search with `query`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.tax_codes.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**active:** `typing.Optional[ListTaxCodesRequestActive]` — `true` lists only the account's own codes, answered without calling the provider. `false` lists only the provider's codes the account doesn't have, so a page may hold fewer than `limit`. Omit it for the provider's whole catalog.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**provider:** `typing.Optional[ListTaxCodesRequestProvider]` — Only codes from this provider.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**query:** `typing.Optional[str]` — Only codes whose `code`, `name` or `description` contains this text.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.tax_codes.<a href="src/paid/tax_codes/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[TaxCode]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one tax code, on the account's list or not: the account's own copy when it has the code, else the provider's active code. A code in neither is `resource_missing`. `{taxCode}` takes the tax code's `code`, spelled exactly as the provider spells it.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.tax_codes.retrieve(
+    tax_code="SW054005",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**tax_code:** `str` — The tax code's `code`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.tax_codes.<a href="src/paid/tax_codes/client.py">update</a>(...) -&gt; AsyncHttpResponse[TaxCode]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds the code to the account's list (`active: true`) or removes it (`active: false`). Adding a code checks it against the provider's catalog and stores the provider's name and description; it fails with `tax_provider_unavailable` when the provider can't be reached. Removing a code fails with `resource_in_use` while a price, the account's default tax code or its discount tax code uses it; the message says which, naming up to 10 products. An update that changes nothing returns the code as it is. `{taxCode}` takes the tax code's `code`, spelled exactly as the provider spells it.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.tax_codes.update(
+    tax_code="SW054005",
+    active=True,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**tax_code:** `str` — The tax code's `code`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**active:** `bool` — `true` adds the code to the account's list, after checking it is an active code in the provider's catalog. `false` removes it; a code that a price, the default or the discount code uses cannot be removed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## TaxSettings
+<details><summary><code>client.tax_settings.<a href="src/paid/tax_settings/client.py">retrieve</a>() -&gt; AsyncHttpResponse[TaxSettings]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the account's tax settings: whether tax is enabled, the connected provider, and the default and discount tax codes. An account that has never saved its settings gets the defaults (`SW054003` and `PD000000`, tax off) with `updatedAt: null`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.tax_settings.retrieve()
 
 ```
 </dd>
@@ -16904,7 +17831,7 @@ client.analytics_experimental.get_experimental_analytics_schema()
 </dl>
 </details>
 
-<details><summary><code>client.analytics_experimental.<a href="src/paid/analytics_experimental/client.py">get_experimental_signals_metadata</a>(...) -&gt; AsyncHttpResponse[SignalsMetadataResponse]</code></summary>
+<details><summary><code>client.tax_settings.<a href="src/paid/tax_settings/client.py">update</a>(...) -&gt; AsyncHttpResponse[TaxSettings]</code></summary>
 <dl>
 <dd>
 
@@ -16916,9 +17843,7 @@ client.analytics_experimental.get_experimental_analytics_schema()
 <dl>
 <dd>
 
-This experimental path is deprecated and is not supported for new integrations. Use `GET /api/v2/analytics/signals/metadata` instead; the old path remains available for existing integrations.
-
-Lists the JSON paths (and their observed types) present in the `data` payload of your signals within a time window (default: last 30 days), grouped by signal name. Use the returned paths in queries against `fact_signal`, e.g. `WHERE data.<path>::String = '...'`. Keys a signal summary can be grouped by are marked `declared` and listed first. The window may be read in whole UTC hours: every hour from the one holding `fromDate` up to the one holding `toDate`, leaving that last hour out when `toDate` is exactly on the hour, so a path seen up to an hour outside the window can be listed. Each path carries a `signals` count of the signals in those hours that carried it only when the window was read in whole hours.
+Changes only the fields sent: `enabled`, `defaultTaxCode` and `discountTaxCode`. `defaultTaxCode` takes any code on the account's list, and `discountTaxCode` any code on the list or `PD000000`: a code in the provider's catalog that isn't on the list is `resource_not_active`, a code in neither is `reference_not_found`, and when the provider can't be reached to tell them apart the update fails with `tax_provider_unavailable`. Turning tax on needs the provider already connected in the dashboard, else `tax_provider_not_connected`; the API never connects one. A change applies to invoices generated afterwards. An update that changes nothing returns the settings as they are.
 </dd>
 </dl>
 </dd>
@@ -16936,9 +17861,11 @@ Lists the JSON paths (and their observed types) present in the `data` payload of
 from paid import Paid
 
 client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
     token="YOUR_TOKEN",
 )
-client.analytics_experimental.get_experimental_signals_metadata()
+client.tax_settings.update()
 
 ```
 </dd>
@@ -16954,7 +17881,7 @@ client.analytics_experimental.get_experimental_signals_metadata()
 <dl>
 <dd>
 
-**signal_name:** `typing.Optional[str]` — Restrict discovery to a single signal name.
+**default_tax_code:** `typing.Optional[str]` — The tax code for a line whose price has no `taxCode` of its own, for every line of a manual invoice, and for a checkout tax estimate. Any code on the account's list (`active: true`). Defaults to `SW054003`; it can be changed but not cleared. A change applies to invoices generated afterwards, including on running orders, and never to issued ones.
     
 </dd>
 </dl>
@@ -16962,7 +17889,7 @@ client.analytics_experimental.get_experimental_signals_metadata()
 <dl>
 <dd>
 
-**from_date:** `typing.Optional[dt.datetime]` — Start of the discovery window. Defaults to 30 days ago.
+**discount_tax_code:** `typing.Optional[str]` — The tax code for every credit line (credits and proration credits), whatever the product's code, sent to the tax provider as a negative amount that lowers the taxable total. Any code on the account's list, or the built-in `PD000000`. Defaults to `PD000000`; it can be changed but not cleared. A change applies to invoices generated afterwards, and never to issued ones.
     
 </dd>
 </dl>
@@ -16970,7 +17897,446 @@ client.analytics_experimental.get_experimental_signals_metadata()
 <dl>
 <dd>
 
-**to_date:** `typing.Optional[dt.datetime]` — End of the discovery window. Defaults to now.
+**enabled:** `typing.Optional[bool]` — `true` to tax invoices generated afterwards through the connected provider, `false` to stop. Turning it on needs the provider already connected in the dashboard; without one it fails with `tax_provider_not_connected`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## currencies
+<details><summary><code>client.currencies.<a href="src/paid/currencies/client.py">list</a>(...) -&gt; AsyncPager[Currency, CurrencyList]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists every currency Paid supports, by code ascending, each with whether the account has it active and whether it is the default. `active: true` lists only the account's active currencies.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+response = client.currencies.list()
+for item in response:
+    yield item
+# alternatively, you can paginate page-by-page
+for page in response.iter_pages():
+    yield page
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**active:** `typing.Optional[ListCurrenciesRequestActive]` — `true` lists only the account's active currencies, `false` only the ones it doesn't have active. Omit it for every currency Paid supports.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cursor:** `typing.Optional[str]` — The `nextCursor` of the previous page. Omit it for the first page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — How many objects to return, 1 to 100. Defaults to 10.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.currencies.<a href="src/paid/currencies/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[Currency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one currency by its lowercase ISO 4217 code, with whether the account has it active and whether it is the default. A code that isn't a currency Paid supports is `resource_missing`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.currencies.retrieve(
+    currency="eur",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**currency:** `str` — The currency's lowercase ISO 4217 code. A code that isn't a currency Paid supports is `resource_missing`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.currencies.<a href="src/paid/currencies/client.py">update</a>(...) -&gt; AsyncHttpResponse[Currency]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Makes a currency active or inactive on the account, or makes it the default. Activating one the account never had adds it. The default currency can't be made inactive (`resource_in_use`), and only an active currency can become the default (`resource_not_active`); send `active: true` with `default: true` to do both. The old default stays active. A change to a live account is copied to its test account. An update that changes nothing returns the currency as it is.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.currencies.update(
+    currency="eur",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**currency:** `str` — The currency's lowercase ISO 4217 code. A code that isn't a currency Paid supports is `resource_missing`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**active:** `typing.Optional[bool]` — `true` makes the currency active, adding it to the account if it was never there. `false` makes it inactive: orders already in it keep billing in it, and new work can't use it. The default currency can't be made inactive.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**default:** `typing.Optional[bool]` — `true` makes the currency the account's default, in place of the current one. It must be active, or be made active in the same request. To change the default, set it on another currency: `false` isn't accepted.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## TestAdvances
+<details><summary><code>client.test_advances.<a href="src/paid/test_advances/client.py">create</a>(...) -&gt; AsyncHttpResponse[TestAdvance]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Bills a test-mode order up to `advanceTo`, ahead of wall time. The advance starts `pending`. Billing waits until it has processed `expectedEvents` of the order's events (billed each on one of the order's fees, or found that it matches none of them), then bills every billing period of the order that ends on or before `advanceTo`, and the advance ends `completed` with the invoices it built. If billing can't by `deadlineAt`, 15 minutes after the advance was created, it ends `incomplete`, and it ends `incomplete` at once if billing refuses it for good, such as when the order was deleted since. A live account is refused with `test_mode_required`, an `order` that isn't an `ord_` ID of the account with `reference_not_found`, a draft order with `resource_not_active`, and an `advanceTo` before today (UTC), after the day after the order's end date, or more than 24 months past the later of today and the order's earliest open billing period with `invalid_request`. Advancing to a day the order already reached bills nothing and completes.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.test_advances.create(
+    advance_to="2027-02-01",
+    expected_events=1200,
+    order="ord_8HqL2xT",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**advance_to:** `str` — The day to advance the order to, `YYYY-MM-DD`. The advance runs to the start of this day in the account's billing timezone (UTC unless the account sets one), and bills every billing period of the order that ends by then. No earlier than today (UTC), no later than the day after the order's end date, and no more than 24 months past the later of today and the order's earliest open billing period.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_events:** `int` — How many of the order's events billing must have processed before it bills anything: every event you have sent for this order so far, whatever its date. An event is processed once billing has either billed it on one of the order's fees or found that it matches none of the order's fees. An event billing can't tie to the order, such as one sent for another customer, is never processed, so the advance waits for it until `deadlineAt`. 0 to 1,000,000.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**order:** `str` — The order to advance, by its `ord_` ID. It must be active, on a test-mode account.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.test_advances.<a href="src/paid/test_advances/client.py">retrieve</a>(...) -&gt; AsyncHttpResponse[TestAdvance]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one test advance by its `tadv_` ID: its `status`, how many of the order's events billing has processed and billed, and the invoices it built. Poll it until `status` is no longer `pending`. An ID of another account is `resource_missing`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from paid import Paid
+
+client = Paid(
+    beta="YOUR_BETA",
+    version="YOUR_VERSION",
+    token="YOUR_TOKEN",
+)
+client.test_advances.retrieve(
+    test_advance="testAdvance",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**test_advance:** `str` — The test advance's `tadv_` ID.
     
 </dd>
 </dl>

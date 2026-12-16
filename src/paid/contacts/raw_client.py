@@ -3,10 +3,11 @@
 import typing
 from json.decoder import JSONDecodeError
 
-from ..core.api_error import ApiError
+from ..core.api_error import ApiError as core_api_error_ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
@@ -15,12 +16,16 @@ from ..errors.conflict_error import ConflictError
 from ..errors.forbidden_error import ForbiddenError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.not_found_error import NotFoundError
+from ..errors.too_many_requests_error import TooManyRequestsError
+from ..errors.unauthorized_error import UnauthorizedError
+from ..types.address_input import AddressInput
+from ..types.api_error import ApiError as types_api_error_ApiError
 from ..types.contact import Contact
-from ..types.contact_billing_address import ContactBillingAddress
-from ..types.contact_list_response import ContactListResponse
-from ..types.empty_response import EmptyResponse
-from ..types.update_contact_request_roles_item import UpdateContactRequestRolesItem
+from ..types.contact_list import ContactList
 from .types.create_contact_request_roles_item import CreateContactRequestRolesItem
+from .types.list_contacts_request_include_archived import ListContactsRequestIncludeArchived
+from .types.list_contacts_request_roles_item import ListContactsRequestRolesItem
+from .types.update_contact_request_roles_item import UpdateContactRequestRolesItem
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -30,56 +35,103 @@ class RawContactsClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    def list_contacts(
+    def list(
         self,
         *,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
+        email: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListContactsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        roles: typing.Optional[
+            typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]
+        ] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[ContactListResponse]:
+    ) -> SyncPager[Contact, ContactList]:
         """
-        Get a list of contacts for the organization
+        Lists contacts, newest first. Filter by `customer`, `roles` or `email`; archived contacts are left out unless `includeArchived=true`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        customer : typing.Optional[str]
+            Only this customer's contacts, by `cus_` ID, `externalId` or alias.
+
+        email : typing.Optional[str]
+            Only contacts with this email, ignoring case.
+
+        include_archived : typing.Optional[ListContactsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        roles : typing.Optional[typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]]
+            Only contacts with any of these roles. Repeat the parameter for more than one: `roles=billing&roles=accountsPayable`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[ContactListResponse]
+        SyncPager[Contact, ContactList]
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            "contacts/",
+            "contacts",
             method="GET",
             params={
+                "cursor": cursor,
+                "customer": customer,
+                "email": email,
+                "includeArchived": include_archived,
                 "limit": limit,
-                "offset": offset,
+                "roles": roles,
             },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ContactListResponse,
+                _parsed_response = typing.cast(
+                    ContactList,
                     parse_obj_as(
-                        type_=ContactListResponse,  # type: ignore
+                        type_=ContactList,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return HttpResponse(response=_response, data=_data)
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+                _get_next = lambda: self.list(
+                    cursor=_parsed_next,
+                    customer=customer,
+                    email=email,
+                    include_archived=include_archived,
+                    limit=limit,
+                    roles=roles,
+                    request_options=request_options,
+                )
+                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
             if _response.status_code == 400:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -88,9 +140,42 @@ class RawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -99,51 +184,69 @@ class RawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def create_contact(
+    def create(
         self,
         *,
-        customer_id: str,
+        customer: str,
         email: str,
+        address: typing.Optional[AddressInput] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[CreateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Contact]:
         """
-        Creates a new contact for the organization
+        Adds a person who receives a customer's invoices or billing alerts. `customer` takes the `cus_` ID, your `externalId` or an alias; an archived customer is refused with `resource_archived`. An `externalId` already held by another contact, archived ones included, returns 409 `resource_exists`.
 
         Parameters
         ----------
-        customer_id : str
+        customer : str
+            The customer the contact belongs to. Requests take the `cus_` ID, your `externalId` or an alias; responses return the `cus_` ID.
 
         email : str
+            Where Paid sends invoices and alerts for this contact.
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+        address : typing.Optional[AddressInput]
 
         external_id : typing.Optional[str]
+            Your ID for the contact, 1 to 255 characters, e.g. a CRM contact ID. Unique among contacts on your account, ignoring letter case.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[CreateContactRequestRolesItem]]
+            What the contact handles. Empty when the contact receives only what an order or invoice names it for. Defaults to empty.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -154,22 +257,24 @@ class RawContactsClient:
             201
         """
         _response = self._client_wrapper.httpx_client.request(
-            "contacts/",
+            "contacts",
             method="POST",
             json={
-                "customerId": customer_id,
-                "firstName": first_name,
-                "lastName": last_name,
+                "customer": customer,
                 "email": email,
-                "phone": phone,
-                "billingAddress": convert_and_respect_annotation_metadata(
-                    object_=billing_address, annotation=typing.Optional[ContactBillingAddress], direction="write"
+                "address": convert_and_respect_annotation_metadata(
+                    object_=address, annotation=typing.Optional[AddressInput], direction="write"
                 ),
                 "externalId": external_id,
+                "firstName": first_name,
+                "lastName": last_name,
+                "metadata": metadata,
+                "phone": phone,
                 "roles": roles,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -188,9 +293,20 @@ class RawContactsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -199,9 +315,42 @@ class RawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -210,27 +359,32 @@ class RawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def get_contact_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+    def retrieve(
+        self, contact: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[Contact]:
         """
-        Get a contact by its ID
+        Retrieves a contact. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -241,7 +395,7 @@ class RawContactsClient:
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            f"contacts/{jsonable_encoder(id)}",
+            f"contacts/{jsonable_encoder(contact)}",
             method="GET",
             request_options=request_options,
         )
@@ -255,13 +409,35 @@ class RawContactsClient:
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 403:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -270,9 +446,31 @@ class RawContactsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -281,55 +479,73 @@ class RawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def update_contact_by_id(
+    def update(
         self,
-        id: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
+        address: typing.Optional[AddressInput] = OMIT,
+        customer: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Contact]:
         """
-        Update a contact by its ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Changes only the fields sent. `customer` can change only while no order or invoice names the contact (400 `resource_in_use`). An archived contact can't be changed (400 `resource_archived`). `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
+        address : typing.Optional[AddressInput]
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
+        customer : typing.Optional[str]
+            Move the contact to another customer. Only while no order or invoice names it (`resource_in_use` otherwise).
 
         email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+            Where Paid sends invoices and alerts for this contact.
 
         external_id : typing.Optional[str]
+            A new ID of your own for the contact, or null to clear it.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the contact's metadata.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+            Replaces the contact's roles; `[]` removes them all.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -340,22 +556,24 @@ class RawContactsClient:
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            f"contacts/{jsonable_encoder(id)}",
-            method="PUT",
+            f"contacts/{jsonable_encoder(contact)}",
+            method="PATCH",
             json={
-                "customerId": customer_id,
+                "address": convert_and_respect_annotation_metadata(
+                    object_=address, annotation=typing.Optional[AddressInput], direction="write"
+                ),
+                "customer": customer,
+                "email": email,
+                "externalId": external_id,
                 "firstName": first_name,
                 "lastName": last_name,
-                "email": email,
+                "metadata": metadata,
                 "phone": phone,
-                "billingAddress": convert_and_respect_annotation_metadata(
-                    object_=billing_address, annotation=typing.Optional[ContactBillingAddress], direction="write"
-                ),
-                "externalId": external_id,
                 "roles": roles,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -374,9 +592,20 @@ class RawContactsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -385,9 +614,9 @@ class RawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -396,80 +625,9 @@ class RawContactsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    def delete_contact_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[EmptyResponse]:
-        """
-        Delete a contact by its ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[EmptyResponse]
-            200
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"contacts/{jsonable_encoder(id)}",
-            method="DELETE",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    EmptyResponse,
-                    parse_obj_as(
-                        type_=EmptyResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -478,9 +636,20 @@ class RawContactsClient:
                 raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -489,126 +658,38 @@ class RawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    def get_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[Contact]:
-        """
-        Get a contact by its external ID
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[Contact]
-            200
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"contacts/external/{jsonable_encoder(external_id)}",
-            method="GET",
-            request_options=request_options,
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
         )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    Contact,
-                    parse_obj_as(
-                        type_=Contact,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    def update_contact_by_external_id(
+    def archive(
         self,
-        external_id_: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
-        first_name: typing.Optional[str] = OMIT,
-        last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Contact]:
         """
-        Update a contact by its external ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Archives a contact. It stays on the orders and invoices that name it but receives nothing more, and can't be added to new ones (`resource_archived`). An order or invoice whose named contacts are all archived sends to its customer's default recipients instead. Archiving an archived contact returns it unchanged. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
-
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
-
-        external_id : typing.Optional[str]
-
-        roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -619,25 +700,12 @@ class RawContactsClient:
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            f"contacts/external/{jsonable_encoder(external_id_)}",
-            method="PUT",
-            json={
-                "customerId": customer_id,
-                "firstName": first_name,
-                "lastName": last_name,
-                "email": email,
-                "phone": phone,
-                "billingAddress": convert_and_respect_annotation_metadata(
-                    object_=billing_address, annotation=typing.Optional[ContactBillingAddress], direction="write"
-                ),
-                "externalId": external_id,
-                "roles": roles,
-            },
+            f"contacts/{jsonable_encoder(contact)}/archive",
+            method="POST",
             headers={
-                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
-            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
@@ -653,9 +721,20 @@ class RawContactsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -664,9 +743,9 @@ class RawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -675,80 +754,9 @@ class RawContactsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    def delete_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[EmptyResponse]:
-        """
-        Delete a contact by its external ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[EmptyResponse]
-            200
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"contacts/external/{jsonable_encoder(external_id)}",
-            method="DELETE",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    EmptyResponse,
-                    parse_obj_as(
-                        type_=EmptyResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -757,9 +765,20 @@ class RawContactsClient:
                 raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -768,73 +787,127 @@ class RawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
 
 class AsyncRawContactsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    async def list_contacts(
+    async def list(
         self,
         *,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
+        email: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListContactsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        roles: typing.Optional[
+            typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]
+        ] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[ContactListResponse]:
+    ) -> AsyncPager[Contact, ContactList]:
         """
-        Get a list of contacts for the organization
+        Lists contacts, newest first. Filter by `customer`, `roles` or `email`; archived contacts are left out unless `includeArchived=true`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        customer : typing.Optional[str]
+            Only this customer's contacts, by `cus_` ID, `externalId` or alias.
+
+        email : typing.Optional[str]
+            Only contacts with this email, ignoring case.
+
+        include_archived : typing.Optional[ListContactsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        roles : typing.Optional[typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]]
+            Only contacts with any of these roles. Repeat the parameter for more than one: `roles=billing&roles=accountsPayable`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[ContactListResponse]
+        AsyncPager[Contact, ContactList]
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            "contacts/",
+            "contacts",
             method="GET",
             params={
+                "cursor": cursor,
+                "customer": customer,
+                "email": email,
+                "includeArchived": include_archived,
                 "limit": limit,
-                "offset": offset,
+                "roles": roles,
             },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ContactListResponse,
+                _parsed_response = typing.cast(
+                    ContactList,
                     parse_obj_as(
-                        type_=ContactListResponse,  # type: ignore
+                        type_=ContactList,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return AsyncHttpResponse(response=_response, data=_data)
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+
+                async def _get_next():
+                    return await self.list(
+                        cursor=_parsed_next,
+                        customer=customer,
+                        email=email,
+                        include_archived=include_archived,
+                        limit=limit,
+                        roles=roles,
+                        request_options=request_options,
+                    )
+
+                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
             if _response.status_code == 400:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -843,9 +916,42 @@ class AsyncRawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -854,51 +960,69 @@ class AsyncRawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def create_contact(
+    async def create(
         self,
         *,
-        customer_id: str,
+        customer: str,
         email: str,
+        address: typing.Optional[AddressInput] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[CreateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Contact]:
         """
-        Creates a new contact for the organization
+        Adds a person who receives a customer's invoices or billing alerts. `customer` takes the `cus_` ID, your `externalId` or an alias; an archived customer is refused with `resource_archived`. An `externalId` already held by another contact, archived ones included, returns 409 `resource_exists`.
 
         Parameters
         ----------
-        customer_id : str
+        customer : str
+            The customer the contact belongs to. Requests take the `cus_` ID, your `externalId` or an alias; responses return the `cus_` ID.
 
         email : str
+            Where Paid sends invoices and alerts for this contact.
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+        address : typing.Optional[AddressInput]
 
         external_id : typing.Optional[str]
+            Your ID for the contact, 1 to 255 characters, e.g. a CRM contact ID. Unique among contacts on your account, ignoring letter case.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[CreateContactRequestRolesItem]]
+            What the contact handles. Empty when the contact receives only what an order or invoice names it for. Defaults to empty.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -909,22 +1033,24 @@ class AsyncRawContactsClient:
             201
         """
         _response = await self._client_wrapper.httpx_client.request(
-            "contacts/",
+            "contacts",
             method="POST",
             json={
-                "customerId": customer_id,
-                "firstName": first_name,
-                "lastName": last_name,
+                "customer": customer,
                 "email": email,
-                "phone": phone,
-                "billingAddress": convert_and_respect_annotation_metadata(
-                    object_=billing_address, annotation=typing.Optional[ContactBillingAddress], direction="write"
+                "address": convert_and_respect_annotation_metadata(
+                    object_=address, annotation=typing.Optional[AddressInput], direction="write"
                 ),
                 "externalId": external_id,
+                "firstName": first_name,
+                "lastName": last_name,
+                "metadata": metadata,
+                "phone": phone,
                 "roles": roles,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -943,9 +1069,20 @@ class AsyncRawContactsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -954,9 +1091,42 @@ class AsyncRawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -965,27 +1135,32 @@ class AsyncRawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def get_contact_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+    async def retrieve(
+        self, contact: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[Contact]:
         """
-        Get a contact by its ID
+        Retrieves a contact. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -996,7 +1171,7 @@ class AsyncRawContactsClient:
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            f"contacts/{jsonable_encoder(id)}",
+            f"contacts/{jsonable_encoder(contact)}",
             method="GET",
             request_options=request_options,
         )
@@ -1010,13 +1185,35 @@ class AsyncRawContactsClient:
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 403:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1025,9 +1222,31 @@ class AsyncRawContactsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1036,55 +1255,73 @@ class AsyncRawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def update_contact_by_id(
+    async def update(
         self,
-        id: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
+        address: typing.Optional[AddressInput] = OMIT,
+        customer: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Contact]:
         """
-        Update a contact by its ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Changes only the fields sent. `customer` can change only while no order or invoice names the contact (400 `resource_in_use`). An archived contact can't be changed (400 `resource_archived`). `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
+        address : typing.Optional[AddressInput]
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
+        customer : typing.Optional[str]
+            Move the contact to another customer. Only while no order or invoice names it (`resource_in_use` otherwise).
 
         email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+            Where Paid sends invoices and alerts for this contact.
 
         external_id : typing.Optional[str]
+            A new ID of your own for the contact, or null to clear it.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the contact's metadata.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+            Replaces the contact's roles; `[]` removes them all.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1095,22 +1332,24 @@ class AsyncRawContactsClient:
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            f"contacts/{jsonable_encoder(id)}",
-            method="PUT",
+            f"contacts/{jsonable_encoder(contact)}",
+            method="PATCH",
             json={
-                "customerId": customer_id,
+                "address": convert_and_respect_annotation_metadata(
+                    object_=address, annotation=typing.Optional[AddressInput], direction="write"
+                ),
+                "customer": customer,
+                "email": email,
+                "externalId": external_id,
                 "firstName": first_name,
                 "lastName": last_name,
-                "email": email,
+                "metadata": metadata,
                 "phone": phone,
-                "billingAddress": convert_and_respect_annotation_metadata(
-                    object_=billing_address, annotation=typing.Optional[ContactBillingAddress], direction="write"
-                ),
-                "externalId": external_id,
                 "roles": roles,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1129,9 +1368,20 @@ class AsyncRawContactsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1140,9 +1390,9 @@ class AsyncRawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1151,80 +1401,9 @@ class AsyncRawContactsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    async def delete_contact_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[EmptyResponse]:
-        """
-        Delete a contact by its ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[EmptyResponse]
-            200
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"contacts/{jsonable_encoder(id)}",
-            method="DELETE",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    EmptyResponse,
-                    parse_obj_as(
-                        type_=EmptyResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1233,9 +1412,20 @@ class AsyncRawContactsClient:
                 raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1244,126 +1434,38 @@ class AsyncRawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    async def get_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[Contact]:
-        """
-        Get a contact by its external ID
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[Contact]
-            200
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"contacts/external/{jsonable_encoder(external_id)}",
-            method="GET",
-            request_options=request_options,
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
         )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    Contact,
-                    parse_obj_as(
-                        type_=Contact,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    async def update_contact_by_external_id(
+    async def archive(
         self,
-        external_id_: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
-        first_name: typing.Optional[str] = OMIT,
-        last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Contact]:
         """
-        Update a contact by its external ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Archives a contact. It stays on the orders and invoices that name it but receives nothing more, and can't be added to new ones (`resource_archived`). An order or invoice whose named contacts are all archived sends to its customer's default recipients instead. Archiving an archived contact returns it unchanged. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
-
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
-
-        external_id : typing.Optional[str]
-
-        roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1374,25 +1476,12 @@ class AsyncRawContactsClient:
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            f"contacts/external/{jsonable_encoder(external_id_)}",
-            method="PUT",
-            json={
-                "customerId": customer_id,
-                "firstName": first_name,
-                "lastName": last_name,
-                "email": email,
-                "phone": phone,
-                "billingAddress": convert_and_respect_annotation_metadata(
-                    object_=billing_address, annotation=typing.Optional[ContactBillingAddress], direction="write"
-                ),
-                "externalId": external_id,
-                "roles": roles,
-            },
+            f"contacts/{jsonable_encoder(contact)}/archive",
+            method="POST",
             headers={
-                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
-            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
@@ -1408,9 +1497,20 @@ class AsyncRawContactsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1419,9 +1519,9 @@ class AsyncRawContactsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1430,80 +1530,9 @@ class AsyncRawContactsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    async def delete_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[EmptyResponse]:
-        """
-        Delete a contact by its external ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[EmptyResponse]
-            200
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"contacts/external/{jsonable_encoder(external_id)}",
-            method="DELETE",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    EmptyResponse,
-                    parse_obj_as(
-                        type_=EmptyResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1512,9 +1541,20 @@ class AsyncRawContactsClient:
                 raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1523,14 +1563,18 @@ class AsyncRawContactsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )

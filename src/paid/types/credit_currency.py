@@ -7,52 +7,69 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .credit_currency_status import CreditCurrencyStatus
+from .credit_currency_object import CreditCurrencyObject
 
 
 class CreditCurrency(UniversalBaseModel):
+    """
+    Your own unit that credits are granted and spent in, such as Framewise credits.
+    """
+
     id: str = pydantic.Field()
     """
-    Unique identifier for this credit currency.
+    The credit currency's ID.
     """
 
-    name: str = pydantic.Field()
+    object: CreditCurrencyObject = pydantic.Field()
     """
-    Human-readable name shown for this credit currency.
-    """
-
-    key: str = pydantic.Field()
-    """
-    Stable machine-readable key for this credit currency. Keys are unique within an organization.
+    The type of object. Always `creditCurrency`.
     """
 
-    status: CreditCurrencyStatus = pydantic.Field()
-    """
-    Whether this credit currency is active or archived.
-    """
-
-    description: typing.Optional[str] = pydantic.Field(default=None)
-    """
-    Optional description for this credit currency.
-    """
-
+    created_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
+    ]
     archived_at: typing_extensions.Annotated[
         typing.Optional[dt.datetime],
         FieldMetadata(alias="archivedAt"),
         pydantic.Field(
-            alias="archivedAt", description="When this credit currency was archived. Null means the currency is active."
+            alias="archivedAt",
+            description="When the credit currency was archived, or null. An archived credit currency is refused for new use; grants already made in it keep spending.",
         ),
     ] = None
-    created_at: typing_extensions.Annotated[
-        dt.datetime,
-        FieldMetadata(alias="createdAt"),
-        pydantic.Field(alias="createdAt", description="When this credit currency was created."),
-    ]
-    updated_at: typing_extensions.Annotated[
-        dt.datetime,
-        FieldMetadata(alias="updatedAt"),
-        pydantic.Field(alias="updatedAt", description="When this credit currency was last updated."),
-    ]
+    description: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    What the credit currency is for, or null.
+    """
+
+    display_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="displayName"),
+        pydantic.Field(
+            alias="displayName",
+            description="The name your customers see, or null to use `name`. Stored and returned; nothing shows it yet.",
+        ),
+    ] = None
+    key: str = pydantic.Field()
+    """
+    Your stable name for the credit currency. Unique on your account, archived credit currencies included, and immutable. Accepted wherever a credit currency is named.
+    """
+
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own.
+    """
+
+    name: str = pydantic.Field()
+    """
+    The credit currency's name, such as Framewise credits.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

@@ -7,31 +7,92 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .contact_billing_address import ContactBillingAddress
+from .address import Address
+from .contact_object import ContactObject
 from .contact_roles_item import ContactRolesItem
 
 
 class Contact(UniversalBaseModel):
-    id: str
-    customer_id: typing_extensions.Annotated[str, FieldMetadata(alias="customerId"), pydantic.Field(alias="customerId")]
-    first_name: typing_extensions.Annotated[str, FieldMetadata(alias="firstName"), pydantic.Field(alias="firstName")]
-    last_name: typing_extensions.Annotated[str, FieldMetadata(alias="lastName"), pydantic.Field(alias="lastName")]
-    email: str
-    phone: typing.Optional[str] = None
-    billing_address: typing_extensions.Annotated[
-        typing.Optional[ContactBillingAddress],
-        FieldMetadata(alias="billingAddress"),
-        pydantic.Field(alias="billingAddress"),
-    ] = None
-    external_id: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="externalId"), pydantic.Field(alias="externalId")
-    ] = None
-    roles: typing.List[ContactRolesItem]
+    """
+    A person at a customer who receives its invoices or billing alerts.
+    """
+
+    id: str = pydantic.Field()
+    """
+    The contact's ID. Use it in an order's or invoice's `billingContacts`.
+    """
+
+    object: ContactObject = pydantic.Field()
+    """
+    The type of object. Always `contact`.
+    """
+
     created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
+    address: typing.Optional[Address] = None
+    archived_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="archivedAt"),
+        pydantic.Field(
+            alias="archivedAt",
+            description="When the contact was archived, or null. An archived contact stays on the orders and invoices that name it but receives nothing, and can't be added to new ones.",
+        ),
+    ] = None
+    customer: str = pydantic.Field()
+    """
+    The `cus_` ID of the customer the contact belongs to.
+    """
+
+    email: str = pydantic.Field()
+    """
+    Where Paid sends invoices and alerts for this contact.
+    """
+
+    external_id: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="externalId"),
+        pydantic.Field(
+            alias="externalId",
+            description="Your ID for the contact, 1 to 255 characters, e.g. a CRM contact ID. Unique among contacts on your account, ignoring letter case.",
+        ),
+    ] = None
+    first_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="firstName"),
+        pydantic.Field(alias="firstName", description="First name, used to greet the contact in emails."),
+    ] = None
+    last_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="lastName"),
+        pydantic.Field(alias="lastName", description="Last name."),
+    ] = None
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    """
+
+    phone: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Phone number.
+    """
+
+    roles: typing.List[ContactRolesItem] = pydantic.Field()
+    """
+    What the contact handles. Empty when the contact receives only what an order or invoice names it for.
+    """
+
     updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
+        dt.datetime,
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
     ]
 
     if IS_PYDANTIC_V2:

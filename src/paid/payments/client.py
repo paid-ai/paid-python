@@ -4,12 +4,14 @@ import datetime as dt
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
 from ..types.payment import Payment
-from ..types.payment_create_status import PaymentCreateStatus
-from ..types.payment_list_response import PaymentListResponse
-from ..types.payment_type import PaymentType
+from ..types.payment_allocation_input import PaymentAllocationInput
+from ..types.payment_list import PaymentList
 from .raw_client import AsyncRawPaymentsClient, RawPaymentsClient
+from .types.create_payment_request_payment_method_type import CreatePaymentRequestPaymentMethodType
+from .types.list_payments_request_payment_method_type import ListPaymentsRequestPaymentMethodType
 from .types.list_payments_request_status import ListPaymentsRequestStatus
 
 # this is used as the default value for optional parameters
@@ -31,40 +33,70 @@ class PaymentsClient:
         """
         return self._raw_client
 
-    def list_payments(
+    def list(
         self,
         *,
+        amount_unallocated_gt: typing.Optional[int] = None,
+        amount_unallocated_gte: typing.Optional[int] = None,
+        amount_unallocated_lt: typing.Optional[int] = None,
+        amount_unallocated_lte: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        payment_method: typing.Optional[str] = None,
+        payment_method_type: typing.Optional[ListPaymentsRequestPaymentMethodType] = None,
+        received_at_gte: typing.Optional[dt.datetime] = None,
+        received_at_lt: typing.Optional[dt.datetime] = None,
         status: typing.Optional[ListPaymentsRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentListResponse:
+    ) -> SyncPager[Payment, PaymentList]:
         """
-        Lists payments for your organization
+        Lists payments, newest first by when they were recorded. Filter on `receivedAt` for when the money arrived. What paid an invoice is the payment allocations list.
 
         Parameters
         ----------
+        amount_unallocated_gt : typing.Optional[int]
+            More than this left to apply. `0` finds every payment with money left.
+
+        amount_unallocated_gte : typing.Optional[int]
+            At least this left to apply.
+
+        amount_unallocated_lt : typing.Optional[int]
+            Less than this left to apply.
+
+        amount_unallocated_lte : typing.Optional[int]
+            At most this left to apply.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        customer : typing.Optional[str]
+            Only this customer's payments: its `cus_` ID, your `externalId`, or one of its aliases.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
+        payment_method : typing.Optional[str]
+            Only payments made with this `pm_` payment method.
 
-        customer_id : typing.Optional[str]
-            Filter by Paid customer ID.
+        payment_method_type : typing.Optional[ListPaymentsRequestPaymentMethodType]
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Filter by your external customer ID.
+        received_at_gte : typing.Optional[dt.datetime]
+            Received at or after this time.
+
+        received_at_lt : typing.Optional[dt.datetime]
+            Received before this time.
 
         status : typing.Optional[ListPaymentsRequestStatus]
-            Filter by payment status.
+            `processing` while the processor works on a charge, `requiresAction` while the buyer owes a 3-D Secure step, `succeeded` once the money is in, `failed` when a charge didn't go through, `voided` once a recorded payment is voided. `failed` and `voided` are final. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentListResponse
+        SyncPager[Payment, PaymentList]
             200
 
         Examples
@@ -72,59 +104,79 @@ class PaymentsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payments.list_payments()
+        response = client.payments.list(
+            customer="cus_W4bT3c",
+        )
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_payments(
+        return self._raw_client.list(
+            amount_unallocated_gt=amount_unallocated_gt,
+            amount_unallocated_gte=amount_unallocated_gte,
+            amount_unallocated_lt=amount_unallocated_lt,
+            amount_unallocated_lte=amount_unallocated_lte,
+            cursor=cursor,
+            customer=customer,
             limit=limit,
-            offset=offset,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
+            payment_method=payment_method,
+            payment_method_type=payment_method_type,
+            received_at_gte=received_at_gte,
+            received_at_lt=received_at_lt,
             status=status,
             request_options=request_options,
         )
-        return _response.data
 
-    def create_payment(
+    def create(
         self,
         *,
         amount: int,
         currency: str,
-        payment_type: PaymentType,
-        customer_id: typing.Optional[str] = OMIT,
-        external_customer_id: typing.Optional[str] = OMIT,
-        payment_date: typing.Optional[dt.datetime] = OMIT,
-        status: typing.Optional[PaymentCreateStatus] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        customer: str,
+        payment_method_type: CreatePaymentRequestPaymentMethodType,
+        allocations: typing.Optional[typing.Sequence[PaymentAllocationInput]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Payment:
         """
-        Records a payment received from a customer, e.g. a bank transfer or check collected outside Paid. Allocate it to invoice lines with the payment allocations endpoints.
+        Records a payment received outside Paid, such as a wire or a check, as `succeeded`. `allocations` applies it to invoices in the same call, all or nothing. Payments through Paid's processor are created by Paid.
 
         Parameters
         ----------
         amount : int
-            Payment amount in cents (minor currency units).
+            What was paid, in minor units of `currency`.
 
         currency : str
-            Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
+            Lowercase ISO 4217 currency code, e.g. `usd`. One of your account's active currencies, or one the customer has an unpaid invoice in (finalized or written off, unpaid or partly paid), even if it is inactive or no longer on your account's list. The invoices of every customer under the same top-level parent count, as they do for `allocations`.
 
-        payment_type : PaymentType
+        customer : str
+            The customer who paid: its `cus_` ID, your `externalId`, or one of its aliases.
 
-        customer_id : typing.Optional[str]
-            Paid customer ID the payment belongs to.
+        payment_method_type : CreatePaymentRequestPaymentMethodType
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Your external customer ID the payment belongs to.
+        allocations : typing.Optional[typing.Sequence[PaymentAllocationInput]]
+            Invoices to apply the payment to, up to 50, in order. All or nothing: if one is refused, nothing is recorded.
 
-        payment_date : typing.Optional[dt.datetime]
-            When the payment was made (ISO 8601). Defaults to the current time.
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
 
-        status : typing.Optional[PaymentCreateStatus]
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Defaults to now; can't be in the future.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Key-value metadata stored on the payment.
+        reference : typing.Optional[str]
+            A check number, wire reference or remittance note, up to 255 characters.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -139,34 +191,39 @@ class PaymentsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payments.create_payment(
-            amount=15000,
-            currency="USD",
-            payment_type="creditCard",
+        client.payments.create(
+            amount=1800000,
+            currency="usd",
+            customer="cus_W4bT3c",
+            payment_method_type="card",
         )
         """
-        _response = self._raw_client.create_payment(
+        _response = self._raw_client.create(
             amount=amount,
             currency=currency,
-            payment_type=payment_type,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
-            payment_date=payment_date,
-            status=status,
+            customer=customer,
+            payment_method_type=payment_method_type,
+            allocations=allocations,
             metadata=metadata,
+            received_at=received_at,
+            reference=reference,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def get_payment(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Payment:
+    def retrieve(self, payment: str, *, request_options: typing.Optional[RequestOptions] = None) -> Payment:
         """
-        Get a payment by its ID
+        Returns one payment. `{payment}` takes the payment's `pay_` ID.
 
         Parameters
         ----------
-        id : str
+        payment : str
+            The payment's `pay_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -181,13 +238,116 @@ class PaymentsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.payments.get_payment(
-            id="id",
+        client.payments.retrieve(
+            payment="payment",
         )
         """
-        _response = self._raw_client.get_payment(id, request_options=request_options)
+        _response = self._raw_client.retrieve(payment, request_options=request_options)
+        return _response.data
+
+    def update(
+        self,
+        payment: str,
+        *,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Payment:
+        """
+        Changes `reference` and `metadata` on any payment, and `receivedAt` on a recorded one. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Only on a recorded payment; can't be in the future.
+
+        reference : typing.Optional[str]
+            A new reference, or `null` to clear it.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Payment
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payments.update(
+            payment="payment",
+        )
+        """
+        _response = self._raw_client.update(
+            payment,
+            metadata=metadata,
+            received_at=received_at,
+            reference=reference,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def void(
+        self,
+        payment: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Payment:
+        """
+        Voids every allocation of a recorded payment, then the payment: its invoices owe what they did before it. Only a succeeded payment you recorded (`processor` is `null`); one through the processor is refunded there. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Payment
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.payments.void(
+            payment="payment",
+        )
+        """
+        _response = self._raw_client.void(payment, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
 
@@ -206,40 +366,70 @@ class AsyncPaymentsClient:
         """
         return self._raw_client
 
-    async def list_payments(
+    async def list(
         self,
         *,
+        amount_unallocated_gt: typing.Optional[int] = None,
+        amount_unallocated_gte: typing.Optional[int] = None,
+        amount_unallocated_lt: typing.Optional[int] = None,
+        amount_unallocated_lte: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        customer_id: typing.Optional[str] = None,
-        external_customer_id: typing.Optional[str] = None,
+        payment_method: typing.Optional[str] = None,
+        payment_method_type: typing.Optional[ListPaymentsRequestPaymentMethodType] = None,
+        received_at_gte: typing.Optional[dt.datetime] = None,
+        received_at_lt: typing.Optional[dt.datetime] = None,
         status: typing.Optional[ListPaymentsRequestStatus] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> PaymentListResponse:
+    ) -> AsyncPager[Payment, PaymentList]:
         """
-        Lists payments for your organization
+        Lists payments, newest first by when they were recorded. Filter on `receivedAt` for when the money arrived. What paid an invoice is the payment allocations list.
 
         Parameters
         ----------
+        amount_unallocated_gt : typing.Optional[int]
+            More than this left to apply. `0` finds every payment with money left.
+
+        amount_unallocated_gte : typing.Optional[int]
+            At least this left to apply.
+
+        amount_unallocated_lt : typing.Optional[int]
+            Less than this left to apply.
+
+        amount_unallocated_lte : typing.Optional[int]
+            At most this left to apply.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        customer : typing.Optional[str]
+            Only this customer's payments: its `cus_` ID, your `externalId`, or one of its aliases.
+
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
+        payment_method : typing.Optional[str]
+            Only payments made with this `pm_` payment method.
 
-        customer_id : typing.Optional[str]
-            Filter by Paid customer ID.
+        payment_method_type : typing.Optional[ListPaymentsRequestPaymentMethodType]
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Filter by your external customer ID.
+        received_at_gte : typing.Optional[dt.datetime]
+            Received at or after this time.
+
+        received_at_lt : typing.Optional[dt.datetime]
+            Received before this time.
 
         status : typing.Optional[ListPaymentsRequestStatus]
-            Filter by payment status.
+            `processing` while the processor works on a charge, `requiresAction` while the buyer owes a 3-D Secure step, `succeeded` once the money is in, `failed` when a charge didn't go through, `voided` once a recorded payment is voided. `failed` and `voided` are final. Expect new values.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        PaymentListResponse
+        AsyncPager[Payment, PaymentList]
             200
 
         Examples
@@ -249,65 +439,86 @@ class AsyncPaymentsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payments.list_payments()
+            response = await client.payments.list(
+                customer="cus_W4bT3c",
+            )
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_payments(
+        return await self._raw_client.list(
+            amount_unallocated_gt=amount_unallocated_gt,
+            amount_unallocated_gte=amount_unallocated_gte,
+            amount_unallocated_lt=amount_unallocated_lt,
+            amount_unallocated_lte=amount_unallocated_lte,
+            cursor=cursor,
+            customer=customer,
             limit=limit,
-            offset=offset,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
+            payment_method=payment_method,
+            payment_method_type=payment_method_type,
+            received_at_gte=received_at_gte,
+            received_at_lt=received_at_lt,
             status=status,
             request_options=request_options,
         )
-        return _response.data
 
-    async def create_payment(
+    async def create(
         self,
         *,
         amount: int,
         currency: str,
-        payment_type: PaymentType,
-        customer_id: typing.Optional[str] = OMIT,
-        external_customer_id: typing.Optional[str] = OMIT,
-        payment_date: typing.Optional[dt.datetime] = OMIT,
-        status: typing.Optional[PaymentCreateStatus] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        customer: str,
+        payment_method_type: CreatePaymentRequestPaymentMethodType,
+        allocations: typing.Optional[typing.Sequence[PaymentAllocationInput]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Payment:
         """
-        Records a payment received from a customer, e.g. a bank transfer or check collected outside Paid. Allocate it to invoice lines with the payment allocations endpoints.
+        Records a payment received outside Paid, such as a wire or a check, as `succeeded`. `allocations` applies it to invoices in the same call, all or nothing. Payments through Paid's processor are created by Paid.
 
         Parameters
         ----------
         amount : int
-            Payment amount in cents (minor currency units).
+            What was paid, in minor units of `currency`.
 
         currency : str
-            Three-letter ISO 4217 currency code. Lowercase is accepted and stored upper-cased.
+            Lowercase ISO 4217 currency code, e.g. `usd`. One of your account's active currencies, or one the customer has an unpaid invoice in (finalized or written off, unpaid or partly paid), even if it is inactive or no longer on your account's list. The invoices of every customer under the same top-level parent count, as they do for `allocations`.
 
-        payment_type : PaymentType
+        customer : str
+            The customer who paid: its `cus_` ID, your `externalId`, or one of its aliases.
 
-        customer_id : typing.Optional[str]
-            Paid customer ID the payment belongs to.
+        payment_method_type : CreatePaymentRequestPaymentMethodType
+            How the money moved, in the same values as a payment method's `type` (`card`, `bankTransfer`; an ACH credit and a wire are both `bankTransfer`), plus `check`, `cash` and `other`, which only recorded payments have. Expect new values.
 
-        external_customer_id : typing.Optional[str]
-            Your external customer ID the payment belongs to.
+        allocations : typing.Optional[typing.Sequence[PaymentAllocationInput]]
+            Invoices to apply the payment to, up to 50, in order. All or nothing: if one is refused, nothing is recorded.
 
-        payment_date : typing.Optional[dt.datetime]
-            When the payment was made (ISO 8601). Defaults to the current time.
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
 
-        status : typing.Optional[PaymentCreateStatus]
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Defaults to now; can't be in the future.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Key-value metadata stored on the payment.
+        reference : typing.Optional[str]
+            A check number, wire reference or remittance note, up to 255 characters.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -324,40 +535,45 @@ class AsyncPaymentsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payments.create_payment(
-                amount=15000,
-                currency="USD",
-                payment_type="creditCard",
+            await client.payments.create(
+                amount=1800000,
+                currency="usd",
+                customer="cus_W4bT3c",
+                payment_method_type="card",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_payment(
+        _response = await self._raw_client.create(
             amount=amount,
             currency=currency,
-            payment_type=payment_type,
-            customer_id=customer_id,
-            external_customer_id=external_customer_id,
-            payment_date=payment_date,
-            status=status,
+            customer=customer,
+            payment_method_type=payment_method_type,
+            allocations=allocations,
             metadata=metadata,
+            received_at=received_at,
+            reference=reference,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def get_payment(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Payment:
+    async def retrieve(self, payment: str, *, request_options: typing.Optional[RequestOptions] = None) -> Payment:
         """
-        Get a payment by its ID
+        Returns one payment. `{payment}` takes the payment's `pay_` ID.
 
         Parameters
         ----------
-        id : str
+        payment : str
+            The payment's `pay_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -374,17 +590,138 @@ class AsyncPaymentsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.payments.get_payment(
-                id="id",
+            await client.payments.retrieve(
+                payment="payment",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.get_payment(id, request_options=request_options)
+        _response = await self._raw_client.retrieve(payment, request_options=request_options)
+        return _response.data
+
+    async def update(
+        self,
+        payment: str,
+        *,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        received_at: typing.Optional[dt.datetime] = OMIT,
+        reference: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Payment:
+        """
+        Changes `reference` and `metadata` on any payment, and `receivedAt` on a recorded one. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        received_at : typing.Optional[dt.datetime]
+            When the money arrived. Only on a recorded payment; can't be in the future.
+
+        reference : typing.Optional[str]
+            A new reference, or `null` to clear it.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Payment
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.payments.update(
+                payment="payment",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.update(
+            payment,
+            metadata=metadata,
+            received_at=received_at,
+            reference=reference,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def void(
+        self,
+        payment: str,
+        *,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Payment:
+        """
+        Voids every allocation of a recorded payment, then the payment: its invoices owe what they did before it. Only a succeeded payment you recorded (`processor` is `null`); one through the processor is refunded there. `{payment}` takes the payment's `pay_` ID.
+
+        Parameters
+        ----------
+        payment : str
+            The payment's `pay_` ID.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Payment
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.payments.void(
+                payment="payment",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.void(
+            payment, idempotency_key=idempotency_key, request_options=request_options
+        )
         return _response.data

@@ -7,35 +7,90 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .customer_alias_object import CustomerAliasObject
 
 
 class CustomerAlias(UniversalBaseModel):
-    alias: str = pydantic.Field()
     """
-    Alternate external identifier that resolves to the customer.
+    Another of your IDs for a customer, or for one unit inside it, for a system that can't store Paid's IDs.
     """
 
-    customer_id: typing_extensions.Annotated[
-        str,
-        FieldMetadata(alias="customerId"),
-        pydantic.Field(alias="customerId", description="Paid customer display ID this alias resolves to."),
+    id: str = pydantic.Field()
+    """
+    The alias's ID.
+    """
+
+    object: CustomerAliasObject = pydantic.Field()
+    """
+    The type of object. Always `customerAlias`.
+    """
+
+    created_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
-    customer_unit_external_id: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="customerUnitExternalId"),
+    archived_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="archivedAt"),
         pydantic.Field(
-            alias="customerUnitExternalId",
-            description="Your id of the customer unit signals carrying this alias land on: the unit the alias was created under, or the customer's root unit for a customer-level alias. `null` only while the customer has no root unit.",
+            alias="archivedAt",
+            description="When the alias was archived, or null. Archiving is a label: an archived alias still resolves, and usage sent under it still lands on the customer.",
         ),
     ] = None
-    name: typing.Optional[str] = None
-    description: typing.Optional[str] = None
-    created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
+    customer: str = pydantic.Field()
+    """
+    The customer the alias belongs to, by its `cus_` ID.
+    """
+
+    customer_unit: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="customerUnit"),
+        pydantic.Field(
+            alias="customerUnit",
+            description="The unit of the customer that usage sent under the alias lands on, by its `cu_` ID, or null when the alias is for the whole customer.",
+        ),
+    ] = None
+    first_used_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="firstUsedAt"),
+        pydantic.Field(
+            alias="firstUsedAt",
+            description="When usage was first recorded under this value, or null while none has been. It can be earlier than `createdAt`: usage sent under the value before this alias existed counts, such as a signal held and then released, or an earlier alias of the same value. It lags as `used` does; for aliases used before Paid recorded it, the time is approximate.",
+        ),
+    ] = None
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own.
+    """
+
+    source: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Your label for the system that sends under this alias, or null.
+    """
+
+    system_managed: typing_extensions.Annotated[
+        bool,
+        FieldMetadata(alias="systemManaged"),
+        pydantic.Field(
+            alias="systemManaged",
+            description="Whether Paid made the alias: when a customer's `externalId` changed, keeping the old ID working, or from a SalesBricks buyer. A system-managed alias can't be updated, archived, unarchived or deleted.",
+        ),
     ]
-    updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
-    ]
+    used: bool = pydantic.Field()
+    """
+    Whether usage has been recorded under the alias's value: true once `firstUsedAt` is set. Naming the customer by the alias in an API call doesn't count. It is usually a few minutes behind; usage recorded late (repaired, or released from hold after the alias was created) can take up to a day, and usage recorded more than three days after it happened is counted only when Paid next runs a full catch-up. A used alias can't be deleted; delete checks recorded usage itself and never waits for `used`.
+    """
+
+    value: str = pydantic.Field()
+    """
+    Your other ID for the customer, unique across your account ignoring letter case, among aliases, customer external IDs and unit IDs. Usage sent under it lands on the customer, or on `customerUnit`. Can't change.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

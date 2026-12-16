@@ -7,22 +7,20 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
-        DeleteCustomerUnitAliasByExternalIdResponse,
-        DeleteCustomerUnitAliasByKeyResponse,
-        DeleteCustomerUnitAliasResponse,
-        ListCustomerUnitsByExternalIdRequestStatus,
-        ListCustomerUnitsRequestStatus,
-        ListCustomersRequestCreationState,
-        ListCustomersRequestStatus,
+        CreateCustomerRequestTaxExemptStatus,
+        ListCustomersRequestExpandItem,
+        ListCustomersRequestIncludeArchived,
+        RetrieveCustomersRequestExpandItem,
+        SearchCustomersRequestFiltersItem,
+        UpdateCustomerRequestTaxExemptStatus,
     )
 _dynamic_imports: typing.Dict[str, str] = {
-    "DeleteCustomerUnitAliasByExternalIdResponse": ".types",
-    "DeleteCustomerUnitAliasByKeyResponse": ".types",
-    "DeleteCustomerUnitAliasResponse": ".types",
-    "ListCustomerUnitsByExternalIdRequestStatus": ".types",
-    "ListCustomerUnitsRequestStatus": ".types",
-    "ListCustomersRequestCreationState": ".types",
-    "ListCustomersRequestStatus": ".types",
+    "CreateCustomerRequestTaxExemptStatus": ".types",
+    "ListCustomersRequestExpandItem": ".types",
+    "ListCustomersRequestIncludeArchived": ".types",
+    "RetrieveCustomersRequestExpandItem": ".types",
+    "SearchCustomersRequestFiltersItem": ".types",
+    "UpdateCustomerRequestTaxExemptStatus": ".types",
 }
 
 
@@ -48,11 +46,10 @@ def __dir__():
 
 
 __all__ = [
-    "DeleteCustomerUnitAliasByExternalIdResponse",
-    "DeleteCustomerUnitAliasByKeyResponse",
-    "DeleteCustomerUnitAliasResponse",
-    "ListCustomerUnitsByExternalIdRequestStatus",
-    "ListCustomerUnitsRequestStatus",
-    "ListCustomersRequestCreationState",
-    "ListCustomersRequestStatus",
+    "CreateCustomerRequestTaxExemptStatus",
+    "ListCustomersRequestExpandItem",
+    "ListCustomersRequestIncludeArchived",
+    "RetrieveCustomersRequestExpandItem",
+    "SearchCustomersRequestFiltersItem",
+    "UpdateCustomerRequestTaxExemptStatus",
 ]

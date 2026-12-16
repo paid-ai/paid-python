@@ -6,10 +6,27 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import ListInvoicesRequestPaymentStatus, ListInvoicesRequestStatus
+    from .types import (
+        CreateInvoiceRequestPaymentTerms,
+        ListInvoicesRequestOverdue,
+        ListInvoicesRequestPaymentStatus,
+        ListInvoicesRequestSource,
+        ListInvoicesRequestStatus,
+        ListLinesInvoicesRequestExpandItem,
+        PreviewInvoicesRequestExpandItem,
+        SearchInvoicesRequestFiltersItem,
+        UpdateInvoiceRequestPaymentTerms,
+    )
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateInvoiceRequestPaymentTerms": ".types",
+    "ListInvoicesRequestOverdue": ".types",
     "ListInvoicesRequestPaymentStatus": ".types",
+    "ListInvoicesRequestSource": ".types",
     "ListInvoicesRequestStatus": ".types",
+    "ListLinesInvoicesRequestExpandItem": ".types",
+    "PreviewInvoicesRequestExpandItem": ".types",
+    "SearchInvoicesRequestFiltersItem": ".types",
+    "UpdateInvoiceRequestPaymentTerms": ".types",
 }
 
 
@@ -34,4 +51,14 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["ListInvoicesRequestPaymentStatus", "ListInvoicesRequestStatus"]
+__all__ = [
+    "CreateInvoiceRequestPaymentTerms",
+    "ListInvoicesRequestOverdue",
+    "ListInvoicesRequestPaymentStatus",
+    "ListInvoicesRequestSource",
+    "ListInvoicesRequestStatus",
+    "ListLinesInvoicesRequestExpandItem",
+    "PreviewInvoicesRequestExpandItem",
+    "SearchInvoicesRequestFiltersItem",
+    "UpdateInvoiceRequestPaymentTerms",
+]

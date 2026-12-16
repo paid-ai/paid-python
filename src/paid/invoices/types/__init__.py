@@ -6,11 +6,25 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .create_invoice_request_payment_terms import CreateInvoiceRequestPaymentTerms
+    from .list_invoices_request_overdue import ListInvoicesRequestOverdue
     from .list_invoices_request_payment_status import ListInvoicesRequestPaymentStatus
+    from .list_invoices_request_source import ListInvoicesRequestSource
     from .list_invoices_request_status import ListInvoicesRequestStatus
+    from .list_lines_invoices_request_expand_item import ListLinesInvoicesRequestExpandItem
+    from .preview_invoices_request_expand_item import PreviewInvoicesRequestExpandItem
+    from .search_invoices_request_filters_item import SearchInvoicesRequestFiltersItem
+    from .update_invoice_request_payment_terms import UpdateInvoiceRequestPaymentTerms
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateInvoiceRequestPaymentTerms": ".create_invoice_request_payment_terms",
+    "ListInvoicesRequestOverdue": ".list_invoices_request_overdue",
     "ListInvoicesRequestPaymentStatus": ".list_invoices_request_payment_status",
+    "ListInvoicesRequestSource": ".list_invoices_request_source",
     "ListInvoicesRequestStatus": ".list_invoices_request_status",
+    "ListLinesInvoicesRequestExpandItem": ".list_lines_invoices_request_expand_item",
+    "PreviewInvoicesRequestExpandItem": ".preview_invoices_request_expand_item",
+    "SearchInvoicesRequestFiltersItem": ".search_invoices_request_filters_item",
+    "UpdateInvoiceRequestPaymentTerms": ".update_invoice_request_payment_terms",
 }
 
 
@@ -35,4 +49,14 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["ListInvoicesRequestPaymentStatus", "ListInvoicesRequestStatus"]
+__all__ = [
+    "CreateInvoiceRequestPaymentTerms",
+    "ListInvoicesRequestOverdue",
+    "ListInvoicesRequestPaymentStatus",
+    "ListInvoicesRequestSource",
+    "ListInvoicesRequestStatus",
+    "ListLinesInvoicesRequestExpandItem",
+    "PreviewInvoicesRequestExpandItem",
+    "SearchInvoicesRequestFiltersItem",
+    "UpdateInvoiceRequestPaymentTerms",
+]

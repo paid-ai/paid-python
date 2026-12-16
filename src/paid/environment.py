@@ -4,4 +4,4 @@ import enum
 
 
 class PaidEnvironment(enum.Enum):
-    DEFAULT = "https://api.agentpaid.io/api/v2"
+    DEFAULT = "https://api.paid.ai/v1"

@@ -2,4 +2,4 @@
 
 import typing
 
-WebhookDeliveryStatus = typing.Union[typing.Literal["success", "failed"], typing.Any]
+WebhookDeliveryStatus = typing.Union[typing.Literal["pending", "succeeded", "failed", "cancelled"], typing.Any]

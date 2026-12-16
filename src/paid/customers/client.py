@@ -4,42 +4,19 @@ import datetime as dt
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
-from ..types.credit_balance_list_response import CreditBalanceListResponse
+from ..types.address_input import AddressInput
 from ..types.customer import Customer
-from ..types.customer_alias import CustomerAlias
-from ..types.customer_alias_list_response import CustomerAliasListResponse
-from ..types.customer_api_key import CustomerApiKey
-from ..types.customer_api_key_created import CustomerApiKeyCreated
-from ..types.customer_api_key_list import CustomerApiKeyList
-from ..types.customer_billing_address_input import CustomerBillingAddressInput
-from ..types.customer_creation_state import CustomerCreationState
-from ..types.customer_funding_instructions import CustomerFundingInstructions
-from ..types.customer_list_response import CustomerListResponse
-from ..types.customer_state import CustomerState
-from ..types.customer_unit import CustomerUnit
-from ..types.customer_unit_by_key import CustomerUnitByKey
-from ..types.customer_unit_cap_end_response import CustomerUnitCapEndResponse
-from ..types.customer_unit_cap_response import CustomerUnitCapResponse
-from ..types.customer_unit_cap_schedule_input import CustomerUnitCapScheduleInput
-from ..types.customer_unit_cap_set_frequency import CustomerUnitCapSetFrequency
-from ..types.customer_unit_cap_set_response import CustomerUnitCapSetResponse
-from ..types.customer_unit_created_under_parent import CustomerUnitCreatedUnderParent
-from ..types.customer_unit_list_response import CustomerUnitListResponse
-from ..types.customer_unit_spend_response import CustomerUnitSpendResponse
-from ..types.customer_user import CustomerUser
-from ..types.customer_user_status import CustomerUserStatus
-from ..types.empty_response import EmptyResponse
-from ..types.grant_customer_credits_response import GrantCustomerCreditsResponse
-from ..types.pending_credit_consumption_list_response import PendingCreditConsumptionListResponse
+from ..types.customer_list import CustomerList
+from ..types.customer_tax_id import CustomerTaxId
 from .raw_client import AsyncRawCustomersClient, RawCustomersClient
-from .types.delete_customer_unit_alias_by_external_id_response import DeleteCustomerUnitAliasByExternalIdResponse
-from .types.delete_customer_unit_alias_by_key_response import DeleteCustomerUnitAliasByKeyResponse
-from .types.delete_customer_unit_alias_response import DeleteCustomerUnitAliasResponse
-from .types.list_customer_units_by_external_id_request_status import ListCustomerUnitsByExternalIdRequestStatus
-from .types.list_customer_units_request_status import ListCustomerUnitsRequestStatus
-from .types.list_customers_request_creation_state import ListCustomersRequestCreationState
-from .types.list_customers_request_status import ListCustomersRequestStatus
+from .types.create_customer_request_tax_exempt_status import CreateCustomerRequestTaxExemptStatus
+from .types.list_customers_request_expand_item import ListCustomersRequestExpandItem
+from .types.list_customers_request_include_archived import ListCustomersRequestIncludeArchived
+from .types.retrieve_customers_request_expand_item import RetrieveCustomersRequestExpandItem
+from .types.search_customers_request_filters_item import SearchCustomersRequestFiltersItem
+from .types.update_customer_request_tax_exempt_status import UpdateCustomerRequestTaxExemptStatus
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -60,52 +37,56 @@ class CustomersClient:
         """
         return self._raw_client
 
-    def list_customers(
+    def list(
         self,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        name: typing.Optional[str] = None,
-        status: typing.Optional[ListCustomersRequestStatus] = None,
-        creation_state: typing.Optional[ListCustomersRequestCreationState] = None,
-        created_at_from: typing.Optional[str] = None,
-        created_at_to: typing.Optional[str] = None,
+        cursor: typing.Optional[str] = None,
+        email: typing.Optional[str] = None,
+        expand: typing.Optional[
+            typing.Union[ListCustomersRequestExpandItem, typing.Sequence[ListCustomersRequestExpandItem]]
+        ] = None,
         external_id: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListCustomersRequestIncludeArchived] = None,
+        limit: typing.Optional[int] = None,
+        parent: typing.Optional[str] = None,
+        segment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerListResponse:
+    ) -> SyncPager[Customer, CustomerList]:
         """
-        Get a list of customers for the organization
+        Lists customers newest first. Archived customers are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        email : typing.Optional[str]
+            Only customers with this email, ignoring case.
 
-        name : typing.Optional[str]
-            Search by customer name (case-insensitive, matches anywhere in the name).
-
-        status : typing.Optional[ListCustomersRequestStatus]
-            Filter by customer status. churned: customers marked as churned. active: everyone else.
-
-        creation_state : typing.Optional[ListCustomersRequestCreationState]
-            Filter by creation state: draft or active.
-
-        created_at_from : typing.Optional[str]
-            Only customers created on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-
-        created_at_to : typing.Optional[str]
-            Only customers created on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+        expand : typing.Optional[typing.Union[ListCustomersRequestExpandItem, typing.Sequence[ListCustomersRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
 
         external_id : typing.Optional[str]
-            Filter by your external customer ID (exact match).
+            Only the customer with this external ID, ignoring case.
+
+        include_archived : typing.Optional[ListCustomersRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        parent : typing.Optional[str]
+            Only the direct children of this customer, by `cus_` ID, `externalId` or alias.
+
+        segment : typing.Optional[str]
+            Only customers in this segment, by key or `seg_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerListResponse
+        SyncPager[Customer, CustomerList]
             200
 
         Examples
@@ -113,1571 +94,414 @@ class CustomersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.customers.list_customers()
+        response = client.customers.list()
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_customers(
-            limit=limit,
-            offset=offset,
-            name=name,
-            status=status,
-            creation_state=creation_state,
-            created_at_from=created_at_from,
-            created_at_to=created_at_to,
+        return self._raw_client.list(
+            cursor=cursor,
+            email=email,
+            expand=expand,
             external_id=external_id,
+            include_archived=include_archived,
+            limit=limit,
+            parent=parent,
+            segment=segment,
             request_options=request_options,
         )
-        return _response.data
 
-    def create_customer(
+    def create(
         self,
         *,
         name: str,
-        legal_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        website: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
-        creation_state: typing.Optional[CustomerCreationState] = OMIT,
-        vat_number: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        default_currency: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> Customer:
-        """
-        Creates a new customer for the organization. `externalId` shares one set of ids with customer unit ids and aliases, unique across the organization and ignoring letter case: an external id that another customer already holds as a unit id or alias, or as its external id in another case, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE`. The same id in the same case is `400 DUPLICATE_EXTERNAL_ID`, as before.
-
-        Parameters
-        ----------
-        name : str
-
-        legal_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        website : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        billing_address : typing.Optional[CustomerBillingAddressInput]
-
-        creation_state : typing.Optional[CustomerCreationState]
-
-        vat_number : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        default_currency : typing.Optional[str]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer(
-            name="name",
-        )
-        """
-        _response = self._raw_client.create_customer(
-            name=name,
-            legal_name=legal_name,
-            email=email,
-            phone=phone,
-            website=website,
-            external_id=external_id,
-            billing_address=billing_address,
-            creation_state=creation_state,
-            vat_number=vat_number,
-            metadata=metadata,
-            default_currency=default_currency,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def list_customer_aliases(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        List alternate external identifiers that resolve to a customer by Paid display ID.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_aliases(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.list_customer_aliases(
-            id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_alias(
-        self,
-        id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Create an alternate external identifier for a customer by Paid display ID. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE` (an exact match keeps its older code, `ALIAS_CONFLICTS_WITH_CUSTOMER_EXTERNAL_ID` or `CUSTOMER_ALIAS_ALREADY_EXISTS`).
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_alias(
-            id="cus_abc123",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.create_customer_alias(
-            id, alias=alias, name=name, description=description, request_options=request_options
-        )
-        return _response.data
-
-    def delete_customer_alias(
-        self, id: str, alias: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Remove an alternate external identifier from a customer by Paid display ID.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        alias : str
-            Customer alias value.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_alias(
-            id="cus_abc123",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.delete_customer_alias(id, alias, request_options=request_options)
-        return _response.data
-
-    def get_customer_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Customer:
-        """
-        Get a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `GET /api/v2/customers/external/{externalId}`.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_by_id(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.get_customer_by_id(id, request_options=request_options)
-        return _response.data
-
-    def update_customer_by_id(
-        self,
-        id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        legal_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        website: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
-        creation_state: typing.Optional[CustomerCreationState] = OMIT,
-        churn_date: typing.Optional[dt.datetime] = OMIT,
-        vat_number: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> Customer:
-        """
-        Update a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `PUT /api/v2/customers/external/{externalId}`. Changing `externalId` follows the organization-wide id rule: a new id that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, ignoring letter case, is refused with `409 EXTERNAL_ID_IN_USE`; the same id in the same case stays `400 DUPLICATE_EXTERNAL_ID`. When the id changes, the previous id is kept as an alias of the customer, so signals that still use it keep resolving to it.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        name : typing.Optional[str]
-
-        legal_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        website : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        billing_address : typing.Optional[CustomerBillingAddressInput]
-
-        creation_state : typing.Optional[CustomerCreationState]
-
-        churn_date : typing.Optional[dt.datetime]
-
-        vat_number : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.update_customer_by_id(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.update_customer_by_id(
-            id,
-            name=name,
-            legal_name=legal_name,
-            email=email,
-            phone=phone,
-            website=website,
-            external_id=external_id,
-            billing_address=billing_address,
-            creation_state=creation_state,
-            churn_date=churn_date,
-            vat_number=vat_number,
-            metadata=metadata,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def delete_customer_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_by_id(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.delete_customer_by_id(id, request_options=request_options)
-        return _response.data
-
-    def get_customer_state_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerState:
-        """
-        Get the current customer state by Paid display ID
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerState
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_state_by_id(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.get_customer_state_by_id(id, request_options=request_options)
-        return _response.data
-
-    def list_customer_aliases_by_external_id(
-        self,
-        external_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        List alternate external identifiers that resolve to a customer by external ID.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_aliases_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.list_customer_aliases_by_external_id(
-            external_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_alias_by_external_id(
-        self,
-        external_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Create an alternate external identifier for a customer by external ID. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE` (an exact match keeps its older code, `ALIAS_CONFLICTS_WITH_CUSTOMER_EXTERNAL_ID` or `CUSTOMER_ALIAS_ALREADY_EXISTS`).
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_alias_by_external_id(
-            external_id="customer_123",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.create_customer_alias_by_external_id(
-            external_id, alias=alias, name=name, description=description, request_options=request_options
-        )
-        return _response.data
-
-    def delete_customer_alias_by_external_id(
-        self, external_id: str, alias: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Remove an alternate external identifier from a customer by external ID.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        alias : str
-            Customer alias value.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_alias_by_external_id(
-            external_id="customer_123",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.delete_customer_alias_by_external_id(
-            external_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    def get_customer_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> Customer:
-        """
-        Get a customer by external ID
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.get_customer_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    def update_customer_by_external_id(
-        self,
-        external_id_: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        legal_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        website: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
-        creation_state: typing.Optional[CustomerCreationState] = OMIT,
-        churn_date: typing.Optional[dt.datetime] = OMIT,
-        vat_number: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> Customer:
-        """
-        Update a customer by external ID. Changing `externalId` follows the organization-wide id rule: a new id that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, ignoring letter case, is refused with `409 EXTERNAL_ID_IN_USE`; the same id in the same case stays `400 DUPLICATE_EXTERNAL_ID`. When the id changes, the previous id is kept as an alias of the customer, so signals that still use it keep resolving to it.
-
-        Parameters
-        ----------
-        external_id_ : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        name : typing.Optional[str]
-
-        legal_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        website : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        billing_address : typing.Optional[CustomerBillingAddressInput]
-
-        creation_state : typing.Optional[CustomerCreationState]
-
-        churn_date : typing.Optional[dt.datetime]
-
-        vat_number : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.update_customer_by_external_id(
-            external_id_="customer_123",
-        )
-        """
-        _response = self._raw_client.update_customer_by_external_id(
-            external_id_,
-            name=name,
-            legal_name=legal_name,
-            email=email,
-            phone=phone,
-            website=website,
-            external_id=external_id,
-            billing_address=billing_address,
-            creation_state=creation_state,
-            churn_date=churn_date,
-            vat_number=vat_number,
-            metadata=metadata,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def delete_customer_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.delete_customer_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    def get_customer_state_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerState:
-        """
-        Primary integration endpoint for agents and programmatic clients using their own customer IDs. Use the value you stored on `customer.externalId`, for example `customer_123`.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerState
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_state_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.get_customer_state_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    def get_customer_credit_balances(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CreditBalanceListResponse:
-        """
-        Get current customer credit balances grouped by currency for a Paid customer display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/balances`.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CreditBalanceListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_credit_balances(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.get_customer_credit_balances(id, request_options=request_options)
-        return _response.data
-
-    def grant_customer_credits(
-        self,
-        id: str,
-        *,
-        credit_currency_key: str,
-        amount: float,
-        starts_at: typing.Optional[dt.datetime] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        idempotency_key: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> GrantCustomerCreditsResponse:
-        """
-        Immediately grant credits to a customer using an active credit currency key.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        credit_currency_key : str
-            Stable machine-readable key for the active credit currency to grant.
-
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
-
-        starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
-
-        expires_at : typing.Optional[dt.datetime]
-            When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
-
-        idempotency_key : typing.Optional[str]
-            Unique key for this grant within your organization. A retry with the same key and request body returns the original grant with `created: false` instead of granting again. Reusing a key for a different customer or request body returns 409.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        GrantCustomerCreditsResponse
-            201
-
-        Examples
-        --------
-        import datetime
-
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.grant_customer_credits(
-            id="cus_abc123",
-            credit_currency_key="api_credits",
-            amount=10000.0,
-            starts_at=datetime.datetime.fromisoformat(
-                "2026-06-05 12:00:00+00:00",
-            ),
-            expires_at=datetime.datetime.fromisoformat(
-                "2026-12-31 23:59:59+00:00",
-            ),
-            idempotency_key="grant_acme_2026-06-05",
-        )
-        """
-        _response = self._raw_client.grant_customer_credits(
-            id,
-            credit_currency_key=credit_currency_key,
-            amount=amount,
-            starts_at=starts_at,
-            expires_at=expires_at,
-            idempotency_key=idempotency_key,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_customer_credit_balances_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CreditBalanceListResponse:
-        """
-        Get current customer credit balances grouped by currency, looked up by external ID
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CreditBalanceListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_credit_balances_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.get_customer_credit_balances_by_external_id(
-            external_id, request_options=request_options
-        )
-        return _response.data
-
-    def list_customer_pending_credit_consumption(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> PendingCreditConsumptionListResponse:
-        """
-        List credit consumption that was recorded before a matching credit pool existed — for example usage that arrived before an invoice was paid or before a new period's credits were granted. Entries leave this list once they are applied to a pool or settled. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        PendingCreditConsumptionListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_pending_credit_consumption(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.list_customer_pending_credit_consumption(
-            id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def list_customer_pending_credit_consumption_by_external_id(
-        self,
-        external_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> PendingCreditConsumptionListResponse:
-        """
-        List credit consumption recorded before a matching credit pool existed, for a customer looked up by external ID.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        PendingCreditConsumptionListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_pending_credit_consumption_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.list_customer_pending_credit_consumption_by_external_id(
-            external_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def grant_customer_credits_by_external_id(
-        self,
-        external_id: str,
-        *,
-        credit_currency_key: str,
-        amount: float,
-        starts_at: typing.Optional[dt.datetime] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        idempotency_key: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> GrantCustomerCreditsResponse:
-        """
-        Immediately grant credits to a customer looked up by external ID using an active credit currency key.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        credit_currency_key : str
-            Stable machine-readable key for the active credit currency to grant.
-
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
-
-        starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
-
-        expires_at : typing.Optional[dt.datetime]
-            When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
-
-        idempotency_key : typing.Optional[str]
-            Unique key for this grant within your organization. A retry with the same key and request body returns the original grant with `created: false` instead of granting again. Reusing a key for a different customer or request body returns 409.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        GrantCustomerCreditsResponse
-            201
-
-        Examples
-        --------
-        import datetime
-
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.grant_customer_credits_by_external_id(
-            external_id="customer_123",
-            credit_currency_key="api_credits",
-            amount=10000.0,
-            starts_at=datetime.datetime.fromisoformat(
-                "2026-06-05 12:00:00+00:00",
-            ),
-            expires_at=datetime.datetime.fromisoformat(
-                "2026-12-31 23:59:59+00:00",
-            ),
-            idempotency_key="grant_acme_2026-06-05",
-        )
-        """
-        _response = self._raw_client.grant_customer_credits_by_external_id(
-            external_id,
-            credit_currency_key=credit_currency_key,
-            amount=amount,
-            starts_at=starts_at,
-            expires_at=expires_at,
-            idempotency_key=idempotency_key,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def upsert_customer_user_by_external_id(
-        self,
-        customer_external_id: str,
-        user_external_id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        status: typing.Optional[CustomerUserStatus] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUser:
-        """
-        Create or update a customer user using customer and user external IDs
-
-        Parameters
-        ----------
-        customer_external_id : str
-
-        user_external_id : str
-
-        name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        status : typing.Optional[CustomerUserStatus]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUser
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.upsert_customer_user_by_external_id(
-            customer_external_id="customerExternalId",
-            user_external_id="userExternalId",
-        )
-        """
-        _response = self._raw_client.upsert_customer_user_by_external_id(
-            customer_external_id,
-            user_external_id,
-            name=name,
-            email=email,
-            metadata=metadata,
-            status=status,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_customer_funding_instructions(
-        self, id: str, *, currency: typing.Optional[str] = None, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerFundingInstructions:
-        """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        currency : typing.Optional[str]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerFundingInstructions
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_funding_instructions(
-            id="cus_abc123",
-            currency="USD",
-        )
-        """
-        _response = self._raw_client.get_customer_funding_instructions(
-            id, currency=currency, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_funding_instructions(
-        self, id: str, *, currency: typing.Optional[str] = OMIT, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerFundingInstructions:
-        """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        currency : typing.Optional[str]
-            Currency of the virtual bank account. Only USD is supported today; defaults to USD.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerFundingInstructions
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_funding_instructions(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.create_customer_funding_instructions(
-            id, currency=currency, request_options=request_options
-        )
-        return _response.data
-
-    def get_customer_funding_instructions_by_external_id(
-        self,
-        external_id: str,
-        *,
-        currency: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerFundingInstructions:
-        """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID.
-
-        Parameters
-        ----------
-        external_id : str
-
-        currency : typing.Optional[str]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerFundingInstructions
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_funding_instructions_by_external_id(
-            external_id="externalId",
-            currency="USD",
-        )
-        """
-        _response = self._raw_client.get_customer_funding_instructions_by_external_id(
-            external_id, currency=currency, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_funding_instructions_by_external_id(
-        self,
-        external_id: str,
-        *,
+        address: typing.Optional[AddressInput] = OMIT,
         currency: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
+        legal_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        parent: typing.Optional[str] = OMIT,
+        phone: typing.Optional[str] = OMIT,
+        segments: typing.Optional[typing.Sequence[str]] = OMIT,
+        tax_exempt_status: typing.Optional[CreateCustomerRequestTaxExemptStatus] = OMIT,
+        tax_ids: typing.Optional[typing.Sequence[CustomerTaxId]] = OMIT,
+        website: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerFundingInstructions:
+    ) -> Customer:
         """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
+        Creates a customer to bill. An `externalId` that a customer already holds, whatever created it, or that is an alias or unit ID, is `resource_exists`; the error's `existingId` is the `cus_` ID of the customer that holds it, as its own ID, an alias, a unit ID or an ID its usage named, so you can update or use it instead.
 
         Parameters
         ----------
-        external_id : str
+        name : str
+            Display name, shown on invoices and value receipts.
+
+        address : typing.Optional[AddressInput]
 
         currency : typing.Optional[str]
-            Currency of the virtual bank account. Only USD is supported today; defaults to USD.
+            The customer's preferred currency, as a lowercase ISO 4217 code: any currency Paid supports (`currencies.list`). Used for customer-facing reporting, such as the totals in the customer portal, never to bill: each order names its own currency. Defaults to the account's default currency.
+
+        email : typing.Optional[str]
+            The customer's email of record: the buyer's email on e-invoices, the checkout prefill, and where payment receipts and value-rate verdicts are emailed. Paid doesn't send invoices to it: invoices go to the customer's contacts.
+
+        external_id : typing.Optional[str]
+            Your ID for the customer, 1 to 255 characters. Unique on your account, ignoring letter case, together with every alias. Events and other resources can name the customer by it; prefer the `cus_` ID for long-lived integrations.
+
+        legal_name : typing.Optional[str]
+            Legal entity name for invoices, when it differs from `name`.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        parent : typing.Optional[str]
+            The customer this one belongs to, such as a subsidiary's group: its `cus_` ID, your `externalId` or one of its aliases, or null to remove it. One level only: a parent cannot have a parent. A child's new orders bill the parent unless `billTo` says otherwise.
+
+        phone : typing.Optional[str]
+            The customer's phone number of record.
+
+        segments : typing.Optional[typing.Sequence[str]]
+            The segments the customer starts in, by key or `seg_` ID. A segment named twice counts once. At most 20 segments after that; each must exist and not be archived.
+
+        tax_exempt_status : typing.Optional[CreateCustomerRequestTaxExemptStatus]
+            `none`: taxed as usual. `exempt`: invoices carry no tax, and the tax provider is told the customer is exempt. `reverse`: reverse charge, for a business customer that accounts for VAT itself; the customer's VAT number is sent to the tax provider, which applies reverse charge where the rules allow, and the customer needs a VAT entry in `taxIds`. GST reverse charge is not supported yet. A change applies to invoices issued afterwards. More values may be added.
+
+        tax_ids : typing.Optional[typing.Sequence[CustomerTaxId]]
+            Up to 5 tax IDs, shown on invoices.
+
+        website : typing.Optional[str]
+            The customer's website.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerFundingInstructions
-            200
+        Customer
+            201
 
         Examples
         --------
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.customers.create_customer_funding_instructions_by_external_id(
-            external_id="externalId",
+        client.customers.create(
+            name="Northwind Traders",
         )
         """
-        _response = self._raw_client.create_customer_funding_instructions_by_external_id(
-            external_id, currency=currency, request_options=request_options
+        _response = self._raw_client.create(
+            name=name,
+            address=address,
+            currency=currency,
+            email=email,
+            external_id=external_id,
+            legal_name=legal_name,
+            metadata=metadata,
+            parent=parent,
+            phone=phone,
+            segments=segments,
+            tax_exempt_status=tax_exempt_status,
+            tax_ids=tax_ids,
+            website=website,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
         )
         return _response.data
 
-    def list_customer_units_by_external_id(
+    def search(
         self,
-        external_id: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        status: typing.Optional[ListCustomerUnitsByExternalIdRequestStatus] = None,
-        external_type: typing.Optional[str] = None,
-        parent_external_id: typing.Optional[str] = None,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchCustomersRequestFiltersItem]] = OMIT,
+        include_archived: typing.Optional[bool] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitListResponse:
+    ) -> SyncPager[Customer, CustomerList]:
         """
-        Lists the customer's units as a flat list, newest last; assemble the tree from `parentExternalId` (`null` on the root unit, `isRoot: true`). Deleted units are hidden unless `status=DELETED` is given. Filter by `externalType`, or by `parentExternalId` for one level of the tree. Addresses the customer by your external customer id.
+        Finds customers by conditions on their fields, such as part of a `name`, `email` or `externalId`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived customers are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `customers.list` when a list filter is all you need.
 
         Parameters
         ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+
+        filters : typing.Optional[typing.Sequence[SearchCustomersRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+
+        include_archived : typing.Optional[bool]
+            `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
 
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
-
-        status : typing.Optional[ListCustomerUnitsByExternalIdRequestStatus]
-            Filter by status (default ACTIVE).
-
-        external_type : typing.Optional[str]
-            Filter by external type.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; lists its direct children.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerUnitListResponse
+        SyncPager[Customer, CustomerList]
             200
 
         Examples
         --------
-        from paid import Paid
+        from paid import Paid, SearchCustomersCondition, SearchCustomersGroup
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.customers.list_customer_units_by_external_id(
-            external_id="customer_123",
-            parent_external_id="dept-rnd",
+        response = client.customers.search(
+            filters=[
+                SearchCustomersCondition(
+                    field="createdAt",
+                    op="gte",
+                    values=["2026-01-01T00:00:00Z"],
+                ),
+                SearchCustomersGroup(
+                    or_=[
+                        SearchCustomersCondition(
+                            field="name",
+                            op="contains",
+                            values=["northwind"],
+                        ),
+                        SearchCustomersCondition(
+                            field="email",
+                            op="contains",
+                            values=["northwind"],
+                        ),
+                        SearchCustomersCondition(
+                            field="externalId",
+                            op="eq",
+                            values=["northwind"],
+                        ),
+                    ],
+                ),
+            ],
+            limit=20,
         )
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_customer_units_by_external_id(
-            external_id,
+        return self._raw_client.search(
+            cursor=cursor,
+            filters=filters,
+            include_archived=include_archived,
             limit=limit,
-            offset=offset,
-            status=status,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
-        return _response.data
 
-    def create_customer_unit_by_external_id(
+    def retrieve(
         self,
-        external_id_: str,
+        customer: str,
         *,
-        external_id: str,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
+        expand: typing.Optional[
+            typing.Union[RetrieveCustomersRequestExpandItem, typing.Sequence[RetrieveCustomersRequestExpandItem]]
+        ] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
+    ) -> Customer:
         """
-        Creates a unit for this customer. `externalId` is your own key for it: required, immutable, and unique within the organization (no other customer's unit id, external id or alias may be the same, ignoring letter case, and a key another customer's signals named while that customer had no unit with it is kept for that customer while that usage is held: `409 EXTERNAL_ID_IN_USE`); every unit route addresses the unit by it, and `name` defaults to it. Omit `parentExternalId` to create the customer's root unit (its first unit; `409 ROOT_EXISTS` if it already has one — a customer created with an external id usable as a unit key already has its root, keyed by that external id, so name it as the parent instead); otherwise the parent must exist (`409 PARENT_NOT_FOUND`) and be ACTIVE. Where held usage is enabled for your organization, a signal that names a unit before it exists is accepted and its usage held, kept out of your signals and analytics and not billed; it lands on the unit once you create it with that key, or make the key an alias of one of the customer's units, within 90 days, after which the held usage is marked outdated and never billed. `409` also when the externalId is taken on this customer (`CUSTOMER_UNIT_EXISTS`) or by another customer of the organization (`EXTERNAL_ID_IN_USE`), the tree would get too deep, the customer is on seat-based billing, or a root unit is sent with `billable: false` (`ROOT_UNIT_ALWAYS_BILLABLE`). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Addresses the customer by your external customer id.
+        Returns one customer, archived or not. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
+        customer : str
+            The customer's `cus_` ID, your `externalId`, or one of its aliases.
 
-        external_id : str
-            Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-
-        name : typing.Optional[str]
-            Display name (defaults to the external ID).
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; omit it to create the root unit.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
+        expand : typing.Optional[typing.Union[RetrieveCustomersRequestExpandItem, typing.Sequence[RetrieveCustomersRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerUnit
-            201
+        Customer
+            200
 
         Examples
         --------
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.customers.create_customer_unit_by_external_id(
-            external_id_="customer_123",
-            external_id="team-research",
+        client.customers.retrieve(
+            customer="cus_8HqL2xT",
         )
         """
-        _response = self._raw_client.create_customer_unit_by_external_id(
-            external_id_,
+        _response = self._raw_client.retrieve(customer, expand=expand, request_options=request_options)
+        return _response.data
+
+    def update(
+        self,
+        customer: str,
+        *,
+        address: typing.Optional[AddressInput] = OMIT,
+        add_segments: typing.Optional[typing.Sequence[str]] = OMIT,
+        churned_at: typing.Optional[dt.datetime] = OMIT,
+        currency: typing.Optional[str] = OMIT,
+        default_payment_method: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
+        legal_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        parent: typing.Optional[str] = OMIT,
+        phone: typing.Optional[str] = OMIT,
+        remove_segments: typing.Optional[typing.Sequence[str]] = OMIT,
+        tax_exempt_status: typing.Optional[UpdateCustomerRequestTaxExemptStatus] = OMIT,
+        tax_ids: typing.Optional[typing.Sequence[CustomerTaxId]] = OMIT,
+        website: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Customer:
+        """
+        Changes only the fields sent. Send null to clear an optional field. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        customer : str
+            The customer's `cus_` ID, your `externalId`, or one of its aliases.
+
+        address : typing.Optional[AddressInput]
+
+        add_segments : typing.Optional[typing.Sequence[str]]
+            Segments to put the customer in, by key or `seg_` ID. One it is already in is skipped, and a segment named twice counts once. Each must exist and not be archived, and the customer can be in at most 20 segments after the change.
+
+        churned_at : typing.Optional[dt.datetime]
+            When the customer churned, or null to clear it.
+
+        currency : typing.Optional[str]
+            The customer's preferred currency, as a lowercase ISO 4217 code: any currency Paid supports (`currencies.list`). Used for customer-facing reporting, such as the totals in the customer portal, never to bill: each order names its own currency. Can change at any time: the customer's existing orders and invoices keep their own currency.
+
+        default_payment_method : typing.Optional[str]
+            A `pm_` payment method of this customer's to make the default, or null to clear it, so nothing is charged. Needs `Paid-Beta: payments=v1`.
+
+        email : typing.Optional[str]
+            The customer's email of record: the buyer's email on e-invoices, the checkout prefill, and where payment receipts and value-rate verdicts are emailed. Paid doesn't send invoices to it: invoices go to the customer's contacts.
+
+        external_id : typing.Optional[str]
+            A new ID of your own for the customer, or null to clear it. The old ID stays reserved as an alias of this customer, and the response carries `Paid-Warning: external_id_changed`.
+
+        legal_name : typing.Optional[str]
+            Legal entity name for invoices, when it differs from `name`.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the customer's metadata.
+
+        name : typing.Optional[str]
+            Display name, shown on invoices and value receipts.
+
+        parent : typing.Optional[str]
+            The customer this one belongs to: its `cus_` ID, your `externalId` or one of its aliases, or null to remove it. One level only: a parent cannot have a parent. Can be set, changed or removed only while the customer has no order that hasn't ended (`customer_has_active_orders`): an order keeps billing the payer it was created with.
+
+        phone : typing.Optional[str]
+            The customer's phone number of record.
+
+        remove_segments : typing.Optional[typing.Sequence[str]]
+            Segments to take the customer out of, by key or `seg_` ID. One it is not in, or an archived one, is skipped. Each must exist, and none can also be in `addSegments`.
+
+        tax_exempt_status : typing.Optional[UpdateCustomerRequestTaxExemptStatus]
+            `none`: taxed as usual. `exempt`: invoices carry no tax, and the tax provider is told the customer is exempt. `reverse`: reverse charge, for a business customer that accounts for VAT itself; the customer's VAT number is sent to the tax provider, which applies reverse charge where the rules allow, and the customer needs a VAT entry in `taxIds`. GST reverse charge is not supported yet. A change applies to invoices issued afterwards. More values may be added.
+
+        tax_ids : typing.Optional[typing.Sequence[CustomerTaxId]]
+            Replaces the customer's tax IDs. Up to 5.
+
+        website : typing.Optional[str]
+            The customer's website.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Customer
+            200
+
+        Examples
+        --------
+        from paid import Paid
+
+        client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+        client.customers.update(
+            customer="cus_8HqL2xT",
+        )
+        """
+        _response = self._raw_client.update(
+            customer,
+            address=address,
+            add_segments=add_segments,
+            churned_at=churned_at,
+            currency=currency,
+            default_payment_method=default_payment_method,
+            email=email,
             external_id=external_id,
-            name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
+            legal_name=legal_name,
             metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_customer_unit_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Returns one unit of this customer by its `externalId`, including a deleted one. `404` when the unit does not exist or belongs to another customer. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.get_customer_unit_by_external_id(
-            external_id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    def delete_customer_unit_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Soft-deletes a unit: it stays readable with `status: DELETED` and cannot be reactivated. Spend history that references it is kept, and signals that keep naming it are still attributed to it. `409` while the unit has ACTIVE children or a cap in force or scheduled; the root follows the same rules, and once it is deleted a new root can be created. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_unit_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.delete_customer_unit_by_external_id(
-            external_id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    def update_customer_unit_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Renames, re-types, re-parents or annotates a unit, the root included. `externalId` cannot change. Re-parenting (`parentExternalId`) moves the unit with everything under it. Spend already recorded keeps naming the unit it landed on; caps are evaluated on the current tree, so from the move on the unit's spend in the running cap period counts toward its new ancestors' caps and no longer toward the old ones. `billable` flips the unit's own setting; moving a unit under a non-billable one makes it non-billable in effect (`effectiveBillable`). `409` for a deleted unit (`CUSTOMER_UNIT_DELETED`), a parent that does not exist or is not ACTIVE, a move of the root (`ROOT_UNIT_IMMOVABLE`), `billable: false` on the root (`ROOT_UNIT_ALWAYS_BILLABLE`), a move under the unit's own subtree, or a tree that would get too deep. `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        name : typing.Optional[str]
-            Display name. Never used to address the unit.
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the new parent unit; moves the unit and its subtree.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            Flips the unit's own setting either way. Under a non-billable ancestor the unit stays non-billable in effect (`effectiveBillable`) whatever its own value. Refused on the root unit, which is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`). Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.update_customer_unit_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.update_customer_unit_by_external_id(
-            external_id,
-            external_customer_unit_id,
             name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            metadata=metadata,
-            billable=billable,
+            parent=parent,
+            phone=phone,
+            remove_segments=remove_segments,
+            tax_exempt_status=tax_exempt_status,
+            tax_ids=tax_ids,
+            website=website,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def list_customer_unit_aliases_by_external_id(
+    def archive(
         self,
-        external_id: str,
-        external_customer_unit_id: str,
+        customer: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
+    ) -> Customer:
         """
-        Lists the aliases that land signals on this unit. A customer-level alias (created on the customer routes) points at the customer's root unit, so it is listed under the root. Addresses the customer by your external customer id.
+        Archives the customer. It stays readable and on its invoices, cannot be put on new orders, and keeps its `externalId` reserved. Fails while the customer has an activating, active or paused order. Archiving an archived customer changes nothing. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
+        customer : str
+            The customer's `cus_` ID, your `externalId`, or one of its aliases.
 
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerAliasListResponse
+        Customer
             200
 
         Examples
@@ -1685,1538 +509,15 @@ class CustomersClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.customers.list_customer_unit_aliases_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="team-research",
+        client.customers.archive(
+            customer="cus_8HqL2xT",
         )
         """
-        _response = self._raw_client.list_customer_unit_aliases_by_external_id(
-            external_id, external_customer_unit_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_unit_alias_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Creates an alias that lands signals on this unit: a signal whose `externalCustomerId` is the alias resolves to this customer and, when it names no `customerUnit`, to this unit. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias another customer holds is refused with `409 EXTERNAL_ID_IN_USE`. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_unit_alias_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="team-research",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.create_customer_unit_alias_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            alias=alias,
-            name=name,
-            description=description,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def delete_customer_unit_alias_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        alias: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> DeleteCustomerUnitAliasByExternalIdResponse:
-        """
-        Deletes an alias of this unit. Signals still sent with it then resolve to nothing again. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            The alias, as created.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        DeleteCustomerUnitAliasByExternalIdResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_unit_alias_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="team-research",
-            alias="tenant-7-sandbox",
-        )
-        """
-        _response = self._raw_client.delete_customer_unit_alias_by_external_id(
-            external_id, external_customer_unit_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    def list_customer_units(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        status: typing.Optional[ListCustomerUnitsRequestStatus] = None,
-        external_type: typing.Optional[str] = None,
-        parent_external_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitListResponse:
-        """
-        Lists the customer's units as a flat list, newest last; assemble the tree from `parentExternalId` (`null` on the root unit, `isRoot: true`). Deleted units are hidden unless `status=DELETED` is given. Filter by `externalType`, or by `parentExternalId` for one level of the tree. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        status : typing.Optional[ListCustomerUnitsRequestStatus]
-            Filter by status (default ACTIVE).
-
-        external_type : typing.Optional[str]
-            Filter by external type.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; lists its direct children.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_units(
-            id="cus_abc123",
-            parent_external_id="dept-rnd",
-        )
-        """
-        _response = self._raw_client.list_customer_units(
-            id,
-            limit=limit,
-            offset=offset,
-            status=status,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def create_customer_unit(
-        self,
-        id: str,
-        *,
-        external_id: str,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Creates a unit for this customer. `externalId` is your own key for it: required, immutable, and unique within the organization (no other customer's unit id, external id or alias may be the same, ignoring letter case, and a key another customer's signals named while that customer had no unit with it is kept for that customer while that usage is held: `409 EXTERNAL_ID_IN_USE`); every unit route addresses the unit by it, and `name` defaults to it. Omit `parentExternalId` to create the customer's root unit (its first unit; `409 ROOT_EXISTS` if it already has one — a customer created with an external id usable as a unit key already has its root, keyed by that external id, so name it as the parent instead); otherwise the parent must exist (`409 PARENT_NOT_FOUND`) and be ACTIVE. Where held usage is enabled for your organization, a signal that names a unit before it exists is accepted and its usage held, kept out of your signals and analytics and not billed; it lands on the unit once you create it with that key, or make the key an alias of one of the customer's units, within 90 days, after which the held usage is marked outdated and never billed. `409` also when the externalId is taken on this customer (`CUSTOMER_UNIT_EXISTS`) or by another customer of the organization (`EXTERNAL_ID_IN_USE`), the tree would get too deep, the customer is on seat-based billing, or a root unit is sent with `billable: false` (`ROOT_UNIT_ALWAYS_BILLABLE`). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_id : str
-            Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-
-        name : typing.Optional[str]
-            Display name (defaults to the external ID).
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; omit it to create the root unit.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_unit(
-            id="cus_abc123",
-            external_id="team-research",
-        )
-        """
-        _response = self._raw_client.create_customer_unit(
-            id,
-            external_id=external_id,
-            name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_customer_unit(
-        self, id: str, external_customer_unit_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerUnit:
-        """
-        Returns one unit of this customer by its `externalId`, including a deleted one. `404` when the unit does not exist or belongs to another customer. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit(
-            id="cus_abc123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.get_customer_unit(id, external_customer_unit_id, request_options=request_options)
-        return _response.data
-
-    def delete_customer_unit(
-        self, id: str, external_customer_unit_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerUnit:
-        """
-        Soft-deletes a unit: it stays readable with `status: DELETED` and cannot be reactivated. Spend history that references it is kept, and signals that keep naming it are still attributed to it. `409` while the unit has ACTIVE children or a cap in force or scheduled; the root follows the same rules, and once it is deleted a new root can be created. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_unit(
-            id="cus_abc123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.delete_customer_unit(
-            id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    def update_customer_unit(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Renames, re-types, re-parents or annotates a unit, the root included. `externalId` cannot change. Re-parenting (`parentExternalId`) moves the unit with everything under it. Spend already recorded keeps naming the unit it landed on; caps are evaluated on the current tree, so from the move on the unit's spend in the running cap period counts toward its new ancestors' caps and no longer toward the old ones. `billable` flips the unit's own setting; moving a unit under a non-billable one makes it non-billable in effect (`effectiveBillable`). `409` for a deleted unit (`CUSTOMER_UNIT_DELETED`), a parent that does not exist or is not ACTIVE, a move of the root (`ROOT_UNIT_IMMOVABLE`), `billable: false` on the root (`ROOT_UNIT_ALWAYS_BILLABLE`), a move under the unit's own subtree, or a tree that would get too deep. `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        name : typing.Optional[str]
-            Display name. Never used to address the unit.
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the new parent unit; moves the unit and its subtree.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            Flips the unit's own setting either way. Under a non-billable ancestor the unit stays non-billable in effect (`effectiveBillable`) whatever its own value. Refused on the root unit, which is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`). Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.update_customer_unit(
-            id="cus_abc123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.update_customer_unit(
-            id,
-            external_customer_unit_id,
-            name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def list_customer_unit_aliases(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        Lists the aliases that land signals on this unit. A customer-level alias (created on the customer routes) points at the customer's root unit, so it is listed under the root. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_unit_aliases(
-            id="cus_abc123",
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.list_customer_unit_aliases(
-            id, external_customer_unit_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_unit_alias(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Creates an alias that lands signals on this unit: a signal whose `externalCustomerId` is the alias resolves to this customer and, when it names no `customerUnit`, to this unit. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias another customer holds is refused with `409 EXTERNAL_ID_IN_USE`. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_unit_alias(
-            id="cus_abc123",
-            external_customer_unit_id="team-research",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.create_customer_unit_alias(
-            id,
-            external_customer_unit_id,
-            alias=alias,
-            name=name,
-            description=description,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def delete_customer_unit_alias(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        alias: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> DeleteCustomerUnitAliasResponse:
-        """
-        Deletes an alias of this unit. Signals still sent with it then resolve to nothing again. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            The alias, as created.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        DeleteCustomerUnitAliasResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_unit_alias(
-            id="cus_abc123",
-            external_customer_unit_id="team-research",
-            alias="tenant-7-sandbox",
-        )
-        """
-        _response = self._raw_client.delete_customer_unit_alias(
-            id, external_customer_unit_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    def get_customer_unit_by_key(
-        self, external_customer_unit_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerUnitByKey:
-        """
-        Returns a unit by its key without naming its customer. The answer carries the customer's ids (`customerId`, `customerExternalId`) so the customer routes are one hop away, but, like the create on this path, not Paid's unit id: a caller of these routes names units by key. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitByKey
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit_by_key(
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.get_customer_unit_by_key(
-            external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    def list_customer_unit_aliases_by_key(
-        self,
-        external_customer_unit_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        Lists the aliases that land signals on this unit, without naming its customer. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_unit_aliases_by_key(
-            external_customer_unit_id="team-research",
-        )
-        """
-        _response = self._raw_client.list_customer_unit_aliases_by_key(
-            external_customer_unit_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_unit_alias_by_key(
-        self,
-        external_customer_unit_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Creates an alias that lands signals on this unit, without naming its customer: a signal whose `externalCustomerId` is the alias resolves to the unit's customer and is attributed to this unit. The alias must be unique within the organization ignoring letter case (`409 EXTERNAL_ID_IN_USE`). The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_unit_alias_by_key(
-            external_customer_unit_id="team-research",
-            alias="child-customer-1",
-        )
-        """
-        _response = self._raw_client.create_customer_unit_alias_by_key(
-            external_customer_unit_id, alias=alias, name=name, description=description, request_options=request_options
-        )
-        return _response.data
-
-    def delete_customer_unit_alias_by_key(
-        self, external_customer_unit_id: str, alias: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> DeleteCustomerUnitAliasByKeyResponse:
-        """
-        Deletes an alias of this unit, without naming its customer. Signals still sent with it then resolve to nothing again. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        alias : str
-            The alias, as created.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        DeleteCustomerUnitAliasByKeyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.delete_customer_unit_alias_by_key(
-            external_customer_unit_id="team-research",
-            alias="tenant-7",
-        )
-        """
-        _response = self._raw_client.delete_customer_unit_alias_by_key(
-            external_customer_unit_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_unit_under_parent(
-        self,
-        *,
-        external_id: str,
-        parent_external_id: str,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCreatedUnderParent:
-        """
-        Creates a unit by naming its parent alone; the customer is whoever the parent belongs to, so a caller that only knows its own ids never needs the customer routes. `parentExternalId` is looked up across the organization, ignoring letter case, among unit ids, customer external ids and aliases: a unit becomes the parent; a customer (by external id or alias) stands for the top of its tree, so the new unit goes under the root unit, or becomes the root when the customer has none. The parent is only ever named by your id, never by a Paid id, so a customer with no external id takes its units through the customer's unit routes. The answer carries the unit's `externalId` and its customer's ids, not Paid's unit id. `externalId` follows the same rules as on the customer-scoped create: required, immutable, unique within the organization ignoring letter case. `409 PARENT_NOT_FOUND` when nothing matches, `PARENT_NOT_ACTIVE` for a deleted parent, `PARENT_AMBIGUOUS` when legacy rows let the id name more than one customer (use that customer's unit routes), `PARENT_CHANGED` when the reference pointed elsewhere by the time the create ran (send it again), and otherwise the customer-scoped create's 409s (`CUSTOMER_UNIT_EXISTS`, `EXTERNAL_ID_IN_USE`, `DEPTH_EXCEEDED`, `SEAT_BILLING`, and `ROOT_UNIT_ALWAYS_BILLABLE` for `billable: false` on a unit that would become the root). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization.
-
-        Parameters
-        ----------
-        external_id : str
-            Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-
-        parent_external_id : str
-            Your id of the parent, looked up across the organization ignoring letter case: a unit id makes the new unit its child; a customer external id or alias names the customer, so the new unit goes under that customer's root unit, or becomes the root when the customer has none. Required: a parent is only ever named by your id, never by a Paid id.
-
-        name : typing.Optional[str]
-            Display name (defaults to the external ID).
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCreatedUnderParent
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_unit_under_parent(
-            external_id="team-research",
-            parent_external_id="dept-rnd",
-        )
-        """
-        _response = self._raw_client.create_customer_unit_under_parent(
-            external_id=external_id,
-            parent_external_id=parent_external_id,
-            name=name,
-            external_type=external_type,
-            metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def list_customer_api_keys_by_external_id(
-        self,
-        external_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyList:
-        """
-        Lists this customer's API keys, newest first and paginated, revoked and expired ones included. The secret is never returned; `keyPrefix` and `last4` identify each key. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyList
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_api_keys_by_external_id(
-            external_id="customer_123",
-        )
-        """
-        _response = self._raw_client.list_customer_api_keys_by_external_id(
-            external_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_api_key_by_external_id(
-        self,
-        external_id: str,
-        *,
-        name: str,
-        description: typing.Optional[str] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyCreated:
-        """
-        Creates an API key bound to this customer. The response carries the secret in `key`, returned only this once: store it immediately, as Paid keeps only its hash. The key acts for this customer alone: it can send signals for this customer through `POST /api/v2/signals/bulk`, and every other route refuses it. Requires `write:api-keys`, which full-access keys hold; a restricted key needs the scope granted explicitly. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        name : str
-            A label for the key, shown in lists and in the audit log.
-
-        description : typing.Optional[str]
-            Optional free text about where the key is used.
-
-        expires_at : typing.Optional[dt.datetime]
-            Optional expiry (ISO 8601), which must be in the future. Without it the key works until it is revoked.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyCreated
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_api_key_by_external_id(
-            external_id="customer_123",
-            name="Tenant runtime (production)",
-        )
-        """
-        _response = self._raw_client.create_customer_api_key_by_external_id(
-            external_id, name=name, description=description, expires_at=expires_at, request_options=request_options
-        )
-        return _response.data
-
-    def revoke_customer_api_key_by_external_id(
-        self, external_id: str, api_key_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerApiKey:
-        """
-        Revokes one of this customer's keys, which then stops authenticating. Keys are never deleted: a revoked key stays listed with `revokedAt` set, and deleting the customer revokes its keys too. Revoking an already revoked key returns it unchanged. `404` when the key does not belong to this customer. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        api_key_id : str
-            The key's id, as returned by create or list.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKey
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.revoke_customer_api_key_by_external_id(
-            external_id="customer_123",
-            api_key_id="apiKeyId",
-        )
-        """
-        _response = self._raw_client.revoke_customer_api_key_by_external_id(
-            external_id, api_key_id, request_options=request_options
-        )
-        return _response.data
-
-    def list_customer_api_keys(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyList:
-        """
-        Lists this customer's API keys, newest first and paginated, revoked and expired ones included. The secret is never returned; `keyPrefix` and `last4` identify each key. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyList
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.list_customer_api_keys(
-            id="cus_abc123",
-        )
-        """
-        _response = self._raw_client.list_customer_api_keys(
-            id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    def create_customer_api_key(
-        self,
-        id: str,
-        *,
-        name: str,
-        description: typing.Optional[str] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyCreated:
-        """
-        Creates an API key bound to this customer. The response carries the secret in `key`, returned only this once: store it immediately, as Paid keeps only its hash. The key acts for this customer alone: it can send signals for this customer through `POST /api/v2/signals/bulk`, and every other route refuses it. Requires `write:api-keys`, which full-access keys hold; a restricted key needs the scope granted explicitly. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        name : str
-            A label for the key, shown in lists and in the audit log.
-
-        description : typing.Optional[str]
-            Optional free text about where the key is used.
-
-        expires_at : typing.Optional[dt.datetime]
-            Optional expiry (ISO 8601), which must be in the future. Without it the key works until it is revoked.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyCreated
-            201
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.create_customer_api_key(
-            id="cus_abc123",
-            name="Tenant runtime (production)",
-        )
-        """
-        _response = self._raw_client.create_customer_api_key(
-            id, name=name, description=description, expires_at=expires_at, request_options=request_options
-        )
-        return _response.data
-
-    def revoke_customer_api_key(
-        self, id: str, api_key_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerApiKey:
-        """
-        Revokes one of this customer's keys, which then stops authenticating. Keys are never deleted: a revoked key stays listed with `revokedAt` set, and deleting the customer revokes its keys too. Revoking an already revoked key returns it unchanged. `404` when the key does not belong to this customer. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        api_key_id : str
-            The key's id, as returned by create or list.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKey
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.revoke_customer_api_key(
-            id="cus_abc123",
-            api_key_id="apiKeyId",
-        )
-        """
-        _response = self._raw_client.revoke_customer_api_key(id, api_key_id, request_options=request_options)
-        return _response.data
-
-    def get_customer_unit_cap_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapResponse:
-        """
-        Returns the cap in force on this customer unit for one credits currency, with usage in the current period when available. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist, or the unit has no cap in force for that currency. The usage figures are advisory: other spend may land between this read and the next burn. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit_cap_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="tenant-a",
-            credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-        )
-        """
-        _response = self._raw_client.get_customer_unit_cap_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def set_customer_unit_cap_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        amount: float,
-        frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
-        schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
-        credits_currency_id: typing.Optional[str] = OMIT,
-        effective_from: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapSetResponse:
-        """
-        Sets the cap on this customer unit for one credits currency. Returns `changed: false` without creating a version when the effective timeline is unchanged; otherwise records a new version, preserving earlier rows. The newest version wins where they overlap. `effectiveFrom` controls applicability; `schedule` defines monthly UTC boundaries independently. Omit schedule to inherit the version covering effectiveFrom, or use the creation-time UTC day if none applies. Select the currency with `creditsCurrencyId` in the body; it may be omitted only when the organization has exactly one credits currency. A cap covers the unit and every unit beneath it, so a cap on the customer's root unit covers every unit of that customer; spend from a signal that names no unit counts toward no cap. `404` when the customer or the unit does not exist. `409` for customers on seat-based billing or a deleted unit (`CUSTOMER_UNIT_DELETED`). Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
-
-        frequency : typing.Optional[CustomerUnitCapSetFrequency]
-            Monthly UTC periods, with boundaries defined by `schedule`.
-
-        schedule : typing.Optional[CustomerUnitCapScheduleInput]
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to cap. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        effective_from : typing.Optional[dt.datetime]
-            ISO 8601 timestamp. When the cap starts applying, independently of its schedule. Defaults to now. Spend earlier in the schedule’s current period still counts.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapSetResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.set_customer_unit_cap_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="tenant-a",
-            amount=10000.0,
-        )
-        """
-        _response = self._raw_client.set_customer_unit_cap_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            amount=amount,
-            frequency=frequency,
-            schedule=schedule,
-            credits_currency_id=credits_currency_id,
-            effective_from=effective_from,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def end_customer_unit_cap_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapEndResponse:
-        """
-        Ends the cap on this customer unit for one credits currency by setting `effectiveUntil` to now on every open version — the one in force, older overlapping versions still open, and versions scheduled to start later — so nothing can resurface or activate afterwards; nothing is deleted and history is kept. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency. `404` when the customer or the unit does not exist, or there is no open version for that currency. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency whose cap to end. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapEndResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.end_customer_unit_cap_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="tenant-a",
-            credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-        )
-        """
-        _response = self._raw_client.end_customer_unit_cap_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_customer_unit_spend_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        start: typing.Optional[dt.datetime] = None,
-        end: typing.Optional[dt.datetime] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitSpendResponse:
-        """
-        Returns the credits of one credits currency spent by this customer unit and every unit beneath it during a window, whether or not the unit has a cap. The window runs from `start` (inclusive) to `end` (exclusive), at most 366 days; omit both for the current calendar month (UTC). For a capped unit over its cap's current period, `spent` equals the cap's `used`. Spend from a signal that names no unit counts toward no unit. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        start : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's inclusive start. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        end : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's exclusive end. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitSpendResponse
-            200
-
-        Examples
-        --------
-        import datetime
-
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit_spend_by_external_id(
-            external_id="customer_123",
-            external_customer_unit_id="tenant-a",
-            credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-            start=datetime.datetime.fromisoformat(
-                "2026-10-01 00:00:00+00:00",
-            ),
-            end=datetime.datetime.fromisoformat(
-                "2026-11-01 00:00:00+00:00",
-            ),
-        )
-        """
-        _response = self._raw_client.get_customer_unit_spend_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            start=start,
-            end=end,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def get_customer_unit_cap(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapResponse:
-        """
-        Returns the cap in force on this customer unit for one credits currency, with usage in the current period when available. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist, or the unit has no cap in force for that currency. The usage figures are advisory: other spend may land between this read and the next burn. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit_cap(
-            id="cus_abc123",
-            external_customer_unit_id="tenant-a",
-            credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-        )
-        """
-        _response = self._raw_client.get_customer_unit_cap(
-            id, external_customer_unit_id, credits_currency_id=credits_currency_id, request_options=request_options
-        )
-        return _response.data
-
-    def set_customer_unit_cap(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        amount: float,
-        frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
-        schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
-        credits_currency_id: typing.Optional[str] = OMIT,
-        effective_from: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapSetResponse:
-        """
-        Sets the cap on this customer unit for one credits currency. Returns `changed: false` without creating a version when the effective timeline is unchanged; otherwise records a new version, preserving earlier rows. The newest version wins where they overlap. `effectiveFrom` controls applicability; `schedule` defines monthly UTC boundaries independently. Omit schedule to inherit the version covering effectiveFrom, or use the creation-time UTC day if none applies. Select the currency with `creditsCurrencyId` in the body; it may be omitted only when the organization has exactly one credits currency. A cap covers the unit and every unit beneath it, so a cap on the customer's root unit covers every unit of that customer; spend from a signal that names no unit counts toward no cap. `404` when the customer or the unit does not exist. `409` for customers on seat-based billing or a deleted unit (`CUSTOMER_UNIT_DELETED`). Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
-
-        frequency : typing.Optional[CustomerUnitCapSetFrequency]
-            Monthly UTC periods, with boundaries defined by `schedule`.
-
-        schedule : typing.Optional[CustomerUnitCapScheduleInput]
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to cap. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        effective_from : typing.Optional[dt.datetime]
-            ISO 8601 timestamp. When the cap starts applying, independently of its schedule. Defaults to now. Spend earlier in the schedule’s current period still counts.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapSetResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.set_customer_unit_cap(
-            id="cus_abc123",
-            external_customer_unit_id="tenant-a",
-            amount=10000.0,
-        )
-        """
-        _response = self._raw_client.set_customer_unit_cap(
-            id,
-            external_customer_unit_id,
-            amount=amount,
-            frequency=frequency,
-            schedule=schedule,
-            credits_currency_id=credits_currency_id,
-            effective_from=effective_from,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def end_customer_unit_cap(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapEndResponse:
-        """
-        Ends the cap on this customer unit for one credits currency by setting `effectiveUntil` to now on every open version — the one in force, older overlapping versions still open, and versions scheduled to start later — so nothing can resurface or activate afterwards; nothing is deleted and history is kept. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency. `404` when the customer or the unit does not exist, or there is no open version for that currency. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency whose cap to end. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapEndResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.end_customer_unit_cap(
-            id="cus_abc123",
-            external_customer_unit_id="tenant-a",
-            credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-        )
-        """
-        _response = self._raw_client.end_customer_unit_cap(
-            id, external_customer_unit_id, credits_currency_id=credits_currency_id, request_options=request_options
-        )
-        return _response.data
-
-    def get_customer_unit_spend(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        start: typing.Optional[dt.datetime] = None,
-        end: typing.Optional[dt.datetime] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitSpendResponse:
-        """
-        Returns the credits of one credits currency spent by this customer unit and every unit beneath it during a window, whether or not the unit has a cap. The window runs from `start` (inclusive) to `end` (exclusive), at most 366 days; omit both for the current calendar month (UTC). For a capped unit over its cap's current period, `spent` equals the cap's `used`. Spend from a signal that names no unit counts toward no unit. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        start : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's inclusive start. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        end : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's exclusive end. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitSpendResponse
-            200
-
-        Examples
-        --------
-        import datetime
-
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.customers.get_customer_unit_spend(
-            id="cus_abc123",
-            external_customer_unit_id="tenant-a",
-            credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-            start=datetime.datetime.fromisoformat(
-                "2026-10-01 00:00:00+00:00",
-            ),
-            end=datetime.datetime.fromisoformat(
-                "2026-11-01 00:00:00+00:00",
-            ),
-        )
-        """
-        _response = self._raw_client.get_customer_unit_spend(
-            id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            start=start,
-            end=end,
-            request_options=request_options,
-        )
+        _response = self._raw_client.archive(customer, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
 
@@ -3235,52 +536,56 @@ class AsyncCustomersClient:
         """
         return self._raw_client
 
-    async def list_customers(
+    async def list(
         self,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        name: typing.Optional[str] = None,
-        status: typing.Optional[ListCustomersRequestStatus] = None,
-        creation_state: typing.Optional[ListCustomersRequestCreationState] = None,
-        created_at_from: typing.Optional[str] = None,
-        created_at_to: typing.Optional[str] = None,
+        cursor: typing.Optional[str] = None,
+        email: typing.Optional[str] = None,
+        expand: typing.Optional[
+            typing.Union[ListCustomersRequestExpandItem, typing.Sequence[ListCustomersRequestExpandItem]]
+        ] = None,
         external_id: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListCustomersRequestIncludeArchived] = None,
+        limit: typing.Optional[int] = None,
+        parent: typing.Optional[str] = None,
+        segment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerListResponse:
+    ) -> AsyncPager[Customer, CustomerList]:
         """
-        Get a list of customers for the organization
+        Lists customers newest first. Archived customers are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        email : typing.Optional[str]
+            Only customers with this email, ignoring case.
 
-        name : typing.Optional[str]
-            Search by customer name (case-insensitive, matches anywhere in the name).
-
-        status : typing.Optional[ListCustomersRequestStatus]
-            Filter by customer status. churned: customers marked as churned. active: everyone else.
-
-        creation_state : typing.Optional[ListCustomersRequestCreationState]
-            Filter by creation state: draft or active.
-
-        created_at_from : typing.Optional[str]
-            Only customers created on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
-
-        created_at_to : typing.Optional[str]
-            Only customers created on or before this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
+        expand : typing.Optional[typing.Union[ListCustomersRequestExpandItem, typing.Sequence[ListCustomersRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
 
         external_id : typing.Optional[str]
-            Filter by your external customer ID (exact match).
+            Only the customer with this external ID, ignoring case.
+
+        include_archived : typing.Optional[ListCustomersRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        parent : typing.Optional[str]
+            Only the direct children of this customer, by `cus_` ID, `externalId` or alias.
+
+        segment : typing.Optional[str]
+            Only customers in this segment, by key or `seg_` ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerListResponse
+        AsyncPager[Customer, CustomerList]
             200
 
         Examples
@@ -3290,1441 +595,107 @@ class AsyncCustomersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.customers.list_customers()
+            response = await client.customers.list()
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_customers(
-            limit=limit,
-            offset=offset,
-            name=name,
-            status=status,
-            creation_state=creation_state,
-            created_at_from=created_at_from,
-            created_at_to=created_at_to,
+        return await self._raw_client.list(
+            cursor=cursor,
+            email=email,
+            expand=expand,
             external_id=external_id,
+            include_archived=include_archived,
+            limit=limit,
+            parent=parent,
+            segment=segment,
             request_options=request_options,
         )
-        return _response.data
 
-    async def create_customer(
+    async def create(
         self,
         *,
         name: str,
-        legal_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        website: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
-        creation_state: typing.Optional[CustomerCreationState] = OMIT,
-        vat_number: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        default_currency: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> Customer:
-        """
-        Creates a new customer for the organization. `externalId` shares one set of ids with customer unit ids and aliases, unique across the organization and ignoring letter case: an external id that another customer already holds as a unit id or alias, or as its external id in another case, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE`. The same id in the same case is `400 DUPLICATE_EXTERNAL_ID`, as before.
-
-        Parameters
-        ----------
-        name : str
-
-        legal_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        website : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        billing_address : typing.Optional[CustomerBillingAddressInput]
-
-        creation_state : typing.Optional[CustomerCreationState]
-
-        vat_number : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        default_currency : typing.Optional[str]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer(
-                name="name",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer(
-            name=name,
-            legal_name=legal_name,
-            email=email,
-            phone=phone,
-            website=website,
-            external_id=external_id,
-            billing_address=billing_address,
-            creation_state=creation_state,
-            vat_number=vat_number,
-            metadata=metadata,
-            default_currency=default_currency,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def list_customer_aliases(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        List alternate external identifiers that resolve to a customer by Paid display ID.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_aliases(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_aliases(
-            id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_alias(
-        self,
-        id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Create an alternate external identifier for a customer by Paid display ID. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE` (an exact match keeps its older code, `ALIAS_CONFLICTS_WITH_CUSTOMER_EXTERNAL_ID` or `CUSTOMER_ALIAS_ALREADY_EXISTS`).
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_alias(
-                id="cus_abc123",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_alias(
-            id, alias=alias, name=name, description=description, request_options=request_options
-        )
-        return _response.data
-
-    async def delete_customer_alias(
-        self, id: str, alias: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Remove an alternate external identifier from a customer by Paid display ID.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        alias : str
-            Customer alias value.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_alias(
-                id="cus_abc123",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_alias(id, alias, request_options=request_options)
-        return _response.data
-
-    async def get_customer_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Customer:
-        """
-        Get a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `GET /api/v2/customers/external/{externalId}`.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_by_id(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_by_id(id, request_options=request_options)
-        return _response.data
-
-    async def update_customer_by_id(
-        self,
-        id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        legal_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        website: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
-        creation_state: typing.Optional[CustomerCreationState] = OMIT,
-        churn_date: typing.Optional[dt.datetime] = OMIT,
-        vat_number: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> Customer:
-        """
-        Update a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `PUT /api/v2/customers/external/{externalId}`. Changing `externalId` follows the organization-wide id rule: a new id that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, ignoring letter case, is refused with `409 EXTERNAL_ID_IN_USE`; the same id in the same case stays `400 DUPLICATE_EXTERNAL_ID`. When the id changes, the previous id is kept as an alias of the customer, so signals that still use it keep resolving to it.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        name : typing.Optional[str]
-
-        legal_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        website : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        billing_address : typing.Optional[CustomerBillingAddressInput]
-
-        creation_state : typing.Optional[CustomerCreationState]
-
-        churn_date : typing.Optional[dt.datetime]
-
-        vat_number : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.update_customer_by_id(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.update_customer_by_id(
-            id,
-            name=name,
-            legal_name=legal_name,
-            email=email,
-            phone=phone,
-            website=website,
-            external_id=external_id,
-            billing_address=billing_address,
-            creation_state=creation_state,
-            churn_date=churn_date,
-            vat_number=vat_number,
-            metadata=metadata,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def delete_customer_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_by_id(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_by_id(id, request_options=request_options)
-        return _response.data
-
-    async def get_customer_state_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerState:
-        """
-        Get the current customer state by Paid display ID
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerState
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_state_by_id(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_state_by_id(id, request_options=request_options)
-        return _response.data
-
-    async def list_customer_aliases_by_external_id(
-        self,
-        external_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        List alternate external identifiers that resolve to a customer by external ID.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_aliases_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_aliases_by_external_id(
-            external_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_alias_by_external_id(
-        self,
-        external_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Create an alternate external identifier for a customer by external ID. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, is refused with `409 EXTERNAL_ID_IN_USE` (an exact match keeps its older code, `ALIAS_CONFLICTS_WITH_CUSTOMER_EXTERNAL_ID` or `CUSTOMER_ALIAS_ALREADY_EXISTS`).
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_alias_by_external_id(
-                external_id="customer_123",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_alias_by_external_id(
-            external_id, alias=alias, name=name, description=description, request_options=request_options
-        )
-        return _response.data
-
-    async def delete_customer_alias_by_external_id(
-        self, external_id: str, alias: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Remove an alternate external identifier from a customer by external ID.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        alias : str
-            Customer alias value.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_alias_by_external_id(
-                external_id="customer_123",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_alias_by_external_id(
-            external_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    async def get_customer_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> Customer:
-        """
-        Get a customer by external ID
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    async def update_customer_by_external_id(
-        self,
-        external_id_: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        legal_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        website: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
-        creation_state: typing.Optional[CustomerCreationState] = OMIT,
-        churn_date: typing.Optional[dt.datetime] = OMIT,
-        vat_number: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> Customer:
-        """
-        Update a customer by external ID. Changing `externalId` follows the organization-wide id rule: a new id that another customer already holds as its external id, a unit id or an alias, or one another customer's signals named as a unit id that customer has not created yet, ignoring letter case, is refused with `409 EXTERNAL_ID_IN_USE`; the same id in the same case stays `400 DUPLICATE_EXTERNAL_ID`. When the id changes, the previous id is kept as an alias of the customer, so signals that still use it keep resolving to it.
-
-        Parameters
-        ----------
-        external_id_ : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        name : typing.Optional[str]
-
-        legal_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        website : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        billing_address : typing.Optional[CustomerBillingAddressInput]
-
-        creation_state : typing.Optional[CustomerCreationState]
-
-        churn_date : typing.Optional[dt.datetime]
-
-        vat_number : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Customer
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.update_customer_by_external_id(
-                external_id_="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.update_customer_by_external_id(
-            external_id_,
-            name=name,
-            legal_name=legal_name,
-            email=email,
-            phone=phone,
-            website=website,
-            external_id=external_id,
-            billing_address=billing_address,
-            creation_state=creation_state,
-            churn_date=churn_date,
-            vat_number=vat_number,
-            metadata=metadata,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def delete_customer_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    async def get_customer_state_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerState:
-        """
-        Primary integration endpoint for agents and programmatic clients using their own customer IDs. Use the value you stored on `customer.externalId`, for example `customer_123`.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerState
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_state_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_state_by_external_id(
-            external_id, request_options=request_options
-        )
-        return _response.data
-
-    async def get_customer_credit_balances(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CreditBalanceListResponse:
-        """
-        Get current customer credit balances grouped by currency for a Paid customer display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/balances`.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CreditBalanceListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_credit_balances(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_credit_balances(id, request_options=request_options)
-        return _response.data
-
-    async def grant_customer_credits(
-        self,
-        id: str,
-        *,
-        credit_currency_key: str,
-        amount: float,
-        starts_at: typing.Optional[dt.datetime] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        idempotency_key: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> GrantCustomerCreditsResponse:
-        """
-        Immediately grant credits to a customer using an active credit currency key.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        credit_currency_key : str
-            Stable machine-readable key for the active credit currency to grant.
-
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
-
-        starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
-
-        expires_at : typing.Optional[dt.datetime]
-            When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
-
-        idempotency_key : typing.Optional[str]
-            Unique key for this grant within your organization. A retry with the same key and request body returns the original grant with `created: false` instead of granting again. Reusing a key for a different customer or request body returns 409.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        GrantCustomerCreditsResponse
-            201
-
-        Examples
-        --------
-        import asyncio
-        import datetime
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.grant_customer_credits(
-                id="cus_abc123",
-                credit_currency_key="api_credits",
-                amount=10000.0,
-                starts_at=datetime.datetime.fromisoformat(
-                    "2026-06-05 12:00:00+00:00",
-                ),
-                expires_at=datetime.datetime.fromisoformat(
-                    "2026-12-31 23:59:59+00:00",
-                ),
-                idempotency_key="grant_acme_2026-06-05",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.grant_customer_credits(
-            id,
-            credit_currency_key=credit_currency_key,
-            amount=amount,
-            starts_at=starts_at,
-            expires_at=expires_at,
-            idempotency_key=idempotency_key,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_customer_credit_balances_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CreditBalanceListResponse:
-        """
-        Get current customer credit balances grouped by currency, looked up by external ID
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CreditBalanceListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_credit_balances_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_credit_balances_by_external_id(
-            external_id, request_options=request_options
-        )
-        return _response.data
-
-    async def list_customer_pending_credit_consumption(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> PendingCreditConsumptionListResponse:
-        """
-        List credit consumption that was recorded before a matching credit pool existed — for example usage that arrived before an invoice was paid or before a new period's credits were granted. Entries leave this list once they are applied to a pool or settled. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        PendingCreditConsumptionListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_pending_credit_consumption(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_pending_credit_consumption(
-            id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def list_customer_pending_credit_consumption_by_external_id(
-        self,
-        external_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> PendingCreditConsumptionListResponse:
-        """
-        List credit consumption recorded before a matching credit pool existed, for a customer looked up by external ID.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        PendingCreditConsumptionListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_pending_credit_consumption_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_pending_credit_consumption_by_external_id(
-            external_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def grant_customer_credits_by_external_id(
-        self,
-        external_id: str,
-        *,
-        credit_currency_key: str,
-        amount: float,
-        starts_at: typing.Optional[dt.datetime] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        idempotency_key: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> GrantCustomerCreditsResponse:
-        """
-        Immediately grant credits to a customer looked up by external ID using an active credit currency key.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from the integrator's system, stored on Paid as `externalId`.
-
-        credit_currency_key : str
-            Stable machine-readable key for the active credit currency to grant.
-
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
-
-        starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
-
-        expires_at : typing.Optional[dt.datetime]
-            When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
-
-        idempotency_key : typing.Optional[str]
-            Unique key for this grant within your organization. A retry with the same key and request body returns the original grant with `created: false` instead of granting again. Reusing a key for a different customer or request body returns 409.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        GrantCustomerCreditsResponse
-            201
-
-        Examples
-        --------
-        import asyncio
-        import datetime
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.grant_customer_credits_by_external_id(
-                external_id="customer_123",
-                credit_currency_key="api_credits",
-                amount=10000.0,
-                starts_at=datetime.datetime.fromisoformat(
-                    "2026-06-05 12:00:00+00:00",
-                ),
-                expires_at=datetime.datetime.fromisoformat(
-                    "2026-12-31 23:59:59+00:00",
-                ),
-                idempotency_key="grant_acme_2026-06-05",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.grant_customer_credits_by_external_id(
-            external_id,
-            credit_currency_key=credit_currency_key,
-            amount=amount,
-            starts_at=starts_at,
-            expires_at=expires_at,
-            idempotency_key=idempotency_key,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def upsert_customer_user_by_external_id(
-        self,
-        customer_external_id: str,
-        user_external_id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        status: typing.Optional[CustomerUserStatus] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUser:
-        """
-        Create or update a customer user using customer and user external IDs
-
-        Parameters
-        ----------
-        customer_external_id : str
-
-        user_external_id : str
-
-        name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        status : typing.Optional[CustomerUserStatus]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUser
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.upsert_customer_user_by_external_id(
-                customer_external_id="customerExternalId",
-                user_external_id="userExternalId",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.upsert_customer_user_by_external_id(
-            customer_external_id,
-            user_external_id,
-            name=name,
-            email=email,
-            metadata=metadata,
-            status=status,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_customer_funding_instructions(
-        self, id: str, *, currency: typing.Optional[str] = None, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerFundingInstructions:
-        """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        currency : typing.Optional[str]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerFundingInstructions
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_funding_instructions(
-                id="cus_abc123",
-                currency="USD",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_funding_instructions(
-            id, currency=currency, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_funding_instructions(
-        self, id: str, *, currency: typing.Optional[str] = OMIT, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerFundingInstructions:
-        """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        currency : typing.Optional[str]
-            Currency of the virtual bank account. Only USD is supported today; defaults to USD.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerFundingInstructions
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_funding_instructions(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_funding_instructions(
-            id, currency=currency, request_options=request_options
-        )
-        return _response.data
-
-    async def get_customer_funding_instructions_by_external_id(
-        self,
-        external_id: str,
-        *,
-        currency: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerFundingInstructions:
-        """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID.
-
-        Parameters
-        ----------
-        external_id : str
-
-        currency : typing.Optional[str]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerFundingInstructions
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_funding_instructions_by_external_id(
-                external_id="externalId",
-                currency="USD",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_funding_instructions_by_external_id(
-            external_id, currency=currency, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_funding_instructions_by_external_id(
-        self,
-        external_id: str,
-        *,
+        address: typing.Optional[AddressInput] = OMIT,
         currency: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
+        legal_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        parent: typing.Optional[str] = OMIT,
+        phone: typing.Optional[str] = OMIT,
+        segments: typing.Optional[typing.Sequence[str]] = OMIT,
+        tax_exempt_status: typing.Optional[CreateCustomerRequestTaxExemptStatus] = OMIT,
+        tax_ids: typing.Optional[typing.Sequence[CustomerTaxId]] = OMIT,
+        website: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerFundingInstructions:
+    ) -> Customer:
         """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
+        Creates a customer to bill. An `externalId` that a customer already holds, whatever created it, or that is an alias or unit ID, is `resource_exists`; the error's `existingId` is the `cus_` ID of the customer that holds it, as its own ID, an alias, a unit ID or an ID its usage named, so you can update or use it instead.
 
         Parameters
         ----------
-        external_id : str
+        name : str
+            Display name, shown on invoices and value receipts.
+
+        address : typing.Optional[AddressInput]
 
         currency : typing.Optional[str]
-            Currency of the virtual bank account. Only USD is supported today; defaults to USD.
+            The customer's preferred currency, as a lowercase ISO 4217 code: any currency Paid supports (`currencies.list`). Used for customer-facing reporting, such as the totals in the customer portal, never to bill: each order names its own currency. Defaults to the account's default currency.
+
+        email : typing.Optional[str]
+            The customer's email of record: the buyer's email on e-invoices, the checkout prefill, and where payment receipts and value-rate verdicts are emailed. Paid doesn't send invoices to it: invoices go to the customer's contacts.
+
+        external_id : typing.Optional[str]
+            Your ID for the customer, 1 to 255 characters. Unique on your account, ignoring letter case, together with every alias. Events and other resources can name the customer by it; prefer the `cus_` ID for long-lived integrations.
+
+        legal_name : typing.Optional[str]
+            Legal entity name for invoices, when it differs from `name`.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        parent : typing.Optional[str]
+            The customer this one belongs to, such as a subsidiary's group: its `cus_` ID, your `externalId` or one of its aliases, or null to remove it. One level only: a parent cannot have a parent. A child's new orders bill the parent unless `billTo` says otherwise.
+
+        phone : typing.Optional[str]
+            The customer's phone number of record.
+
+        segments : typing.Optional[typing.Sequence[str]]
+            The segments the customer starts in, by key or `seg_` ID. A segment named twice counts once. At most 20 segments after that; each must exist and not be archived.
+
+        tax_exempt_status : typing.Optional[CreateCustomerRequestTaxExemptStatus]
+            `none`: taxed as usual. `exempt`: invoices carry no tax, and the tax provider is told the customer is exempt. `reverse`: reverse charge, for a business customer that accounts for VAT itself; the customer's VAT number is sent to the tax provider, which applies reverse charge where the rules allow, and the customer needs a VAT entry in `taxIds`. GST reverse charge is not supported yet. A change applies to invoices issued afterwards. More values may be added.
+
+        tax_ids : typing.Optional[typing.Sequence[CustomerTaxId]]
+            Up to 5 tax IDs, shown on invoices.
+
+        website : typing.Optional[str]
+            The customer's website.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerFundingInstructions
-            200
+        Customer
+            201
 
         Examples
         --------
@@ -4733,139 +704,165 @@ class AsyncCustomersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.customers.create_customer_funding_instructions_by_external_id(
-                external_id="externalId",
+            await client.customers.create(
+                name="Northwind Traders",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_customer_funding_instructions_by_external_id(
-            external_id, currency=currency, request_options=request_options
+        _response = await self._raw_client.create(
+            name=name,
+            address=address,
+            currency=currency,
+            email=email,
+            external_id=external_id,
+            legal_name=legal_name,
+            metadata=metadata,
+            parent=parent,
+            phone=phone,
+            segments=segments,
+            tax_exempt_status=tax_exempt_status,
+            tax_ids=tax_ids,
+            website=website,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
         )
         return _response.data
 
-    async def list_customer_units_by_external_id(
+    async def search(
         self,
-        external_id: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        status: typing.Optional[ListCustomerUnitsByExternalIdRequestStatus] = None,
-        external_type: typing.Optional[str] = None,
-        parent_external_id: typing.Optional[str] = None,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchCustomersRequestFiltersItem]] = OMIT,
+        include_archived: typing.Optional[bool] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitListResponse:
+    ) -> AsyncPager[Customer, CustomerList]:
         """
-        Lists the customer's units as a flat list, newest last; assemble the tree from `parentExternalId` (`null` on the root unit, `isRoot: true`). Deleted units are hidden unless `status=DELETED` is given. Filter by `externalType`, or by `parentExternalId` for one level of the tree. Addresses the customer by your external customer id.
+        Finds customers by conditions on their fields, such as part of a `name`, `email` or `externalId`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived customers are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `customers.list` when a list filter is all you need.
 
         Parameters
         ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
+
+        filters : typing.Optional[typing.Sequence[SearchCustomersRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
+
+        include_archived : typing.Optional[bool]
+            `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
 
         limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        offset : typing.Optional[int]
-
-        status : typing.Optional[ListCustomerUnitsByExternalIdRequestStatus]
-            Filter by status (default ACTIVE).
-
-        external_type : typing.Optional[str]
-            Filter by external type.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; lists its direct children.
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerUnitListResponse
+        AsyncPager[Customer, CustomerList]
             200
 
         Examples
         --------
         import asyncio
 
-        from paid import AsyncPaid
+        from paid import AsyncPaid, SearchCustomersCondition, SearchCustomersGroup
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.customers.list_customer_units_by_external_id(
-                external_id="customer_123",
-                parent_external_id="dept-rnd",
+            response = await client.customers.search(
+                filters=[
+                    SearchCustomersCondition(
+                        field="createdAt",
+                        op="gte",
+                        values=["2026-01-01T00:00:00Z"],
+                    ),
+                    SearchCustomersGroup(
+                        or_=[
+                            SearchCustomersCondition(
+                                field="name",
+                                op="contains",
+                                values=["northwind"],
+                            ),
+                            SearchCustomersCondition(
+                                field="email",
+                                op="contains",
+                                values=["northwind"],
+                            ),
+                            SearchCustomersCondition(
+                                field="externalId",
+                                op="eq",
+                                values=["northwind"],
+                            ),
+                        ],
+                    ),
+                ],
+                limit=20,
             )
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_customer_units_by_external_id(
-            external_id,
+        return await self._raw_client.search(
+            cursor=cursor,
+            filters=filters,
+            include_archived=include_archived,
             limit=limit,
-            offset=offset,
-            status=status,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
-        return _response.data
 
-    async def create_customer_unit_by_external_id(
+    async def retrieve(
         self,
-        external_id_: str,
+        customer: str,
         *,
-        external_id: str,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
+        expand: typing.Optional[
+            typing.Union[RetrieveCustomersRequestExpandItem, typing.Sequence[RetrieveCustomersRequestExpandItem]]
+        ] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
+    ) -> Customer:
         """
-        Creates a unit for this customer. `externalId` is your own key for it: required, immutable, and unique within the organization (no other customer's unit id, external id or alias may be the same, ignoring letter case, and a key another customer's signals named while that customer had no unit with it is kept for that customer while that usage is held: `409 EXTERNAL_ID_IN_USE`); every unit route addresses the unit by it, and `name` defaults to it. Omit `parentExternalId` to create the customer's root unit (its first unit; `409 ROOT_EXISTS` if it already has one — a customer created with an external id usable as a unit key already has its root, keyed by that external id, so name it as the parent instead); otherwise the parent must exist (`409 PARENT_NOT_FOUND`) and be ACTIVE. Where held usage is enabled for your organization, a signal that names a unit before it exists is accepted and its usage held, kept out of your signals and analytics and not billed; it lands on the unit once you create it with that key, or make the key an alias of one of the customer's units, within 90 days, after which the held usage is marked outdated and never billed. `409` also when the externalId is taken on this customer (`CUSTOMER_UNIT_EXISTS`) or by another customer of the organization (`EXTERNAL_ID_IN_USE`), the tree would get too deep, the customer is on seat-based billing, or a root unit is sent with `billable: false` (`ROOT_UNIT_ALWAYS_BILLABLE`). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Addresses the customer by your external customer id.
+        Returns one customer, archived or not. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
+        customer : str
+            The customer's `cus_` ID, your `externalId`, or one of its aliases.
 
-        external_id : str
-            Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-
-        name : typing.Optional[str]
-            Display name (defaults to the external ID).
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; omit it to create the root unit.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
+        expand : typing.Optional[typing.Union[RetrieveCustomersRequestExpandItem, typing.Sequence[RetrieveCustomersRequestExpandItem]]]
+            References to return as full objects instead of IDs. Repeat it for several, up to 4. A reference that cannot be read with this key stays an ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerUnit
-            201
+        Customer
+            200
 
         Examples
         --------
@@ -4874,241 +871,178 @@ class AsyncCustomersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.customers.create_customer_unit_by_external_id(
-                external_id_="customer_123",
-                external_id="team-research",
+            await client.customers.retrieve(
+                customer="cus_8HqL2xT",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_customer_unit_by_external_id(
-            external_id_,
+        _response = await self._raw_client.retrieve(customer, expand=expand, request_options=request_options)
+        return _response.data
+
+    async def update(
+        self,
+        customer: str,
+        *,
+        address: typing.Optional[AddressInput] = OMIT,
+        add_segments: typing.Optional[typing.Sequence[str]] = OMIT,
+        churned_at: typing.Optional[dt.datetime] = OMIT,
+        currency: typing.Optional[str] = OMIT,
+        default_payment_method: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
+        legal_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        parent: typing.Optional[str] = OMIT,
+        phone: typing.Optional[str] = OMIT,
+        remove_segments: typing.Optional[typing.Sequence[str]] = OMIT,
+        tax_exempt_status: typing.Optional[UpdateCustomerRequestTaxExemptStatus] = OMIT,
+        tax_ids: typing.Optional[typing.Sequence[CustomerTaxId]] = OMIT,
+        website: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> Customer:
+        """
+        Changes only the fields sent. Send null to clear an optional field. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        customer : str
+            The customer's `cus_` ID, your `externalId`, or one of its aliases.
+
+        address : typing.Optional[AddressInput]
+
+        add_segments : typing.Optional[typing.Sequence[str]]
+            Segments to put the customer in, by key or `seg_` ID. One it is already in is skipped, and a segment named twice counts once. Each must exist and not be archived, and the customer can be in at most 20 segments after the change.
+
+        churned_at : typing.Optional[dt.datetime]
+            When the customer churned, or null to clear it.
+
+        currency : typing.Optional[str]
+            The customer's preferred currency, as a lowercase ISO 4217 code: any currency Paid supports (`currencies.list`). Used for customer-facing reporting, such as the totals in the customer portal, never to bill: each order names its own currency. Can change at any time: the customer's existing orders and invoices keep their own currency.
+
+        default_payment_method : typing.Optional[str]
+            A `pm_` payment method of this customer's to make the default, or null to clear it, so nothing is charged. Needs `Paid-Beta: payments=v1`.
+
+        email : typing.Optional[str]
+            The customer's email of record: the buyer's email on e-invoices, the checkout prefill, and where payment receipts and value-rate verdicts are emailed. Paid doesn't send invoices to it: invoices go to the customer's contacts.
+
+        external_id : typing.Optional[str]
+            A new ID of your own for the customer, or null to clear it. The old ID stays reserved as an alias of this customer, and the response carries `Paid-Warning: external_id_changed`.
+
+        legal_name : typing.Optional[str]
+            Legal entity name for invoices, when it differs from `name`.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the customer's metadata.
+
+        name : typing.Optional[str]
+            Display name, shown on invoices and value receipts.
+
+        parent : typing.Optional[str]
+            The customer this one belongs to: its `cus_` ID, your `externalId` or one of its aliases, or null to remove it. One level only: a parent cannot have a parent. Can be set, changed or removed only while the customer has no order that hasn't ended (`customer_has_active_orders`): an order keeps billing the payer it was created with.
+
+        phone : typing.Optional[str]
+            The customer's phone number of record.
+
+        remove_segments : typing.Optional[typing.Sequence[str]]
+            Segments to take the customer out of, by key or `seg_` ID. One it is not in, or an archived one, is skipped. Each must exist, and none can also be in `addSegments`.
+
+        tax_exempt_status : typing.Optional[UpdateCustomerRequestTaxExemptStatus]
+            `none`: taxed as usual. `exempt`: invoices carry no tax, and the tax provider is told the customer is exempt. `reverse`: reverse charge, for a business customer that accounts for VAT itself; the customer's VAT number is sent to the tax provider, which applies reverse charge where the rules allow, and the customer needs a VAT entry in `taxIds`. GST reverse charge is not supported yet. A change applies to invoices issued afterwards. More values may be added.
+
+        tax_ids : typing.Optional[typing.Sequence[CustomerTaxId]]
+            Replaces the customer's tax IDs. Up to 5.
+
+        website : typing.Optional[str]
+            The customer's website.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        Customer
+            200
+
+        Examples
+        --------
+        import asyncio
+
+        from paid import AsyncPaid
+
+        client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.customers.update(
+                customer="cus_8HqL2xT",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.update(
+            customer,
+            address=address,
+            add_segments=add_segments,
+            churned_at=churned_at,
+            currency=currency,
+            default_payment_method=default_payment_method,
+            email=email,
             external_id=external_id,
-            name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
+            legal_name=legal_name,
             metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_customer_unit_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Returns one unit of this customer by its `externalId`, including a deleted one. `404` when the unit does not exist or belongs to another customer. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit_by_external_id(
-            external_id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    async def delete_customer_unit_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Soft-deletes a unit: it stays readable with `status: DELETED` and cannot be reactivated. Spend history that references it is kept, and signals that keep naming it are still attributed to it. `409` while the unit has ACTIVE children or a cap in force or scheduled; the root follows the same rules, and once it is deleted a new root can be created. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_unit_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_unit_by_external_id(
-            external_id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    async def update_customer_unit_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Renames, re-types, re-parents or annotates a unit, the root included. `externalId` cannot change. Re-parenting (`parentExternalId`) moves the unit with everything under it. Spend already recorded keeps naming the unit it landed on; caps are evaluated on the current tree, so from the move on the unit's spend in the running cap period counts toward its new ancestors' caps and no longer toward the old ones. `billable` flips the unit's own setting; moving a unit under a non-billable one makes it non-billable in effect (`effectiveBillable`). `409` for a deleted unit (`CUSTOMER_UNIT_DELETED`), a parent that does not exist or is not ACTIVE, a move of the root (`ROOT_UNIT_IMMOVABLE`), `billable: false` on the root (`ROOT_UNIT_ALWAYS_BILLABLE`), a move under the unit's own subtree, or a tree that would get too deep. `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        name : typing.Optional[str]
-            Display name. Never used to address the unit.
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the new parent unit; moves the unit and its subtree.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            Flips the unit's own setting either way. Under a non-billable ancestor the unit stays non-billable in effect (`effectiveBillable`) whatever its own value. Refused on the root unit, which is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`). Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.update_customer_unit_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.update_customer_unit_by_external_id(
-            external_id,
-            external_customer_unit_id,
             name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            metadata=metadata,
-            billable=billable,
+            parent=parent,
+            phone=phone,
+            remove_segments=remove_segments,
+            tax_exempt_status=tax_exempt_status,
+            tax_ids=tax_ids,
+            website=website,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def list_customer_unit_aliases_by_external_id(
+    async def archive(
         self,
-        external_id: str,
-        external_customer_unit_id: str,
+        customer: str,
         *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
+    ) -> Customer:
         """
-        Lists the aliases that land signals on this unit. A customer-level alias (created on the customer routes) points at the customer's root unit, so it is listed under the root. Addresses the customer by your external customer id.
+        Archives the customer. It stays readable and on its invoices, cannot be put on new orders, and keeps its `externalId` reserved. Fails while the customer has an activating, active or paused order. Archiving an archived customer changes nothing. `{customer}` takes the customer's `cus_` ID, your `externalId`, or one of its aliases. A value starting `cus_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
+        customer : str
+            The customer's `cus_` ID, your `externalId`, or one of its aliases.
 
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        CustomerAliasListResponse
+        Customer
             200
 
         Examples
@@ -5118,1774 +1052,21 @@ class AsyncCustomersClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.customers.list_customer_unit_aliases_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="team-research",
+            await client.customers.archive(
+                customer="cus_8HqL2xT",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_customer_unit_aliases_by_external_id(
-            external_id, external_customer_unit_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_unit_alias_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Creates an alias that lands signals on this unit: a signal whose `externalCustomerId` is the alias resolves to this customer and, when it names no `customerUnit`, to this unit. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias another customer holds is refused with `409 EXTERNAL_ID_IN_USE`. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_unit_alias_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="team-research",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_unit_alias_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            alias=alias,
-            name=name,
-            description=description,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def delete_customer_unit_alias_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        alias: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> DeleteCustomerUnitAliasByExternalIdResponse:
-        """
-        Deletes an alias of this unit. Signals still sent with it then resolve to nothing again. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            The alias, as created.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        DeleteCustomerUnitAliasByExternalIdResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_unit_alias_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="team-research",
-                alias="tenant-7-sandbox",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_unit_alias_by_external_id(
-            external_id, external_customer_unit_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    async def list_customer_units(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        status: typing.Optional[ListCustomerUnitsRequestStatus] = None,
-        external_type: typing.Optional[str] = None,
-        parent_external_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitListResponse:
-        """
-        Lists the customer's units as a flat list, newest last; assemble the tree from `parentExternalId` (`null` on the root unit, `isRoot: true`). Deleted units are hidden unless `status=DELETED` is given. Filter by `externalType`, or by `parentExternalId` for one level of the tree. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        status : typing.Optional[ListCustomerUnitsRequestStatus]
-            Filter by status (default ACTIVE).
-
-        external_type : typing.Optional[str]
-            Filter by external type.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; lists its direct children.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_units(
-                id="cus_abc123",
-                parent_external_id="dept-rnd",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_units(
-            id,
-            limit=limit,
-            offset=offset,
-            status=status,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def create_customer_unit(
-        self,
-        id: str,
-        *,
-        external_id: str,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Creates a unit for this customer. `externalId` is your own key for it: required, immutable, and unique within the organization (no other customer's unit id, external id or alias may be the same, ignoring letter case, and a key another customer's signals named while that customer had no unit with it is kept for that customer while that usage is held: `409 EXTERNAL_ID_IN_USE`); every unit route addresses the unit by it, and `name` defaults to it. Omit `parentExternalId` to create the customer's root unit (its first unit; `409 ROOT_EXISTS` if it already has one — a customer created with an external id usable as a unit key already has its root, keyed by that external id, so name it as the parent instead); otherwise the parent must exist (`409 PARENT_NOT_FOUND`) and be ACTIVE. Where held usage is enabled for your organization, a signal that names a unit before it exists is accepted and its usage held, kept out of your signals and analytics and not billed; it lands on the unit once you create it with that key, or make the key an alias of one of the customer's units, within 90 days, after which the held usage is marked outdated and never billed. `409` also when the externalId is taken on this customer (`CUSTOMER_UNIT_EXISTS`) or by another customer of the organization (`EXTERNAL_ID_IN_USE`), the tree would get too deep, the customer is on seat-based billing, or a root unit is sent with `billable: false` (`ROOT_UNIT_ALWAYS_BILLABLE`). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_id : str
-            Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-
-        name : typing.Optional[str]
-            Display name (defaults to the external ID).
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the parent unit; omit it to create the root unit.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_unit(
-                id="cus_abc123",
-                external_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_unit(
-            id,
-            external_id=external_id,
-            name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_customer_unit(
-        self, id: str, external_customer_unit_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerUnit:
-        """
-        Returns one unit of this customer by its `externalId`, including a deleted one. `404` when the unit does not exist or belongs to another customer. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit(
-                id="cus_abc123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit(
-            id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    async def delete_customer_unit(
-        self, id: str, external_customer_unit_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerUnit:
-        """
-        Soft-deletes a unit: it stays readable with `status: DELETED` and cannot be reactivated. Spend history that references it is kept, and signals that keep naming it are still attributed to it. `409` while the unit has ACTIVE children or a cap in force or scheduled; the root follows the same rules, and once it is deleted a new root can be created. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_unit(
-                id="cus_abc123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_unit(
-            id, external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    async def update_customer_unit(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        parent_external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnit:
-        """
-        Renames, re-types, re-parents or annotates a unit, the root included. `externalId` cannot change. Re-parenting (`parentExternalId`) moves the unit with everything under it. Spend already recorded keeps naming the unit it landed on; caps are evaluated on the current tree, so from the move on the unit's spend in the running cap period counts toward its new ancestors' caps and no longer toward the old ones. `billable` flips the unit's own setting; moving a unit under a non-billable one makes it non-billable in effect (`effectiveBillable`). `409` for a deleted unit (`CUSTOMER_UNIT_DELETED`), a parent that does not exist or is not ACTIVE, a move of the root (`ROOT_UNIT_IMMOVABLE`), `billable: false` on the root (`ROOT_UNIT_ALWAYS_BILLABLE`), a move under the unit's own subtree, or a tree that would get too deep. `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        name : typing.Optional[str]
-            Display name. Never used to address the unit.
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        parent_external_id : typing.Optional[str]
-            Your external ID of the new parent unit; moves the unit and its subtree.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            Flips the unit's own setting either way. Under a non-billable ancestor the unit stays non-billable in effect (`effectiveBillable`) whatever its own value. Refused on the root unit, which is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`). Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnit
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.update_customer_unit(
-                id="cus_abc123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.update_customer_unit(
-            id,
-            external_customer_unit_id,
-            name=name,
-            external_type=external_type,
-            parent_external_id=parent_external_id,
-            metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def list_customer_unit_aliases(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        Lists the aliases that land signals on this unit. A customer-level alias (created on the customer routes) points at the customer's root unit, so it is listed under the root. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_unit_aliases(
-                id="cus_abc123",
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_unit_aliases(
-            id, external_customer_unit_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_unit_alias(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Creates an alias that lands signals on this unit: a signal whose `externalCustomerId` is the alias resolves to this customer and, when it names no `customerUnit`, to this unit. The alias shares one set of ids with customer external ids and unit ids, unique within the organization and ignoring letter case: an alias another customer holds is refused with `409 EXTERNAL_ID_IN_USE`. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_unit_alias(
-                id="cus_abc123",
-                external_customer_unit_id="team-research",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_unit_alias(
-            id,
-            external_customer_unit_id,
-            alias=alias,
-            name=name,
-            description=description,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def delete_customer_unit_alias(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        alias: str,
-        *,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> DeleteCustomerUnitAliasResponse:
-        """
-        Deletes an alias of this unit. Signals still sent with it then resolve to nothing again. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        alias : str
-            The alias, as created.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        DeleteCustomerUnitAliasResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_unit_alias(
-                id="cus_abc123",
-                external_customer_unit_id="team-research",
-                alias="tenant-7-sandbox",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_unit_alias(
-            id, external_customer_unit_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    async def get_customer_unit_by_key(
-        self, external_customer_unit_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerUnitByKey:
-        """
-        Returns a unit by its key without naming its customer. The answer carries the customer's ids (`customerId`, `customerExternalId`) so the customer routes are one hop away, but, like the create on this path, not Paid's unit id: a caller of these routes names units by key. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitByKey
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit_by_key(
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit_by_key(
-            external_customer_unit_id, request_options=request_options
-        )
-        return _response.data
-
-    async def list_customer_unit_aliases_by_key(
-        self,
-        external_customer_unit_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAliasListResponse:
-        """
-        Lists the aliases that land signals on this unit, without naming its customer. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAliasListResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_unit_aliases_by_key(
-                external_customer_unit_id="team-research",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_unit_aliases_by_key(
-            external_customer_unit_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_unit_alias_by_key(
-        self,
-        external_customer_unit_id: str,
-        *,
-        alias: str,
-        name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerAlias:
-        """
-        Creates an alias that lands signals on this unit, without naming its customer: a signal whose `externalCustomerId` is the alias resolves to the unit's customer and is attributed to this unit. The alias must be unique within the organization ignoring letter case (`409 EXTERNAL_ID_IN_USE`). The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        alias : str
-            Alternate external identifier that should resolve to this customer.
-
-        name : typing.Optional[str]
-            Optional display name for this alias.
-
-        description : typing.Optional[str]
-            Optional note describing where this alias comes from.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerAlias
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_unit_alias_by_key(
-                external_customer_unit_id="team-research",
-                alias="child-customer-1",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_unit_alias_by_key(
-            external_customer_unit_id, alias=alias, name=name, description=description, request_options=request_options
-        )
-        return _response.data
-
-    async def delete_customer_unit_alias_by_key(
-        self, external_customer_unit_id: str, alias: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> DeleteCustomerUnitAliasByKeyResponse:
-        """
-        Deletes an alias of this unit, without naming its customer. Signals still sent with it then resolve to nothing again. The key is looked up across the organization ignoring letter case. When more than one unit carries it in another letter case (legacy duplicates across customers, or case variants on one customer), the exact spelling decides; when that does not single one out either, the answer is `409 CUSTOMER_UNIT_AMBIGUOUS`: use the customer's unit routes, where the key is exact.
-
-        Parameters
-        ----------
-        external_customer_unit_id : str
-            Your id of the unit (its `externalId`), unique within the organization ignoring letter case.
-
-        alias : str
-            The alias, as created.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        DeleteCustomerUnitAliasByKeyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.delete_customer_unit_alias_by_key(
-                external_customer_unit_id="team-research",
-                alias="tenant-7",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_customer_unit_alias_by_key(
-            external_customer_unit_id, alias, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_unit_under_parent(
-        self,
-        *,
-        external_id: str,
-        parent_external_id: str,
-        name: typing.Optional[str] = OMIT,
-        external_type: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        billable: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCreatedUnderParent:
-        """
-        Creates a unit by naming its parent alone; the customer is whoever the parent belongs to, so a caller that only knows its own ids never needs the customer routes. `parentExternalId` is looked up across the organization, ignoring letter case, among unit ids, customer external ids and aliases: a unit becomes the parent; a customer (by external id or alias) stands for the top of its tree, so the new unit goes under the root unit, or becomes the root when the customer has none. The parent is only ever named by your id, never by a Paid id, so a customer with no external id takes its units through the customer's unit routes. The answer carries the unit's `externalId` and its customer's ids, not Paid's unit id. `externalId` follows the same rules as on the customer-scoped create: required, immutable, unique within the organization ignoring letter case. `409 PARENT_NOT_FOUND` when nothing matches, `PARENT_NOT_ACTIVE` for a deleted parent, `PARENT_AMBIGUOUS` when legacy rows let the id name more than one customer (use that customer's unit routes), `PARENT_CHANGED` when the reference pointed elsewhere by the time the create ran (send it again), and otherwise the customer-scoped create's 409s (`CUSTOMER_UNIT_EXISTS`, `EXTERNAL_ID_IN_USE`, `DEPTH_EXCEEDED`, `SEAT_BILLING`, and `ROOT_UNIT_ALWAYS_BILLABLE` for `billable: false` on a unit that would become the root). `403 FEATURE_NOT_ENABLED` for `billable: false` when non-billable units are not enabled for your organization.
-
-        Parameters
-        ----------
-        external_id : str
-            Your own id for the unit: required, immutable, at most 255 characters, and unique within the organization: no other customer's unit id, external id or alias may be the same, ignoring letter case. Every unit route addresses the unit by it (percent-encode it in the path), and so do signals (`customerUnit.externalCustomerUnitId`). Cannot be `.` or `..`.
-
-        parent_external_id : str
-            Your id of the parent, looked up across the organization ignoring letter case: a unit id makes the new unit its child; a customer external id or alias names the customer, so the new unit goes under that customer's root unit, or becomes the root when the customer has none. Required: a parent is only ever named by your id, never by a Paid id.
-
-        name : typing.Optional[str]
-            Display name (defaults to the external ID).
-
-        external_type : typing.Optional[str]
-            Your structural vocabulary for the unit (`department`, `tenant`, `team`, ...). Free text; filterable; Paid never branches on it.
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Freeform JSON for your own use.
-
-        billable : typing.Optional[bool]
-            `false` makes the unit non-billable, together with every unit under it (a dev or QA environment, say). Defaults to `true`. The root unit is always billable (`409 ROOT_UNIT_ALWAYS_BILLABLE`): a customer that should never be billed simply has no order. Sending `false` needs non-billable units enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise). Usage on a non-billable unit is still recorded but not billed: it burns no credits, adds nothing to invoices or overage, and counts toward no cap, on a price whose usage comes from a meter (read from your events when the invoice closes) too. A meter's derived signal, and a correlation-window meter's window, follow the source event they take their unit from (the window's closing event, else its opening event): they are not billed when that event was not. Usage is still billed when it is sent with a customer API key, and on cost-plus pricing, which bills from costs that carry no unit. Only signals sent to `/api/v2/signals` that resolve to an active unit, by its key or through an alias on it, can be non-billable, and a change applies to signals received afterwards.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCreatedUnderParent
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_unit_under_parent(
-                external_id="team-research",
-                parent_external_id="dept-rnd",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_unit_under_parent(
-            external_id=external_id,
-            parent_external_id=parent_external_id,
-            name=name,
-            external_type=external_type,
-            metadata=metadata,
-            billable=billable,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def list_customer_api_keys_by_external_id(
-        self,
-        external_id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyList:
-        """
-        Lists this customer's API keys, newest first and paginated, revoked and expired ones included. The secret is never returned; `keyPrefix` and `last4` identify each key. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyList
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_api_keys_by_external_id(
-                external_id="customer_123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_api_keys_by_external_id(
-            external_id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_api_key_by_external_id(
-        self,
-        external_id: str,
-        *,
-        name: str,
-        description: typing.Optional[str] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyCreated:
-        """
-        Creates an API key bound to this customer. The response carries the secret in `key`, returned only this once: store it immediately, as Paid keeps only its hash. The key acts for this customer alone: it can send signals for this customer through `POST /api/v2/signals/bulk`, and every other route refuses it. Requires `write:api-keys`, which full-access keys hold; a restricted key needs the scope granted explicitly. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        name : str
-            A label for the key, shown in lists and in the audit log.
-
-        description : typing.Optional[str]
-            Optional free text about where the key is used.
-
-        expires_at : typing.Optional[dt.datetime]
-            Optional expiry (ISO 8601), which must be in the future. Without it the key works until it is revoked.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyCreated
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_api_key_by_external_id(
-                external_id="customer_123",
-                name="Tenant runtime (production)",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_api_key_by_external_id(
-            external_id, name=name, description=description, expires_at=expires_at, request_options=request_options
-        )
-        return _response.data
-
-    async def revoke_customer_api_key_by_external_id(
-        self, external_id: str, api_key_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerApiKey:
-        """
-        Revokes one of this customer's keys, which then stops authenticating. Keys are never deleted: a revoked key stays listed with `revokedAt` set, and deleting the customer revokes its keys too. Revoking an already revoked key returns it unchanged. `404` when the key does not belong to this customer. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        api_key_id : str
-            The key's id, as returned by create or list.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKey
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.revoke_customer_api_key_by_external_id(
-                external_id="customer_123",
-                api_key_id="apiKeyId",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.revoke_customer_api_key_by_external_id(
-            external_id, api_key_id, request_options=request_options
-        )
-        return _response.data
-
-    async def list_customer_api_keys(
-        self,
-        id: str,
-        *,
-        limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyList:
-        """
-        Lists this customer's API keys, newest first and paginated, revoked and expired ones included. The secret is never returned; `keyPrefix` and `last4` identify each key. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyList
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.list_customer_api_keys(
-                id="cus_abc123",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_customer_api_keys(
-            id, limit=limit, offset=offset, request_options=request_options
-        )
-        return _response.data
-
-    async def create_customer_api_key(
-        self,
-        id: str,
-        *,
-        name: str,
-        description: typing.Optional[str] = OMIT,
-        expires_at: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerApiKeyCreated:
-        """
-        Creates an API key bound to this customer. The response carries the secret in `key`, returned only this once: store it immediately, as Paid keeps only its hash. The key acts for this customer alone: it can send signals for this customer through `POST /api/v2/signals/bulk`, and every other route refuses it. Requires `write:api-keys`, which full-access keys hold; a restricted key needs the scope granted explicitly. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        name : str
-            A label for the key, shown in lists and in the audit log.
-
-        description : typing.Optional[str]
-            Optional free text about where the key is used.
-
-        expires_at : typing.Optional[dt.datetime]
-            Optional expiry (ISO 8601), which must be in the future. Without it the key works until it is revoked.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKeyCreated
-            201
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.create_customer_api_key(
-                id="cus_abc123",
-                name="Tenant runtime (production)",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_customer_api_key(
-            id, name=name, description=description, expires_at=expires_at, request_options=request_options
-        )
-        return _response.data
-
-    async def revoke_customer_api_key(
-        self, id: str, api_key_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> CustomerApiKey:
-        """
-        Revokes one of this customer's keys, which then stops authenticating. Keys are never deleted: a revoked key stays listed with `revokedAt` set, and deleting the customer revokes its keys too. Revoking an already revoked key returns it unchanged. `404` when the key does not belong to this customer. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        api_key_id : str
-            The key's id, as returned by create or list.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerApiKey
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.revoke_customer_api_key(
-                id="cus_abc123",
-                api_key_id="apiKeyId",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.revoke_customer_api_key(id, api_key_id, request_options=request_options)
-        return _response.data
-
-    async def get_customer_unit_cap_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapResponse:
-        """
-        Returns the cap in force on this customer unit for one credits currency, with usage in the current period when available. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist, or the unit has no cap in force for that currency. The usage figures are advisory: other spend may land between this read and the next burn. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit_cap_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="tenant-a",
-                credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit_cap_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def set_customer_unit_cap_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        amount: float,
-        frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
-        schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
-        credits_currency_id: typing.Optional[str] = OMIT,
-        effective_from: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapSetResponse:
-        """
-        Sets the cap on this customer unit for one credits currency. Returns `changed: false` without creating a version when the effective timeline is unchanged; otherwise records a new version, preserving earlier rows. The newest version wins where they overlap. `effectiveFrom` controls applicability; `schedule` defines monthly UTC boundaries independently. Omit schedule to inherit the version covering effectiveFrom, or use the creation-time UTC day if none applies. Select the currency with `creditsCurrencyId` in the body; it may be omitted only when the organization has exactly one credits currency. A cap covers the unit and every unit beneath it, so a cap on the customer's root unit covers every unit of that customer; spend from a signal that names no unit counts toward no cap. `404` when the customer or the unit does not exist. `409` for customers on seat-based billing or a deleted unit (`CUSTOMER_UNIT_DELETED`). Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
-
-        frequency : typing.Optional[CustomerUnitCapSetFrequency]
-            Monthly UTC periods, with boundaries defined by `schedule`.
-
-        schedule : typing.Optional[CustomerUnitCapScheduleInput]
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to cap. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        effective_from : typing.Optional[dt.datetime]
-            ISO 8601 timestamp. When the cap starts applying, independently of its schedule. Defaults to now. Spend earlier in the schedule’s current period still counts.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapSetResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.set_customer_unit_cap_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="tenant-a",
-                amount=10000.0,
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.set_customer_unit_cap_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            amount=amount,
-            frequency=frequency,
-            schedule=schedule,
-            credits_currency_id=credits_currency_id,
-            effective_from=effective_from,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def end_customer_unit_cap_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapEndResponse:
-        """
-        Ends the cap on this customer unit for one credits currency by setting `effectiveUntil` to now on every open version — the one in force, older overlapping versions still open, and versions scheduled to start later — so nothing can resurface or activate afterwards; nothing is deleted and history is kept. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency. `404` when the customer or the unit does not exist, or there is no open version for that currency. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency whose cap to end. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapEndResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.end_customer_unit_cap_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="tenant-a",
-                credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.end_customer_unit_cap_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_customer_unit_spend_by_external_id(
-        self,
-        external_id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        start: typing.Optional[dt.datetime] = None,
-        end: typing.Optional[dt.datetime] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitSpendResponse:
-        """
-        Returns the credits of one credits currency spent by this customer unit and every unit beneath it during a window, whether or not the unit has a cap. The window runs from `start` (inclusive) to `end` (exclusive), at most 366 days; omit both for the current calendar month (UTC). For a capped unit over its cap's current period, `spent` equals the cap's `used`. Spend from a signal that names no unit counts toward no unit. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist. Addresses the customer by your external customer id.
-
-        Parameters
-        ----------
-        external_id : str
-            Customer ID from your system, stored on Paid as the customer's `externalId`.
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        start : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's inclusive start. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        end : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's exclusive end. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitSpendResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-        import datetime
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit_spend_by_external_id(
-                external_id="customer_123",
-                external_customer_unit_id="tenant-a",
-                credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-                start=datetime.datetime.fromisoformat(
-                    "2026-10-01 00:00:00+00:00",
-                ),
-                end=datetime.datetime.fromisoformat(
-                    "2026-11-01 00:00:00+00:00",
-                ),
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit_spend_by_external_id(
-            external_id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            start=start,
-            end=end,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def get_customer_unit_cap(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapResponse:
-        """
-        Returns the cap in force on this customer unit for one credits currency, with usage in the current period when available. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist, or the unit has no cap in force for that currency. The usage figures are advisory: other spend may land between this read and the next burn. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit_cap(
-                id="cus_abc123",
-                external_customer_unit_id="tenant-a",
-                credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit_cap(
-            id, external_customer_unit_id, credits_currency_id=credits_currency_id, request_options=request_options
-        )
-        return _response.data
-
-    async def set_customer_unit_cap(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        amount: float,
-        frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
-        schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
-        credits_currency_id: typing.Optional[str] = OMIT,
-        effective_from: typing.Optional[dt.datetime] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapSetResponse:
-        """
-        Sets the cap on this customer unit for one credits currency. Returns `changed: false` without creating a version when the effective timeline is unchanged; otherwise records a new version, preserving earlier rows. The newest version wins where they overlap. `effectiveFrom` controls applicability; `schedule` defines monthly UTC boundaries independently. Omit schedule to inherit the version covering effectiveFrom, or use the creation-time UTC day if none applies. Select the currency with `creditsCurrencyId` in the body; it may be omitted only when the organization has exactly one credits currency. A cap covers the unit and every unit beneath it, so a cap on the customer's root unit covers every unit of that customer; spend from a signal that names no unit counts toward no cap. `404` when the customer or the unit does not exist. `409` for customers on seat-based billing or a deleted unit (`CUSTOMER_UNIT_DELETED`). Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
-
-        frequency : typing.Optional[CustomerUnitCapSetFrequency]
-            Monthly UTC periods, with boundaries defined by `schedule`.
-
-        schedule : typing.Optional[CustomerUnitCapScheduleInput]
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to cap. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        effective_from : typing.Optional[dt.datetime]
-            ISO 8601 timestamp. When the cap starts applying, independently of its schedule. Defaults to now. Spend earlier in the schedule’s current period still counts.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapSetResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.set_customer_unit_cap(
-                id="cus_abc123",
-                external_customer_unit_id="tenant-a",
-                amount=10000.0,
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.set_customer_unit_cap(
-            id,
-            external_customer_unit_id,
-            amount=amount,
-            frequency=frequency,
-            schedule=schedule,
-            credits_currency_id=credits_currency_id,
-            effective_from=effective_from,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def end_customer_unit_cap(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitCapEndResponse:
-        """
-        Ends the cap on this customer unit for one credits currency by setting `effectiveUntil` to now on every open version — the one in force, older overlapping versions still open, and versions scheduled to start later — so nothing can resurface or activate afterwards; nothing is deleted and history is kept. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency. `404` when the customer or the unit does not exist, or there is no open version for that currency. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency whose cap to end. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitCapEndResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.end_customer_unit_cap(
-                id="cus_abc123",
-                external_customer_unit_id="tenant-a",
-                credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.end_customer_unit_cap(
-            id, external_customer_unit_id, credits_currency_id=credits_currency_id, request_options=request_options
-        )
-        return _response.data
-
-    async def get_customer_unit_spend(
-        self,
-        id: str,
-        external_customer_unit_id: str,
-        *,
-        credits_currency_id: typing.Optional[str] = None,
-        start: typing.Optional[dt.datetime] = None,
-        end: typing.Optional[dt.datetime] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> CustomerUnitSpendResponse:
-        """
-        Returns the credits of one credits currency spent by this customer unit and every unit beneath it during a window, whether or not the unit has a cap. The window runs from `start` (inclusive) to `end` (exclusive), at most 366 days; omit both for the current calendar month (UTC). For a capped unit over its cap's current period, `spent` equals the cap's `used`. Spend from a signal that names no unit counts toward no unit. Select the currency with `creditsCurrencyId`; it may be omitted only when the organization has exactly one credits currency, which is then used and echoed back. `404` when the customer or the unit does not exist. Use the value returned as `customer.id`, for example `cus_abc123`; if you have your own customer ID, use the `/api/v2/customers/external/{externalId}/…` twin.
-
-        Parameters
-        ----------
-        id : str
-            Paid customer display id
-
-        external_customer_unit_id : str
-            Your own id for the unit (its `externalId`), unique within this customer.
-
-        credits_currency_id : typing.Optional[str]
-            The credits currency to read. Omit it only when the organization has exactly one credits currency, which is then used; otherwise it is required.
-
-        start : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's inclusive start. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        end : typing.Optional[dt.datetime]
-            ISO 8601 timestamp, the window's exclusive end. Give `start` and `end` together, with `start` before `end`, or omit both for the current calendar month (UTC).
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        CustomerUnitSpendResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-        import datetime
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.customers.get_customer_unit_spend(
-                id="cus_abc123",
-                external_customer_unit_id="tenant-a",
-                credits_currency_id="7f4f5d4c-55e9-4d5b-a3e7-c9eb3d2d01bf",
-                start=datetime.datetime.fromisoformat(
-                    "2026-10-01 00:00:00+00:00",
-                ),
-                end=datetime.datetime.fromisoformat(
-                    "2026-11-01 00:00:00+00:00",
-                ),
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_customer_unit_spend(
-            id,
-            external_customer_unit_id,
-            credits_currency_id=credits_currency_id,
-            start=start,
-            end=end,
-            request_options=request_options,
+        _response = await self._raw_client.archive(
+            customer, idempotency_key=idempotency_key, request_options=request_options
         )
         return _response.data

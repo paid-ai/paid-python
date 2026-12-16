@@ -3,5 +3,5 @@
 import typing
 
 UpdateOrderRequestPaymentTerms = typing.Union[
-    typing.Literal["DueOnReceipt", "Net15", "Net30", "Net45", "Net60", "Net90"], typing.Any
+    typing.Literal["dueOnReceipt", "net15", "net30", "net45", "net60", "net90"], typing.Any
 ]

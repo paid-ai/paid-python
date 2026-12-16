@@ -2,4 +2,4 @@
 
 import typing
 
-InvoiceSource = typing.Union[typing.Literal["order_based", "manual"], typing.Any]
+InvoiceSource = typing.Union[typing.Literal["order", "manual"], typing.Any]

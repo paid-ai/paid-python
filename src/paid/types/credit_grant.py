@@ -7,42 +7,109 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .credit_grant_object import CreditGrantObject
+from .credit_grant_rollover import CreditGrantRollover
+from .credit_grant_source import CreditGrantSource
+from .credit_grant_status import CreditGrantStatus
+from .nullable_scope import NullableScope
 
 
 class CreditGrant(UniversalBaseModel):
-    available: float = pydantic.Field()
     """
-    JSON number; exact within ±2^53 — balances are sums and can legitimately exceed it.
-    """
-
-    used: float = pydantic.Field()
-    """
-    JSON number; exact within ±2^53 — balances are sums and can legitimately exceed it.
+    A CreditGrant resource.
     """
 
-    total: float = pydantic.Field()
+    id: str = pydantic.Field()
     """
-    JSON number; exact within ±2^53 — balances are sums and can legitimately exceed it.
+    The CreditGrant ID (`cgr_` prefix).
     """
 
-    rollover_amount: typing_extensions.Annotated[
-        typing.Optional[float], FieldMetadata(alias="rolloverAmount"), pydantic.Field(alias="rolloverAmount")
-    ] = None
-    period_start: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="periodStart"), pydantic.Field(alias="periodStart")
+    object: CreditGrantObject = pydantic.Field()
+    """
+    The type of object. Always `creditGrant`.
+    """
+
+    created_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
-    period_end: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="periodEnd"), pydantic.Field(alias="periodEnd")
-    ] = None
-    rollover_end_date: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="rolloverEndDate"), pydantic.Field(alias="rolloverEndDate")
-    ] = None
-    expires_at: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="expiresAt"), pydantic.Field(alias="expiresAt")
-    ] = None
-    is_in_rollover_window: typing_extensions.Annotated[
-        bool, FieldMetadata(alias="isInRolloverWindow"), pydantic.Field(alias="isInRolloverWindow")
+    amount: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Credits granted, or `null` when unlimited.
+    """
+
+    available: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Credits spendable now from this grant, respecting any active rollover cap, or `null` when unlimited. Can be `"0"` while `status` is `active` during a rollover window when the rollover cap leaves nothing spendable.
+    """
+
+    credit_currency: typing_extensions.Annotated[
+        str,
+        FieldMetadata(alias="creditCurrency"),
+        pydantic.Field(alias="creditCurrency", description="The credit currency's key."),
     ]
+    customer: str = pydantic.Field()
+    """
+    The customer who owns the grant (`cus_` ID).
+    """
+
+    ends_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="endsAt"),
+        pydantic.Field(
+            alias="endsAt",
+            description="When the grant ends and its unspent credits expire, or `null` when it never ends.",
+        ),
+    ] = None
+    expired: str = pydantic.Field()
+    """
+    Credits forfeited at expiry.
+    """
+
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    note: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Optional internal note, up to 300 characters, recorded with a manual grant (labeled internal in the dashboard and shared across grants of the same promotion). Returned on `manual` grants only; `null` on `purchased` and `promotion` grants.
+    """
+
+    order: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The originating order's `ord_` ID for purchased grants, otherwise `null`.
+    """
+
+    overage: str = pydantic.Field()
+    """
+    Usage beyond what this grant could pay.
+    """
+
+    product: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The `prod_` ID of the product whose fee granted these credits, otherwise `null`.
+    """
+
+    rollover: typing.Optional[CreditGrantRollover] = None
+    scope: typing.Optional[NullableScope] = None
+    source: CreditGrantSource
+    starts_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="startsAt"),
+        pydantic.Field(alias="startsAt", description="When the grant becomes spendable."),
+    ]
+    status: CreditGrantStatus
+    used: str = pydantic.Field()
+    """
+    Credits spent from this grant, excluding overage.
+    """
+
+    voided: str = pydantic.Field()
+    """
+    Credits removed by voiding.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

@@ -2,6 +2,4 @@
 
 import typing
 
-ListInvoicesRequestPaymentStatus = typing.Union[
-    typing.Literal["pending", "paid", "partiallyPaid", "overdue", "error"], typing.Any
-]
+ListInvoicesRequestPaymentStatus = typing.Union[typing.Literal["unpaid", "partiallyPaid", "paid"], typing.Any]

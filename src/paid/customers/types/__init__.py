@@ -6,21 +6,19 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .delete_customer_unit_alias_by_external_id_response import DeleteCustomerUnitAliasByExternalIdResponse
-    from .delete_customer_unit_alias_by_key_response import DeleteCustomerUnitAliasByKeyResponse
-    from .delete_customer_unit_alias_response import DeleteCustomerUnitAliasResponse
-    from .list_customer_units_by_external_id_request_status import ListCustomerUnitsByExternalIdRequestStatus
-    from .list_customer_units_request_status import ListCustomerUnitsRequestStatus
-    from .list_customers_request_creation_state import ListCustomersRequestCreationState
-    from .list_customers_request_status import ListCustomersRequestStatus
+    from .create_customer_request_tax_exempt_status import CreateCustomerRequestTaxExemptStatus
+    from .list_customers_request_expand_item import ListCustomersRequestExpandItem
+    from .list_customers_request_include_archived import ListCustomersRequestIncludeArchived
+    from .retrieve_customers_request_expand_item import RetrieveCustomersRequestExpandItem
+    from .search_customers_request_filters_item import SearchCustomersRequestFiltersItem
+    from .update_customer_request_tax_exempt_status import UpdateCustomerRequestTaxExemptStatus
 _dynamic_imports: typing.Dict[str, str] = {
-    "DeleteCustomerUnitAliasByExternalIdResponse": ".delete_customer_unit_alias_by_external_id_response",
-    "DeleteCustomerUnitAliasByKeyResponse": ".delete_customer_unit_alias_by_key_response",
-    "DeleteCustomerUnitAliasResponse": ".delete_customer_unit_alias_response",
-    "ListCustomerUnitsByExternalIdRequestStatus": ".list_customer_units_by_external_id_request_status",
-    "ListCustomerUnitsRequestStatus": ".list_customer_units_request_status",
-    "ListCustomersRequestCreationState": ".list_customers_request_creation_state",
-    "ListCustomersRequestStatus": ".list_customers_request_status",
+    "CreateCustomerRequestTaxExemptStatus": ".create_customer_request_tax_exempt_status",
+    "ListCustomersRequestExpandItem": ".list_customers_request_expand_item",
+    "ListCustomersRequestIncludeArchived": ".list_customers_request_include_archived",
+    "RetrieveCustomersRequestExpandItem": ".retrieve_customers_request_expand_item",
+    "SearchCustomersRequestFiltersItem": ".search_customers_request_filters_item",
+    "UpdateCustomerRequestTaxExemptStatus": ".update_customer_request_tax_exempt_status",
 }
 
 
@@ -46,11 +44,10 @@ def __dir__():
 
 
 __all__ = [
-    "DeleteCustomerUnitAliasByExternalIdResponse",
-    "DeleteCustomerUnitAliasByKeyResponse",
-    "DeleteCustomerUnitAliasResponse",
-    "ListCustomerUnitsByExternalIdRequestStatus",
-    "ListCustomerUnitsRequestStatus",
-    "ListCustomersRequestCreationState",
-    "ListCustomersRequestStatus",
+    "CreateCustomerRequestTaxExemptStatus",
+    "ListCustomersRequestExpandItem",
+    "ListCustomersRequestIncludeArchived",
+    "RetrieveCustomersRequestExpandItem",
+    "SearchCustomersRequestFiltersItem",
+    "UpdateCustomerRequestTaxExemptStatus",
 ]

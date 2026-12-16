@@ -3,21 +3,27 @@
 import typing
 from json.decoder import JSONDecodeError
 
-from ..core.api_error import ApiError
+from ..core.api_error import ApiError as core_api_error_ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
 from ..errors.bad_request_error import BadRequestError
+from ..errors.conflict_error import ConflictError
 from ..errors.forbidden_error import ForbiddenError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.not_found_error import NotFoundError
+from ..errors.too_many_requests_error import TooManyRequestsError
+from ..errors.unauthorized_error import UnauthorizedError
+from ..types.api_error import ApiError as types_api_error_ApiError
 from ..types.product import Product
-from ..types.product_attribute_upsert import ProductAttributeUpsert
-from ..types.product_detail import ProductDetail
-from ..types.product_list_response import ProductListResponse
+from ..types.product_list import ProductList
+from .types.list_products_request_active import ListProductsRequestActive
+from .types.list_products_request_include_archived import ListProductsRequestIncludeArchived
+from .types.search_products_request_filters_item import SearchProductsRequestFiltersItem
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -27,71 +33,95 @@ class RawProductsClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    def list_products(
+    def list(
         self,
         *,
+        active: typing.Optional[ListProductsRequestActive] = None,
+        cursor: typing.Optional[str] = None,
+        external_id: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListProductsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        name: typing.Optional[str] = None,
-        active: typing.Optional[bool] = None,
-        archived: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[ProductListResponse]:
+    ) -> SyncPager[Product, ProductList]:
         """
-        Get a list of products for the organization
+        Lists products newest first. Filter by `active` or `externalId`. Archived products are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
+        active : typing.Optional[ListProductsRequestActive]
+            Filter by availability.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters.
+
+        include_archived : typing.Optional[ListProductsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
         limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        name : typing.Optional[str]
-            Search by product name (case-insensitive, matches anywhere in the name).
-
-        active : typing.Optional[bool]
-            Filter by the product's active flag: true or false.
-
-        archived : typing.Optional[bool]
-            Filter by archived state: true returns only archived products, false only non-archived. Omit to include both.
+            How many objects to return, 1 to 100. Defaults to 10.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[ProductListResponse]
+        SyncPager[Product, ProductList]
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            "products/",
+            "products",
             method="GET",
             params={
-                "limit": limit,
-                "offset": offset,
-                "name": name,
                 "active": active,
-                "archived": archived,
+                "cursor": cursor,
+                "externalId": external_id,
+                "includeArchived": include_archived,
+                "limit": limit,
             },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ProductListResponse,
+                _parsed_response = typing.cast(
+                    ProductList,
                     parse_obj_as(
-                        type_=ProductListResponse,  # type: ignore
+                        type_=ProductList,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return HttpResponse(response=_response, data=_data)
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+                _get_next = lambda: self.list(
+                    active=active,
+                    cursor=_parsed_next,
+                    external_id=external_id,
+                    include_archived=include_archived,
+                    limit=limit,
+                    request_options=request_options,
+                )
+                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
             if _response.status_code == 400:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -100,9 +130,20 @@ class RawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -111,49 +152,62 @@ class RawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def create_product(
+    def create(
         self,
         *,
         name: str,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
         active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Product]:
         """
-        Creates a new product for the organization. Products are created without pricing: to create product attributes and set their pricing, call the update product endpoint (updateProductById / updateProductByExternalId), which upserts productAttributes.
+        Creates a product: the catalog entry that prices, rate cards, orders and events point at. A product has no pricing of its own; price it with prices or rate cards. `active` defaults to `true`. `externalId` is optional, and must be unique across your products, archived ones included, compared exactly, case included: a taken one is `resource_exists`.
 
         Parameters
         ----------
         name : str
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
+            The resource name.
 
         active : typing.Optional[bool]
+            Available for new orders and checkout; defaults to true.
 
-        product_code : typing.Optional[str]
+        description : typing.Optional[str]
+            What the resource represents.
+
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included. Can't be cleared once set.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -164,19 +218,20 @@ class RawProductsClient:
             201
         """
         _response = self._client_wrapper.httpx_client.request(
-            "products/",
+            "products",
             method="POST",
             json={
                 "name": name,
-                "displayName": display_name,
-                "description": description,
                 "active": active,
-                "productCode": product_code,
+                "description": description,
+                "displayName": display_name,
                 "externalId": external_id,
                 "metadata": metadata,
+                "productCode": product_code,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -195,9 +250,20 @@ class RawProductsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -206,69 +272,9 @@ class RawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    def get_product_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[ProductDetail]:
-        """
-        Get a product by ID, including its product attributes with pricing details
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[ProductDetail]
-            200
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"products/{jsonable_encoder(id)}",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ProductDetail,
-                    parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -277,9 +283,31 @@ class RawProductsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -288,81 +316,339 @@ class RawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    def update_product_by_id(
+    def search(
         self,
-        id: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]] = OMIT,
+        include_archived: typing.Optional[bool] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[ProductDetail]:
+    ) -> SyncPager[Product, ProductList]:
         """
-        Update a product by ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
+        Finds products by conditions on their fields, such as part of a `name`, `productCode` or `description`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived products are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `products.list` when a list filter is all you need.
 
         Parameters
         ----------
-        id : str
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
 
-        name : typing.Optional[str]
+        filters : typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
 
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
+        include_archived : typing.Optional[bool]
+            `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
 
-        description : typing.Optional[str]
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[ProductDetail]
+        SyncPager[Product, ProductList]
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            f"products/{jsonable_encoder(id)}",
-            method="PUT",
+            "products/search",
+            method="POST",
             json={
-                "name": name,
-                "displayName": display_name,
-                "description": description,
-                "active": active,
-                "productCode": product_code,
-                "externalId": external_id,
-                "metadata": metadata,
-                "productAttributes": convert_and_respect_annotation_metadata(
-                    object_=product_attributes, annotation=typing.Sequence[ProductAttributeUpsert], direction="write"
+                "cursor": cursor,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=typing.Sequence[SearchProductsRequestFiltersItem], direction="write"
                 ),
+                "includeArchived": include_archived,
+                "limit": limit,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _parsed_response = typing.cast(
+                    ProductList,
+                    parse_obj_as(
+                        type_=ProductList,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+                _get_next = lambda: self.search(
+                    cursor=_parsed_next,
+                    filters=filters,
+                    include_archived=include_archived,
+                    limit=limit,
+                    idempotency_key=idempotency_key,
+                    request_options=request_options,
+                )
+                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    def retrieve(
+        self, product: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[Product]:
+        """
+        Returns one product, archived or not. Its prices and rate cards aren't embedded; list them with the `product` filter. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[Product]
+            200
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"products/{jsonable_encoder(product)}",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    Product,
+                    parse_obj_as(
+                        type_=Product,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    def update(
+        self,
+        product: str,
+        *,
+        active: typing.Optional[bool] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[Product]:
+        """
+        Changes only the fields sent; an update that changes nothing returns the product as it is and writes nothing. An archived product can't be changed: `resource_archived`. `metadata` replaces the whole map, and is refused (`invalid_request`) for a product whose saved metadata holds values other than strings. `externalId` can change but can't be cleared. A taken one is `resource_exists`, archived products included, and a change is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once for another product, and signals sent under it then count for that product. Past signals, orders and invoices stay with the product. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        active : typing.Optional[bool]
+            Available for new orders and checkout.
+
+        description : typing.Optional[str]
+            What the resource represents.
+
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
+
+        external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included; a taken one is `resource_exists`. Can't be cleared. Changing it is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once, and another product can take it; signals sent under it then count for that product. Past signals, orders and invoices stay with the product.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Replaces the whole map; `{}` clears it. Refused for a product whose saved metadata holds values other than strings.
+
+        name : typing.Optional[str]
+            The resource name.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[Product]
+            200
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"products/{jsonable_encoder(product)}",
+            method="PATCH",
+            json={
+                "active": active,
+                "description": description,
+                "displayName": display_name,
+                "externalId": external_id,
+                "metadata": metadata,
+                "name": name,
+                "productCode": product_code,
+            },
+            headers={
+                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -370,9 +656,9 @@ class RawProductsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ProductDetail,
+                    Product,
                     parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
+                        type_=Product,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -381,9 +667,20 @@ class RawProductsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -392,9 +689,9 @@ class RawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -403,9 +700,31 @@ class RawProductsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -414,162 +733,61 @@ class RawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    def get_product_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[ProductDetail]:
-        """
-        Get a product by external ID, including its product attributes with pricing details
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[ProductDetail]
-            200
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"products/external/{jsonable_encoder(external_id)}",
-            method="GET",
-            request_options=request_options,
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
         )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ProductDetail,
-                    parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    def update_product_by_external_id(
+    def archive(
         self,
-        external_id_: str,
+        product: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[ProductDetail]:
+    ) -> HttpResponse[Product]:
         """
-        Update a product by external ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
+        Archives the product, which can't be undone through the API. Nothing blocks it. The product stays readable and on its invoices, running orders keep billing it, and its `externalId` stays reserved. Archiving an archived product is `status_conflict`; a retry with the same `Idempotency-Key` replays the first archive's response instead. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        name : typing.Optional[str]
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
-
-        active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[ProductDetail]
+        HttpResponse[Product]
             200
         """
         _response = self._client_wrapper.httpx_client.request(
-            f"products/external/{jsonable_encoder(external_id_)}",
-            method="PUT",
-            json={
-                "name": name,
-                "displayName": display_name,
-                "description": description,
-                "active": active,
-                "productCode": product_code,
-                "externalId": external_id,
-                "metadata": metadata,
-                "productAttributes": convert_and_respect_annotation_metadata(
-                    object_=product_attributes, annotation=typing.Sequence[ProductAttributeUpsert], direction="write"
-                ),
-            },
+            f"products/{jsonable_encoder(product)}/archive",
+            method="POST",
             headers={
-                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
-            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ProductDetail,
+                    Product,
                     parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
+                        type_=Product,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -578,9 +796,20 @@ class RawProductsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -589,9 +818,9 @@ class RawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -600,9 +829,31 @@ class RawProductsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -611,88 +862,119 @@ class RawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
 
 class AsyncRawProductsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    async def list_products(
+    async def list(
         self,
         *,
+        active: typing.Optional[ListProductsRequestActive] = None,
+        cursor: typing.Optional[str] = None,
+        external_id: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListProductsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
-        name: typing.Optional[str] = None,
-        active: typing.Optional[bool] = None,
-        archived: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[ProductListResponse]:
+    ) -> AsyncPager[Product, ProductList]:
         """
-        Get a list of products for the organization
+        Lists products newest first. Filter by `active` or `externalId`. Archived products are left out unless `includeArchived` is `true`.
 
         Parameters
         ----------
+        active : typing.Optional[ListProductsRequestActive]
+            Filter by availability.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
+
+        external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters.
+
+        include_archived : typing.Optional[ListProductsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
         limit : typing.Optional[int]
-
-        offset : typing.Optional[int]
-
-        name : typing.Optional[str]
-            Search by product name (case-insensitive, matches anywhere in the name).
-
-        active : typing.Optional[bool]
-            Filter by the product's active flag: true or false.
-
-        archived : typing.Optional[bool]
-            Filter by archived state: true returns only archived products, false only non-archived. Omit to include both.
+            How many objects to return, 1 to 100. Defaults to 10.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[ProductListResponse]
+        AsyncPager[Product, ProductList]
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            "products/",
+            "products",
             method="GET",
             params={
-                "limit": limit,
-                "offset": offset,
-                "name": name,
                 "active": active,
-                "archived": archived,
+                "cursor": cursor,
+                "externalId": external_id,
+                "includeArchived": include_archived,
+                "limit": limit,
             },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ProductListResponse,
+                _parsed_response = typing.cast(
+                    ProductList,
                     parse_obj_as(
-                        type_=ProductListResponse,  # type: ignore
+                        type_=ProductList,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return AsyncHttpResponse(response=_response, data=_data)
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+
+                async def _get_next():
+                    return await self.list(
+                        active=active,
+                        cursor=_parsed_next,
+                        external_id=external_id,
+                        include_archived=include_archived,
+                        limit=limit,
+                        request_options=request_options,
+                    )
+
+                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
             if _response.status_code == 400:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -701,9 +983,20 @@ class AsyncRawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -712,49 +1005,62 @@ class AsyncRawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def create_product(
+    async def create(
         self,
         *,
         name: str,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
         active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Product]:
         """
-        Creates a new product for the organization. Products are created without pricing: to create product attributes and set their pricing, call the update product endpoint (updateProductById / updateProductByExternalId), which upserts productAttributes.
+        Creates a product: the catalog entry that prices, rate cards, orders and events point at. A product has no pricing of its own; price it with prices or rate cards. `active` defaults to `true`. `externalId` is optional, and must be unique across your products, archived ones included, compared exactly, case included: a taken one is `resource_exists`.
 
         Parameters
         ----------
         name : str
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
+            The resource name.
 
         active : typing.Optional[bool]
+            Available for new orders and checkout; defaults to true.
 
-        product_code : typing.Optional[str]
+        description : typing.Optional[str]
+            What the resource represents.
+
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
 
         external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included. Can't be cleared once set.
 
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -765,19 +1071,20 @@ class AsyncRawProductsClient:
             201
         """
         _response = await self._client_wrapper.httpx_client.request(
-            "products/",
+            "products",
             method="POST",
             json={
                 "name": name,
-                "displayName": display_name,
-                "description": description,
                 "active": active,
-                "productCode": product_code,
+                "description": description,
+                "displayName": display_name,
                 "externalId": external_id,
                 "metadata": metadata,
+                "productCode": product_code,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -796,9 +1103,20 @@ class AsyncRawProductsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -807,69 +1125,9 @@ class AsyncRawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    async def get_product_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[ProductDetail]:
-        """
-        Get a product by ID, including its product attributes with pricing details
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[ProductDetail]
-            200
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"products/{jsonable_encoder(id)}",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ProductDetail,
-                    parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -878,9 +1136,31 @@ class AsyncRawProductsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -889,81 +1169,342 @@ class AsyncRawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
 
-    async def update_product_by_id(
+    async def search(
         self,
-        id: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
+        cursor: typing.Optional[str] = OMIT,
+        filters: typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]] = OMIT,
+        include_archived: typing.Optional[bool] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[ProductDetail]:
+    ) -> AsyncPager[Product, ProductList]:
         """
-        Update a product by ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
+        Finds products by conditions on their fields, such as part of a `name`, `productCode` or `description`, with `or` groups, and returns them as the list does: a page, newest first. Every entry of `filters` must hold. Archived products are left out unless `includeArchived` is `true`. A read, sent as a POST because the conditions are a structured body: it creates nothing and is safe to retry. Use `products.list` when a list filter is all you need.
 
         Parameters
         ----------
-        id : str
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page, sent with the same `filters`. Leave it out, or send null, for the first page.
 
-        name : typing.Optional[str]
+        filters : typing.Optional[typing.Sequence[SearchProductsRequestFiltersItem]]
+            Up to 20 entries, every one of which must hold: a condition `{ field, op, values }`, or a group `{ "or": [conditions] }` that holds when at least one of its conditions does. Leave it out, or send `[]`, to match every object, as the list does.
 
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
+        include_archived : typing.Optional[bool]
+            `true` to include archived objects. `false`, or leaving it out, leaves them out, as the list does.
 
-        description : typing.Optional[str]
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
 
-        active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[ProductDetail]
+        AsyncPager[Product, ProductList]
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            f"products/{jsonable_encoder(id)}",
-            method="PUT",
+            "products/search",
+            method="POST",
             json={
-                "name": name,
-                "displayName": display_name,
-                "description": description,
-                "active": active,
-                "productCode": product_code,
-                "externalId": external_id,
-                "metadata": metadata,
-                "productAttributes": convert_and_respect_annotation_metadata(
-                    object_=product_attributes, annotation=typing.Sequence[ProductAttributeUpsert], direction="write"
+                "cursor": cursor,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=typing.Sequence[SearchProductsRequestFiltersItem], direction="write"
                 ),
+                "includeArchived": include_archived,
+                "limit": limit,
             },
             headers={
                 "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _parsed_response = typing.cast(
+                    ProductList,
+                    parse_obj_as(
+                        type_=ProductList,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                _items = _parsed_response.data
+                _parsed_next = _parsed_response.next_cursor
+                _has_next = _parsed_next is not None and _parsed_next != ""
+
+                async def _get_next():
+                    return await self.search(
+                        cursor=_parsed_next,
+                        filters=filters,
+                        include_archived=include_archived,
+                        limit=limit,
+                        idempotency_key=idempotency_key,
+                        request_options=request_options,
+                    )
+
+                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    async def retrieve(
+        self, product: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[Product]:
+        """
+        Returns one product, archived or not. Its prices and rate cards aren't embedded; list them with the `product` filter. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[Product]
+            200
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"products/{jsonable_encoder(product)}",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    Product,
+                    parse_obj_as(
+                        type_=Product,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )
+
+    async def update(
+        self,
+        product: str,
+        *,
+        active: typing.Optional[bool] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        display_name: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        product_code: typing.Optional[str] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[Product]:
+        """
+        Changes only the fields sent; an update that changes nothing returns the product as it is and writes nothing. An archived product can't be changed: `resource_archived`. `metadata` replaces the whole map, and is refused (`invalid_request`) for a product whose saved metadata holds values other than strings. `externalId` can change but can't be cleared. A taken one is `resource_exists`, archived products included, and a change is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once for another product, and signals sent under it then count for that product. Past signals, orders and invoices stay with the product. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
+
+        Parameters
+        ----------
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
+
+        active : typing.Optional[bool]
+            Available for new orders and checkout.
+
+        description : typing.Optional[str]
+            What the resource represents.
+
+        display_name : typing.Optional[str]
+            What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.
+
+        external_id : typing.Optional[str]
+            Your stable identifier, 1 to 255 characters after surrounding spaces are removed, unique across your products, archived ones included, and compared exactly, case included; a taken one is `resource_exists`. Can't be cleared. Changing it is refused with `external_id_scopes_meter` while an emitting warehouse meter is scoped to the product. After a change, a signal sent under the old ID is stored with no product: it is not refused, and it no longer counts for this product. The old ID is free at once, and another product can take it; signals sent under it then count for that product. Past signals, orders and invoices stay with the product.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Replaces the whole map; `{}` clears it. Refused for a product whose saved metadata holds values other than strings.
+
+        name : typing.Optional[str]
+            The resource name.
+
+        product_code : typing.Optional[str]
+            Your accounting or SKU code.
+
+        idempotency_key : typing.Optional[str]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[Product]
+            200
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"products/{jsonable_encoder(product)}",
+            method="PATCH",
+            json={
+                "active": active,
+                "description": description,
+                "displayName": display_name,
+                "externalId": external_id,
+                "metadata": metadata,
+                "name": name,
+                "productCode": product_code,
+            },
+            headers={
+                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -971,9 +1512,9 @@ class AsyncRawProductsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ProductDetail,
+                    Product,
                     parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
+                        type_=Product,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -982,9 +1523,20 @@ class AsyncRawProductsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -993,9 +1545,9 @@ class AsyncRawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1004,9 +1556,31 @@ class AsyncRawProductsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1015,162 +1589,61 @@ class AsyncRawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    async def get_product_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[ProductDetail]:
-        """
-        Get a product by external ID, including its product attributes with pricing details
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[ProductDetail]
-            200
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"products/external/{jsonable_encoder(external_id)}",
-            method="GET",
-            request_options=request_options,
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
         )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ProductDetail,
-                    parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 403:
-                raise ForbiddenError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 404:
-                raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 500:
-                raise InternalServerError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    async def update_product_by_external_id(
+    async def archive(
         self,
-        external_id_: str,
+        product: str,
         *,
-        name: typing.Optional[str] = OMIT,
-        display_name: typing.Optional[str] = OMIT,
-        description: typing.Optional[str] = OMIT,
-        active: typing.Optional[bool] = OMIT,
-        product_code: typing.Optional[str] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        product_attributes: typing.Optional[typing.Sequence[ProductAttributeUpsert]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[ProductDetail]:
+    ) -> AsyncHttpResponse[Product]:
         """
-        Update a product by external ID. Also creates and edits product attributes: productAttributes upserts attributes and sets their pricing (metering event, price points, credit brackets). This is the endpoint to use to add pricing to a product created without any.
+        Archives the product, which can't be undone through the API. Nothing blocks it. The product stays readable and on its invoices, running orders keep billing it, and its `externalId` stays reserved. Archiving an archived product is `status_conflict`; a retry with the same `Idempotency-Key` replays the first archive's response instead. `{product}` takes the product's `prod_` ID or your `externalId`. A value starting `prod_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
+        product : str
+            A Paid ID, external ID or resource key, as supported by the referenced resource.
 
-        name : typing.Optional[str]
-
-        display_name : typing.Optional[str]
-            What your customers see on invoices, up to 250 characters. Omit it or send null to use the product name.
-
-        description : typing.Optional[str]
-
-        active : typing.Optional[bool]
-
-        product_code : typing.Optional[str]
-
-        external_id : typing.Optional[str]
-
-        metadata : typing.Optional[typing.Dict[str, typing.Any]]
-
-        product_attributes : typing.Optional[typing.Sequence[ProductAttributeUpsert]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[ProductDetail]
+        AsyncHttpResponse[Product]
             200
         """
         _response = await self._client_wrapper.httpx_client.request(
-            f"products/external/{jsonable_encoder(external_id_)}",
-            method="PUT",
-            json={
-                "name": name,
-                "displayName": display_name,
-                "description": description,
-                "active": active,
-                "productCode": product_code,
-                "externalId": external_id,
-                "metadata": metadata,
-                "productAttributes": convert_and_respect_annotation_metadata(
-                    object_=product_attributes, annotation=typing.Sequence[ProductAttributeUpsert], direction="write"
-                ),
-            },
+            f"products/{jsonable_encoder(product)}/archive",
+            method="POST",
             headers={
-                "content-type": "application/json",
+                "Idempotency-Key": str(idempotency_key) if idempotency_key is not None else None,
             },
             request_options=request_options,
-            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ProductDetail,
+                    Product,
                     parse_obj_as(
-                        type_=ProductDetail,  # type: ignore
+                        type_=Product,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1179,9 +1652,20 @@ class AsyncRawProductsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1190,9 +1674,9 @@ class AsyncRawProductsClient:
                 raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1201,9 +1685,31 @@ class AsyncRawProductsClient:
                 raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        types_api_error_ApiError,
+                        parse_obj_as(
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1212,14 +1718,18 @@ class AsyncRawProductsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        types_api_error_ApiError,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=types_api_error_ApiError,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
                 )
             _response_json = _response.json()
         except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+            raise core_api_error_ApiError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.text
+            )
+        raise core_api_error_ApiError(
+            status_code=_response.status_code, headers=dict(_response.headers), body=_response_json
+        )

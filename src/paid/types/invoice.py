@@ -7,92 +7,165 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .invoice_amounts import InvoiceAmounts
+from .invoice_documents import InvoiceDocuments
+from .invoice_object import InvoiceObject
 from .invoice_payment_status import InvoicePaymentStatus
+from .invoice_payment_terms import InvoicePaymentTerms
+from .invoice_period import InvoicePeriod
 from .invoice_source import InvoiceSource
 from .invoice_status import InvoiceStatus
-from .invoice_tax_status import InvoiceTaxStatus
+from .invoice_tax import InvoiceTax
 
 
 class Invoice(UniversalBaseModel):
-    id: str
-    display_number: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="displayNumber"), pydantic.Field(alias="displayNumber")
-    ] = None
-    order_id: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="orderId"), pydantic.Field(alias="orderId")
-    ] = None
-    customer_id: typing_extensions.Annotated[str, FieldMetadata(alias="customerId"), pydantic.Field(alias="customerId")]
-    status: InvoiceStatus
-    payment_status: typing_extensions.Annotated[
-        InvoicePaymentStatus, FieldMetadata(alias="paymentStatus"), pydantic.Field(alias="paymentStatus")
-    ]
-    source: InvoiceSource
-    start_date: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="startDate"), pydantic.Field(alias="startDate")
-    ]
-    end_date: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="endDate"), pydantic.Field(alias="endDate")
-    ] = None
-    issue_date: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="issueDate"), pydantic.Field(alias="issueDate")
-    ]
-    posted_date: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="postedDate"), pydantic.Field(alias="postedDate")
-    ] = None
-    due_date: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="dueDate"), pydantic.Field(alias="dueDate")
-    ] = None
-    currency: str
-    tax_amount: typing_extensions.Annotated[float, FieldMetadata(alias="taxAmount"), pydantic.Field(alias="taxAmount")]
-    tax_rate: typing_extensions.Annotated[float, FieldMetadata(alias="taxRate"), pydantic.Field(alias="taxRate")]
-    tax_status: typing_extensions.Annotated[
-        InvoiceTaxStatus, FieldMetadata(alias="taxStatus"), pydantic.Field(alias="taxStatus")
-    ]
-    invoice_total_excluding_tax: typing_extensions.Annotated[
-        float, FieldMetadata(alias="invoiceTotalExcludingTax"), pydantic.Field(alias="invoiceTotalExcludingTax")
-    ]
-    invoice_total: typing_extensions.Annotated[
-        float, FieldMetadata(alias="invoiceTotal"), pydantic.Field(alias="invoiceTotal")
-    ]
-    amount_due: typing_extensions.Annotated[float, FieldMetadata(alias="amountDue"), pydantic.Field(alias="amountDue")]
-    amount_paid: typing_extensions.Annotated[
-        float, FieldMetadata(alias="amountPaid"), pydantic.Field(alias="amountPaid")
-    ]
-    amount_remaining: typing_extensions.Annotated[
-        float, FieldMetadata(alias="amountRemaining"), pydantic.Field(alias="amountRemaining")
-    ]
-    credit_notes_total: typing_extensions.Annotated[
-        float, FieldMetadata(alias="creditNotesTotal"), pydantic.Field(alias="creditNotesTotal")
-    ]
-    metadata: typing.Optional[typing.Dict[str, typing.Any]] = None
+    """
+    A bill to one customer, in one currency, for what its order charged over a period, or for the lines of a manual invoice.
+    """
+
+    id: str = pydantic.Field()
+    """
+    The invoice's ID.
+    """
+
+    object: InvoiceObject = pydantic.Field()
+    """
+    The type of object. Always `invoice`.
+    """
+
     created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
     ]
-    updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
-    ]
-    payment_link: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="paymentLink"), pydantic.Field(alias="paymentLink")
-    ] = None
-    dispute_link: typing_extensions.Annotated[
-        typing.Optional[str],
-        FieldMetadata(alias="disputeLink"),
+    amounts: InvoiceAmounts
+    billing_contacts: typing_extensions.Annotated[
+        typing.List[str],
+        FieldMetadata(alias="billingContacts"),
         pydantic.Field(
-            alias="disputeLink",
-            description="Always null. The disputes feature is removed. Will be removed in a future API version.",
+            alias="billingContacts",
+            description="The `con_` contacts who receive the invoice. An archived contact stays listed but receives nothing; when every one is archived, the invoice goes to the customer's billing contacts.",
+        ),
+    ]
+    currency: str = pydantic.Field()
+    """
+    Lowercase ISO 4217 currency code, e.g. `usd`.
+    """
+
+    customer: str = pydantic.Field()
+    """
+    The customer billed, as its `cus_` ID. For order invoices, the order's `billTo`.
+    """
+
+    documents: InvoiceDocuments
+    due_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="dueAt"),
+        pydantic.Field(
+            alias="dueAt",
+            description="When payment is due. On a draft it's projected from `paymentTerms`; finalizing keeps the same gap from `issuedAt`.",
         ),
     ] = None
-    public_url_token: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="publicUrlToken"), pydantic.Field(alias="publicUrlToken")
+    issued_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="issuedAt"),
+        pydantic.Field(alias="issuedAt", description="When it was finalized: the legal issue date."),
     ] = None
-    tax_exempt: typing_extensions.Annotated[bool, FieldMetadata(alias="taxExempt"), pydantic.Field(alias="taxExempt")]
-    billing_contact_id: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="billingContactId"), pydantic.Field(alias="billingContactId")
+    line_count: typing_extensions.Annotated[
+        int,
+        FieldMetadata(alias="lineCount"),
+        pydantic.Field(alias="lineCount", description="How many lines it has. Read them with `invoices.lines.list`."),
+    ]
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    marked_uncollectible_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="markedUncollectibleAt"),
+        pydantic.Field(alias="markedUncollectibleAt", description="When it was written off, or `null`."),
     ] = None
-    purchase_order_reference: typing_extensions.Annotated[
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    """
+
+    number: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The legal number from the account's sequence, assigned on finalize. `null` on drafts. Never reused.
+    """
+
+    order: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The `ord_` order the invoice bills; `null` on manual ones.
+    """
+
+    overdue: bool = pydantic.Field()
+    """
+    `true` when `finalized`, not paid, something is still owed and `dueAt` has passed.
+    """
+
+    paid_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="paidAt"),
+        pydantic.Field(alias="paidAt", description="When `paymentStatus` became `paid`, or `null`."),
+    ] = None
+    payment_status: typing_extensions.Annotated[
+        typing.Optional[InvoicePaymentStatus],
+        FieldMetadata(alias="paymentStatus"),
+        pydantic.Field(
+            alias="paymentStatus",
+            description="`null` on drafts and voided invoices; kept on `uncollectible` ones, which can still be paid.",
+        ),
+    ] = None
+    payment_terms: typing_extensions.Annotated[
+        typing.Optional[InvoicePaymentTerms],
+        FieldMetadata(alias="paymentTerms"),
+        pydantic.Field(
+            alias="paymentTerms",
+            description="From the order on order invoices; set on manual ones. `null` when a manual invoice was given only a `dueAt`.",
+        ),
+    ] = None
+    period: InvoicePeriod
+    purchase_order_number: typing_extensions.Annotated[
         typing.Optional[str],
-        FieldMetadata(alias="purchaseOrderReference"),
-        pydantic.Field(alias="purchaseOrderReference", description="Purchase order reference stamped on this invoice."),
+        FieldMetadata(alias="purchaseOrderNumber"),
+        pydantic.Field(alias="purchaseOrderNumber", description="Printed on the document."),
+    ] = None
+    sent_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="sentAt"),
+        pydantic.Field(alias="sentAt", description="The last time it was emailed, or `null`."),
+    ] = None
+    source: InvoiceSource = pydantic.Field()
+    """
+    `order` when the billing run, an activation or an amendment built it from an order, `manual` when it was created with `invoices.create`.
+    """
+
+    status: InvoiceStatus = pydantic.Field()
+    """
+    `building` while a billing run adds its lines, then `draft` until finalized, then `finalized`. `uncollectible` once written off, `voided` once voided; `voided` is final. A `building` invoice can't be changed. Payment is `paymentStatus`, not this. Expect new values.
+    """
+
+    tax: InvoiceTax
+    updated_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
+    ]
+    voided_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="voidedAt"),
+        pydantic.Field(alias="voidedAt", description="When it was voided, or `null`."),
+    ] = None
+    issues_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="issuesAt"),
+        pydantic.Field(
+            alias="issuesAt",
+            description="On a draft, its scheduled issue date: the billing date that created it, or the date set on a manual draft. It can be in the past: a draft stays a draft until it is finalized, which issues it then and sets `issuedAt`, the legal issue date, which may be later. `null` on every other status. Only with `Paid-Beta: invoice_lineage=v1`; omitted otherwise.",
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

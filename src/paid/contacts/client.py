@@ -3,14 +3,16 @@
 import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
+from ..types.address_input import AddressInput
 from ..types.contact import Contact
-from ..types.contact_billing_address import ContactBillingAddress
-from ..types.contact_list_response import ContactListResponse
-from ..types.empty_response import EmptyResponse
-from ..types.update_contact_request_roles_item import UpdateContactRequestRolesItem
+from ..types.contact_list import ContactList
 from .raw_client import AsyncRawContactsClient, RawContactsClient
 from .types.create_contact_request_roles_item import CreateContactRequestRolesItem
+from .types.list_contacts_request_include_archived import ListContactsRequestIncludeArchived
+from .types.list_contacts_request_roles_item import ListContactsRequestRolesItem
+from .types.update_contact_request_roles_item import UpdateContactRequestRolesItem
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -31,28 +33,48 @@ class ContactsClient:
         """
         return self._raw_client
 
-    def list_contacts(
+    def list(
         self,
         *,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
+        email: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListContactsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        roles: typing.Optional[
+            typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]
+        ] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ContactListResponse:
+    ) -> SyncPager[Contact, ContactList]:
         """
-        Get a list of contacts for the organization
+        Lists contacts, newest first. Filter by `customer`, `roles` or `email`; archived contacts are left out unless `includeArchived=true`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        customer : typing.Optional[str]
+            Only this customer's contacts, by `cus_` ID, `externalId` or alias.
+
+        email : typing.Optional[str]
+            Only contacts with this email, ignoring case.
+
+        include_archived : typing.Optional[ListContactsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        roles : typing.Optional[typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]]
+            Only contacts with any of these roles. Repeat the parameter for more than one: `roles=billing&roles=accountsPayable`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ContactListResponse
+        SyncPager[Contact, ContactList]
             200
 
         Examples
@@ -60,46 +82,74 @@ class ContactsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.contacts.list_contacts()
+        response = client.contacts.list()
+        for item in response:
+            yield item
+        # alternatively, you can paginate page-by-page
+        for page in response.iter_pages():
+            yield page
         """
-        _response = self._raw_client.list_contacts(limit=limit, offset=offset, request_options=request_options)
-        return _response.data
+        return self._raw_client.list(
+            cursor=cursor,
+            customer=customer,
+            email=email,
+            include_archived=include_archived,
+            limit=limit,
+            roles=roles,
+            request_options=request_options,
+        )
 
-    def create_contact(
+    def create(
         self,
         *,
-        customer_id: str,
+        customer: str,
         email: str,
+        address: typing.Optional[AddressInput] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[CreateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Contact:
         """
-        Creates a new contact for the organization
+        Adds a person who receives a customer's invoices or billing alerts. `customer` takes the `cus_` ID, your `externalId` or an alias; an archived customer is refused with `resource_archived`. An `externalId` already held by another contact, archived ones included, returns 409 `resource_exists`.
 
         Parameters
         ----------
-        customer_id : str
+        customer : str
+            The customer the contact belongs to. Requests take the `cus_` ID, your `externalId` or an alias; responses return the `cus_` ID.
 
         email : str
+            Where Paid sends invoices and alerts for this contact.
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+        address : typing.Optional[AddressInput]
 
         external_id : typing.Optional[str]
+            Your ID for the contact, 1 to 255 characters, e.g. a CRM contact ID. Unique among contacts on your account, ignoring letter case.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[CreateContactRequestRolesItem]]
+            What the contact handles. Empty when the contact receives only what an order or invoice names it for. Defaults to empty.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -114,33 +164,38 @@ class ContactsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.contacts.create_contact(
-            customer_id="customerId",
-            email="email",
+        client.contacts.create(
+            customer="cus_8HqL2xT",
+            email="ap@northwind.example",
         )
         """
-        _response = self._raw_client.create_contact(
-            customer_id=customer_id,
+        _response = self._raw_client.create(
+            customer=customer,
             email=email,
+            address=address,
+            external_id=external_id,
             first_name=first_name,
             last_name=last_name,
+            metadata=metadata,
             phone=phone,
-            billing_address=billing_address,
-            external_id=external_id,
             roles=roles,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def get_contact_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Contact:
+    def retrieve(self, contact: str, *, request_options: typing.Optional[RequestOptions] = None) -> Contact:
         """
-        Get a contact by its ID
+        Retrieves a contact. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -155,52 +210,68 @@ class ContactsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.contacts.get_contact_by_id(
-            id="id",
+        client.contacts.retrieve(
+            contact="con_4Ld8Qe",
         )
         """
-        _response = self._raw_client.get_contact_by_id(id, request_options=request_options)
+        _response = self._raw_client.retrieve(contact, request_options=request_options)
         return _response.data
 
-    def update_contact_by_id(
+    def update(
         self,
-        id: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
+        address: typing.Optional[AddressInput] = OMIT,
+        customer: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Contact:
         """
-        Update a contact by its ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Changes only the fields sent. `customer` can change only while no order or invoice names the contact (400 `resource_in_use`). An archived contact can't be changed (400 `resource_archived`). `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
+        address : typing.Optional[AddressInput]
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
+        customer : typing.Optional[str]
+            Move the contact to another customer. Only while no order or invoice names it (`resource_in_use` otherwise).
 
         email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+            Where Paid sends invoices and alerts for this contact.
 
         external_id : typing.Optional[str]
+            A new ID of your own for the contact, or null to clear it.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the contact's metadata.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+            Replaces the contact's roles; `[]` removes them all.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -215,127 +286,46 @@ class ContactsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.contacts.update_contact_by_id(
-            id="id",
+        client.contacts.update(
+            contact="con_4Ld8Qe",
         )
         """
-        _response = self._raw_client.update_contact_by_id(
-            id,
-            customer_id=customer_id,
+        _response = self._raw_client.update(
+            contact,
+            address=address,
+            customer=customer,
+            email=email,
+            external_id=external_id,
             first_name=first_name,
             last_name=last_name,
-            email=email,
+            metadata=metadata,
             phone=phone,
-            billing_address=billing_address,
-            external_id=external_id,
             roles=roles,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    def delete_contact_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a contact by its ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.contacts.delete_contact_by_id(
-            id="id",
-        )
-        """
-        _response = self._raw_client.delete_contact_by_id(id, request_options=request_options)
-        return _response.data
-
-    def get_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> Contact:
-        """
-        Get a contact by its external ID
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Contact
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.contacts.get_contact_by_external_id(
-            external_id="externalId",
-        )
-        """
-        _response = self._raw_client.get_contact_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    def update_contact_by_external_id(
+    def archive(
         self,
-        external_id_: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
-        first_name: typing.Optional[str] = OMIT,
-        last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Contact:
         """
-        Update a contact by its external ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Archives a contact. It stays on the orders and invoices that name it but receives nothing more, and can't be added to new ones (`resource_archived`). An order or invoice whose named contacts are all archived sends to its customer's default recipients instead. Archiving an archived contact returns it unchanged. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
-
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
-
-        external_id : typing.Optional[str]
-
-        roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -350,56 +340,15 @@ class ContactsClient:
         from paid import Paid
 
         client = Paid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
-        client.contacts.update_contact_by_external_id(
-            external_id_="externalId",
+        client.contacts.archive(
+            contact="con_4Ld8Qe",
         )
         """
-        _response = self._raw_client.update_contact_by_external_id(
-            external_id_,
-            customer_id=customer_id,
-            first_name=first_name,
-            last_name=last_name,
-            email=email,
-            phone=phone,
-            billing_address=billing_address,
-            external_id=external_id,
-            roles=roles,
-            request_options=request_options,
-        )
-        return _response.data
-
-    def delete_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a contact by its external ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        from paid import Paid
-
-        client = Paid(
-            token="YOUR_TOKEN",
-        )
-        client.contacts.delete_contact_by_external_id(
-            external_id="externalId",
-        )
-        """
-        _response = self._raw_client.delete_contact_by_external_id(external_id, request_options=request_options)
+        _response = self._raw_client.archive(contact, idempotency_key=idempotency_key, request_options=request_options)
         return _response.data
 
 
@@ -418,28 +367,48 @@ class AsyncContactsClient:
         """
         return self._raw_client
 
-    async def list_contacts(
+    async def list(
         self,
         *,
+        cursor: typing.Optional[str] = None,
+        customer: typing.Optional[str] = None,
+        email: typing.Optional[str] = None,
+        include_archived: typing.Optional[ListContactsRequestIncludeArchived] = None,
         limit: typing.Optional[int] = None,
-        offset: typing.Optional[int] = None,
+        roles: typing.Optional[
+            typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]
+        ] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ContactListResponse:
+    ) -> AsyncPager[Contact, ContactList]:
         """
-        Get a list of contacts for the organization
+        Lists contacts, newest first. Filter by `customer`, `roles` or `email`; archived contacts are left out unless `includeArchived=true`.
 
         Parameters
         ----------
-        limit : typing.Optional[int]
+        cursor : typing.Optional[str]
+            The `nextCursor` of the previous page. Omit it for the first page.
 
-        offset : typing.Optional[int]
+        customer : typing.Optional[str]
+            Only this customer's contacts, by `cus_` ID, `externalId` or alias.
+
+        email : typing.Optional[str]
+            Only contacts with this email, ignoring case.
+
+        include_archived : typing.Optional[ListContactsRequestIncludeArchived]
+            Pass `true` to include archived objects.
+
+        limit : typing.Optional[int]
+            How many objects to return, 1 to 100. Defaults to 10.
+
+        roles : typing.Optional[typing.Union[ListContactsRequestRolesItem, typing.Sequence[ListContactsRequestRolesItem]]]
+            Only contacts with any of these roles. Repeat the parameter for more than one: `roles=billing&roles=accountsPayable`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        ContactListResponse
+        AsyncPager[Contact, ContactList]
             200
 
         Examples
@@ -449,52 +418,81 @@ class AsyncContactsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.contacts.list_contacts()
+            response = await client.contacts.list()
+            async for item in response:
+                yield item
+
+            # alternatively, you can paginate page-by-page
+            async for page in response.iter_pages():
+                yield page
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_contacts(limit=limit, offset=offset, request_options=request_options)
-        return _response.data
+        return await self._raw_client.list(
+            cursor=cursor,
+            customer=customer,
+            email=email,
+            include_archived=include_archived,
+            limit=limit,
+            roles=roles,
+            request_options=request_options,
+        )
 
-    async def create_contact(
+    async def create(
         self,
         *,
-        customer_id: str,
+        customer: str,
         email: str,
+        address: typing.Optional[AddressInput] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[CreateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Contact:
         """
-        Creates a new contact for the organization
+        Adds a person who receives a customer's invoices or billing alerts. `customer` takes the `cus_` ID, your `externalId` or an alias; an archived customer is refused with `resource_archived`. An `externalId` already held by another contact, archived ones included, returns 409 `resource_exists`.
 
         Parameters
         ----------
-        customer_id : str
+        customer : str
+            The customer the contact belongs to. Requests take the `cus_` ID, your `externalId` or an alias; responses return the `cus_` ID.
 
         email : str
+            Where Paid sends invoices and alerts for this contact.
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+        address : typing.Optional[AddressInput]
 
         external_id : typing.Optional[str]
+            Your ID for the contact, 1 to 255 characters, e.g. a CRM contact ID. Unique among contacts on your account, ignoring letter case.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            String key-value pairs of your own, up to 500 characters per value. Always updatable.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[CreateContactRequestRolesItem]]
+            What the contact handles. Empty when the contact receives only what an order or invoice names it for. Defaults to empty.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -511,39 +509,44 @@ class AsyncContactsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.contacts.create_contact(
-                customer_id="customerId",
-                email="email",
+            await client.contacts.create(
+                customer="cus_8HqL2xT",
+                email="ap@northwind.example",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_contact(
-            customer_id=customer_id,
+        _response = await self._raw_client.create(
+            customer=customer,
             email=email,
+            address=address,
+            external_id=external_id,
             first_name=first_name,
             last_name=last_name,
+            metadata=metadata,
             phone=phone,
-            billing_address=billing_address,
-            external_id=external_id,
             roles=roles,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def get_contact_by_id(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> Contact:
+    async def retrieve(self, contact: str, *, request_options: typing.Optional[RequestOptions] = None) -> Contact:
         """
-        Get a contact by its ID
+        Retrieves a contact. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -560,58 +563,74 @@ class AsyncContactsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.contacts.get_contact_by_id(
-                id="id",
+            await client.contacts.retrieve(
+                contact="con_4Ld8Qe",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.get_contact_by_id(id, request_options=request_options)
+        _response = await self._raw_client.retrieve(contact, request_options=request_options)
         return _response.data
 
-    async def update_contact_by_id(
+    async def update(
         self,
-        id: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
+        address: typing.Optional[AddressInput] = OMIT,
+        customer: typing.Optional[str] = OMIT,
+        email: typing.Optional[str] = OMIT,
+        external_id: typing.Optional[str] = OMIT,
         first_name: typing.Optional[str] = OMIT,
         last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
         phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
         roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Contact:
         """
-        Update a contact by its ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Changes only the fields sent. `customer` can change only while no order or invoice names the contact (400 `resource_in_use`). An archived contact can't be changed (400 `resource_archived`). `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        id : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
+        address : typing.Optional[AddressInput]
 
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
+        customer : typing.Optional[str]
+            Move the contact to another customer. Only while no order or invoice names it (`resource_in_use` otherwise).
 
         email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
+            Where Paid sends invoices and alerts for this contact.
 
         external_id : typing.Optional[str]
+            A new ID of your own for the contact, or null to clear it.
+
+        first_name : typing.Optional[str]
+            First name, used to greet the contact in emails.
+
+        last_name : typing.Optional[str]
+            Last name.
+
+        metadata : typing.Optional[typing.Dict[str, str]]
+            Replaces the contact's metadata.
+
+        phone : typing.Optional[str]
+            Phone number.
 
         roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+            Replaces the contact's roles; `[]` removes them all.
+
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -628,149 +647,52 @@ class AsyncContactsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.contacts.update_contact_by_id(
-                id="id",
+            await client.contacts.update(
+                contact="con_4Ld8Qe",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_contact_by_id(
-            id,
-            customer_id=customer_id,
+        _response = await self._raw_client.update(
+            contact,
+            address=address,
+            customer=customer,
+            email=email,
+            external_id=external_id,
             first_name=first_name,
             last_name=last_name,
-            email=email,
+            metadata=metadata,
             phone=phone,
-            billing_address=billing_address,
-            external_id=external_id,
             roles=roles,
+            idempotency_key=idempotency_key,
             request_options=request_options,
         )
         return _response.data
 
-    async def delete_contact_by_id(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a contact by its ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.contacts.delete_contact_by_id(
-                id="id",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_contact_by_id(id, request_options=request_options)
-        return _response.data
-
-    async def get_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> Contact:
-        """
-        Get a contact by its external ID
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        Contact
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.contacts.get_contact_by_external_id(
-                external_id="externalId",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.get_contact_by_external_id(external_id, request_options=request_options)
-        return _response.data
-
-    async def update_contact_by_external_id(
+    async def archive(
         self,
-        external_id_: str,
+        contact: str,
         *,
-        customer_id: typing.Optional[str] = OMIT,
-        first_name: typing.Optional[str] = OMIT,
-        last_name: typing.Optional[str] = OMIT,
-        email: typing.Optional[str] = OMIT,
-        phone: typing.Optional[str] = OMIT,
-        billing_address: typing.Optional[ContactBillingAddress] = OMIT,
-        external_id: typing.Optional[str] = OMIT,
-        roles: typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]] = OMIT,
+        idempotency_key: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Contact:
         """
-        Update a contact by its external ID. A contact can move to another customer only if no orders or invoices reference it; otherwise a different `customerId` returns 400 `CONTACT_CUSTOMER_IMMUTABLE`.
+        Archives a contact. It stays on the orders and invoices that name it but receives nothing more, and can't be added to new ones (`resource_archived`). An order or invoice whose named contacts are all archived sends to its customer's default recipients instead. Archiving an archived contact returns it unchanged. `{contact}` takes the contact's `con_` ID or your `externalId`. A value starting `con_` is tried as a Paid ID first.
 
         Parameters
         ----------
-        external_id_ : str
+        contact : str
+            The contact's `con_` ID or your `externalId`.
 
-        customer_id : typing.Optional[str]
-            Destination customer ID. A contact can move only if no orders or invoices reference it.
-
-        first_name : typing.Optional[str]
-
-        last_name : typing.Optional[str]
-
-        email : typing.Optional[str]
-
-        phone : typing.Optional[str]
-
-        billing_address : typing.Optional[ContactBillingAddress]
-
-        external_id : typing.Optional[str]
-
-        roles : typing.Optional[typing.Sequence[UpdateContactRequestRolesItem]]
+        idempotency_key : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -787,68 +709,21 @@ class AsyncContactsClient:
         from paid import AsyncPaid
 
         client = AsyncPaid(
+            beta="YOUR_BETA",
+            version="YOUR_VERSION",
             token="YOUR_TOKEN",
         )
 
 
         async def main() -> None:
-            await client.contacts.update_contact_by_external_id(
-                external_id_="externalId",
+            await client.contacts.archive(
+                contact="con_4Ld8Qe",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_contact_by_external_id(
-            external_id_,
-            customer_id=customer_id,
-            first_name=first_name,
-            last_name=last_name,
-            email=email,
-            phone=phone,
-            billing_address=billing_address,
-            external_id=external_id,
-            roles=roles,
-            request_options=request_options,
+        _response = await self._raw_client.archive(
+            contact, idempotency_key=idempotency_key, request_options=request_options
         )
-        return _response.data
-
-    async def delete_contact_by_external_id(
-        self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> EmptyResponse:
-        """
-        Delete a contact by its external ID. A contact referenced by an order or an unsettled invoice cannot be deleted (409 `CONTACT_HAS_ASSOCIATIONS`). Posted paid invoices, voided invoices and canceled invoices do not block deletion.
-
-        Parameters
-        ----------
-        external_id : str
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        EmptyResponse
-            200
-
-        Examples
-        --------
-        import asyncio
-
-        from paid import AsyncPaid
-
-        client = AsyncPaid(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.contacts.delete_contact_by_external_id(
-                external_id="externalId",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_contact_by_external_id(external_id, request_options=request_options)
         return _response.data

@@ -7,37 +7,82 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .product_object import ProductObject
 
 
 class Product(UniversalBaseModel):
-    id: str
-    name: str
+    """
+    A Product resource.
+    """
+
+    id: str = pydantic.Field()
+    """
+    The Product ID.
+    """
+
+    object: ProductObject = pydantic.Field()
+    """
+    The type of object. Always `product`.
+    """
+
+    created_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="createdAt"),
+        pydantic.Field(alias="createdAt", description="When the object was created."),
+    ]
+    active: bool = pydantic.Field()
+    """
+    Available for new orders and checkout.
+    """
+
+    archived_at: typing_extensions.Annotated[
+        typing.Optional[dt.datetime],
+        FieldMetadata(alias="archivedAt"),
+        pydantic.Field(alias="archivedAt", description="When this resource was archived, or null."),
+    ] = None
+    description: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    What the resource represents.
+    """
+
     display_name: typing_extensions.Annotated[
         typing.Optional[str],
         FieldMetadata(alias="displayName"),
         pydantic.Field(
             alias="displayName",
-            description="What your customers see on invoices. Null means invoices show the product name.",
+            description="What your customers see on invoices, credit notes, checkout and the portal; null uses the resource name.",
         ),
     ] = None
-    description: typing.Optional[str] = None
-    created_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="createdAt"), pydantic.Field(alias="createdAt")
-    ]
-    updated_at: typing_extensions.Annotated[
-        dt.datetime, FieldMetadata(alias="updatedAt"), pydantic.Field(alias="updatedAt")
-    ]
-    active: bool
-    product_code: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="productCode"), pydantic.Field(alias="productCode")
-    ] = None
     external_id: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="externalId"), pydantic.Field(alias="externalId")
+        typing.Optional[str],
+        FieldMetadata(alias="externalId"),
+        pydantic.Field(alias="externalId", description="Your stable identifier, 1 to 255 characters."),
     ] = None
-    archived_at: typing_extensions.Annotated[
-        typing.Optional[dt.datetime], FieldMetadata(alias="archivedAt"), pydantic.Field(alias="archivedAt")
+    livemode: bool = pydantic.Field()
+    """
+    `true` for an object on a live account, `false` on a test account.
+    """
+
+    metadata: typing.Dict[str, str] = pydantic.Field()
+    """
+    String key-value pairs of your own, up to 500 characters per value. Always updatable.
+    """
+
+    name: str = pydantic.Field()
+    """
+    The resource name.
+    """
+
+    product_code: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="productCode"),
+        pydantic.Field(alias="productCode", description="Your accounting or SKU code."),
     ] = None
-    metadata: typing.Optional[typing.Dict[str, typing.Any]] = None
+    updated_at: typing_extensions.Annotated[
+        dt.datetime,
+        FieldMetadata(alias="updatedAt"),
+        pydantic.Field(alias="updatedAt", description="When the object was last changed."),
+    ]
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

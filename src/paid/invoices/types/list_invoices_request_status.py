@@ -3,5 +3,5 @@
 import typing
 
 ListInvoicesRequestStatus = typing.Union[
-    typing.Literal["building", "draft", "pending", "posted", "voided", "canceled", "error"], typing.Any
+    typing.Literal["building", "draft", "finalized", "uncollectible", "voided"], typing.Any
 ]
