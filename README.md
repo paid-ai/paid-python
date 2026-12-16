@@ -24,12 +24,15 @@ The Paid Python library provides convenient access to the Paid API from Python a
 
 See the full API docs [here](https://paid.docs.buildwithfern.com/api-reference/api-reference/customers/list)
 
+> **Preview.** Version 3 is a beta for the new API at `api.paid.ai/v1`. It replaces 2.x's methods, so
+> code written for 2.x needs changes. To stay on 2.x, install `"paid-python<3"`.
+
 ## Installation
 
 You can install the package using pip:
 
 ```bash
-pip install paid-python
+pip install --pre paid-python
 ```
 
 ## Usage
@@ -41,8 +44,25 @@ from paid import Paid
 
 client = Paid(token="API_KEY")
 
-client.customers.create_customer(
+client.customers.create(
     name="name"
+)
+```
+
+## API Version And Betas
+
+Both are optional, and can be set on the client or on one request. Without `version`, your account's
+pinned API version applies; the SDK never picks one for you. Accounts pinned to a version before
+`2026-12-16` need to name that version to call the generally available endpoints without a beta.
+Separate several betas with commas.
+
+```python
+client = Paid(token="API_KEY", version="2026-12-16", beta="meters=v1,metrics=v1")
+
+# On one request
+client.customers.create(
+    name="name",
+    request_options={"additional_headers": {"Paid-Version": "2026-12-16"}},
 )
 ```
 
@@ -52,7 +72,7 @@ The SDK provides Python classes for all request and response types. These are au
 
 ```python
 # Example of creating a customer
-response = client.customers.create_customer(
+response = client.customers.create(
     name="John Doe",
 )
 
@@ -70,7 +90,7 @@ from paid import BadRequestError, NotFoundError
 from paid.core.api_error import ApiError
 
 try:
-    client.customers.create_customer(name="John Doe")
+    client.customers.create(name="John Doe")
 except BadRequestError as e:
     print(e.status_code)  # 400
     print(e.body)         # ErrorResponse with error details
@@ -534,37 +554,25 @@ with paid_tracing("customer_123", external_product_id="product_123", tracing_tok
     signal("workflow_complete", enable_cost_tracing=True)
 ```
 
+## Sending Events
+
+Send a usage event with `client.events.create()`. `customer` and `product` each take a Paid ID or your
+external ID, and `dedupe_key` makes a resend safe:
+
+```python
+event = client.events.create(
+    event_name="email_sent",
+    customer="<your_external_customer_id>",
+    product="<your_external_product_id>",
+    dedupe_key="email_sent_msg_8f3a2c",
+    payload={"recipients": 3},
+)
+```
+
 ## Manual Cost Tracking
 
 If you would prefer to not use Paid to track your costs automatically but you want to send us the costs yourself,
-then you can use manual cost tracking mechanism. Just attach the cost information in the following format to a signal payload:
-
-```python
-from paid import Paid, Signal, CustomerByExternalId, ProductByExternalId
-
-client = Paid(token="<PAID_API_KEY>")
-
-signal = Signal(
-    event_name="<your_signal_name>",
-    customer=CustomerByExternalId(external_customer_id="<your_external_customer_id>"),
-    attribution=ProductByExternalId(external_product_id="<your_external_product_id>"),
-    data={
-        "costData": {
-            "vendor": "<any_vendor_name>",  # can be anything, traces are grouped by vendors in the UI
-            "cost": {
-                "amount": 0.002,
-                "currency": "USD"
-            },
-            "gen_ai.response.model": "<ai_model_name>", # optional, but will be displayed on UI
-            "start_time": "2024-01-01T11:45:00.000Z",  # optional, affects where trace is on the timeline
-        }
-    }
-)
-
-client.signals.create_signals(signals=[signal])
-```
-
-Alternatively the same `costData` payload can be passed to OTLP signaling mechanism:
+attach them to a `signal()` in the following format. `client.events` does not take costs yet.
 
 ```python
 from paid.tracing import paid_tracing, signal, initialize_tracing, paid_autoinstrument
@@ -596,34 +604,6 @@ do_work()
 ### Manual Usage Tracking
 
 If you would prefer to send us raw usage manually (without wrappers) and have us compute the cost, you can attach usage data in the following format:
-
-```python
-from paid import Paid, Signal, CustomerByExternalId, ProductByExternalId
-
-client = Paid(token="<PAID_API_KEY>")
-
-signal = Signal(
-    event_name="<your_signal_name>",
-    customer=CustomerByExternalId(external_customer_id="<your_external_customer_id>"),
-    attribution=ProductByExternalId(external_product_id="<your_external_product_id>"),
-    data={
-        "costData": {
-            "vendor": "<any_vendor_name>",  # can be anything, traces are grouped by vendors in the UI
-            "attributes": {
-                "gen_ai.response.model": "gpt-4.1-mini",
-                "gen_ai.usage.input_tokens": 100,
-                "gen_ai.usage.output_tokens": 300,
-                "gen_ai.usage.cached_input_tokens": 600,
-                "gen_ai.usage.cache_creation_input_tokens": 200,
-            },
-        }
-    }
-)
-
-client.signals.create_signals(signals=[signal])
-```
-
-Same but via OTEL signaling:
 
 ```python
 from paid.tracing import paid_tracing, signal, initialize_tracing, paid_autoinstrument
@@ -667,7 +647,7 @@ from paid import AsyncPaid
 client = AsyncPaid(token="API_KEY")
 
 # Async API calls
-customer = await client.customers.create_customer(name="John Doe")
+customer = await client.customers.create(name="John Doe")
 ```
 
 ### Async Cost Tracking with Decorator

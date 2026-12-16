@@ -2,6 +2,7 @@ import copy
 import json
 import random
 import typing
+import uuid
 import warnings
 
 from .context_data import ContextData
@@ -10,10 +11,7 @@ from opentelemetry.trace import Status, StatusCode
 
 from paid.client import Paid
 from paid.logger import logger
-from paid.types.bulk_signals_response import BulkSignalsResponse
-from paid.types.customer_by_external_id import CustomerByExternalId
-from paid.types.product_by_external_id import ProductByExternalId
-from paid.types.signal import Signal
+from paid.types.created_event import CreatedEvent
 
 
 def signal(event_name: str, enable_cost_tracing: bool = False, data: typing.Optional[dict[str, typing.Any]] = None):
@@ -100,12 +98,18 @@ def cost_attributed_signal(
     data: typing.Optional[dict[str, typing.Any]] = None,
     idempotency_key: typing.Optional[str] = None,
     base_url_override: typing.Optional[str] = None,
-) -> BulkSignalsResponse:
+    version: typing.Optional[str] = None,
+    beta: typing.Optional[str] = None,
+) -> CreatedEvent:
     """
-    Emit a cost-attributed signal via the Signals REST API.
+    Emit a cost-attributed signal as an event, via the Events REST API.
 
     This function is expected to be called inside an active @paid_tracing() context.
     It will raise an exception if the external_customer_id or external_product_id are not set in the context.
+
+    idempotency_key is sent as the event's dedupe key; without one, each call records a new event.
+    version and beta are sent as the Paid-Version and Paid-Beta headers. An account pinned to a version
+    before 2026-12-16 needs version="2026-12-16" or beta="events=v1".
     """
     if not event_name:
         raise ValueError("cost_attributed_signal requires a non-empty event_name")
@@ -139,18 +143,19 @@ def cost_attributed_signal(
     client_kwargs: dict[str, typing.Any] = {"token": token}
     if base_url_override is not None:
         client_kwargs["base_url"] = base_url_override
+    if version is not None:
+        client_kwargs["version"] = version
+    if beta is not None:
+        client_kwargs["beta"] = beta
     client = Paid(**client_kwargs)
 
-    signal_kwargs: dict[str, typing.Any] = {
-        "event_name": event_name,
-        "customer": CustomerByExternalId(external_customer_id=external_customer_id),
-        "attribution": ProductByExternalId(external_product_id=external_product_id),
-        "data": payload_data,
-    }
-    if idempotency_key is not None:
-        signal_kwargs["idempotency_key"] = idempotency_key
-
-    res = client.signals.create_signals(signals=[Signal(**signal_kwargs)])
+    res = client.events.create(
+        event_name=event_name,
+        customer=external_customer_id,
+        product=external_product_id,
+        payload=payload_data,
+        dedupe_key=idempotency_key if idempotency_key is not None else str(uuid.uuid4()),
+    )
 
     logger.info(f"Cost-attributed signal [{event_name}] was sent")
     return res
