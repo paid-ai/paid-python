@@ -28,6 +28,15 @@ class ProvisionOrderLineAttributePricingPricePoints(UniversalBaseModel):
     Optional pricing tiers for volume/graduated pricing models. When provided, overrides the default flat unitPrice structure.
     """
 
+    minimum_charge_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="minimumChargeDecimal"),
+        pydantic.Field(
+            alias="minimumChargeDecimal",
+            description="The least this usage price bills each billing period in this currency, before discounts, even with no usage: whole minor currency units as text (\"50000\" is $500.00). Only for per-unit, graduated or volume usage prices priced in money, not credits. On a product attribute, leave it out to keep the attribute's current minimum, or send null to remove it. On an order line's pricing, which replaces the product's, leave it out for no minimum.",
+        ),
+    ] = None
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

@@ -6,6 +6,8 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .amendment_attribute_state_rate_card import AmendmentAttributeStateRateCard
+from .amendment_attribute_state_tiers_item import AmendmentAttributeStateTiersItem
 from .amendment_charge_type import AmendmentChargeType
 
 
@@ -21,6 +23,22 @@ class AmendmentAttributeState(UniversalBaseModel):
         pydantic.Field(
             alias="unitPriceMinor",
             description="Unit price in cents. Absent when no single per-unit rate exists (tiered models).",
+        ),
+    ] = None
+    unit_size: typing_extensions.Annotated[
+        typing.Optional[float],
+        FieldMetadata(alias="unitSize"),
+        pydantic.Field(
+            alias="unitSize",
+            description="How many raw units unitPriceMinor or creditCost is quoted per, for a price per N raw units. Absent for a per-raw-unit price.",
+        ),
+    ] = None
+    unit_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="unitName"),
+        pydantic.Field(
+            alias="unitName",
+            description='The priced unit\'s name ("GB"), when the price is per N raw units and names it.',
         ),
     ] = None
     total_amount_minor: typing_extensions.Annotated[
@@ -68,6 +86,46 @@ class AmendmentAttributeState(UniversalBaseModel):
         typing.Optional[str],
         FieldMetadata(alias="productId"),
         pydantic.Field(alias="productId", description="Product UUID."),
+    ] = None
+    pricing_model: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="pricingModel"),
+        pydantic.Field(
+            alias="pricingModel", description="The pricing model, which says which of the fields below applies."
+        ),
+    ] = None
+    tiers: typing.Optional[typing.List[AmendmentAttributeStateTiersItem]] = pydantic.Field(default=None)
+    """
+    Price tiers for volume and graduated pricing, in the attribute's currency.
+    """
+
+    percentage_value: typing_extensions.Annotated[
+        typing.Optional[float],
+        FieldMetadata(alias="percentageValue"),
+        pydantic.Field(alias="percentageValue", description="Percentage charged, for percent-of-total pricing."),
+    ] = None
+    cost_plus_multiplier: typing_extensions.Annotated[
+        typing.Optional[float],
+        FieldMetadata(alias="costPlusMultiplier"),
+        pydantic.Field(
+            alias="costPlusMultiplier",
+            description="Multiplier applied to cost, for cost-plus pricing (1.2 is a 20% markup).",
+        ),
+    ] = None
+    revenue_share_rate_basis_points: typing_extensions.Annotated[
+        typing.Optional[float],
+        FieldMetadata(alias="revenueShareRateBasisPoints"),
+        pydantic.Field(
+            alias="revenueShareRateBasisPoints", description="Revenue share rate in basis points (100 is 1%)."
+        ),
+    ] = None
+    rate_card: typing_extensions.Annotated[
+        typing.Optional[AmendmentAttributeStateRateCard],
+        FieldMetadata(alias="rateCard"),
+        pydantic.Field(
+            alias="rateCard",
+            description="Pinned rate card and its rates, for a rate-card line. Rate-card lines have no single unit price.",
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

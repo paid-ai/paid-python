@@ -8,12 +8,14 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .add_attribute_intent_charge_stub import AddAttributeIntentChargeStub
 from .add_attribute_intent_credit_grant import AddAttributeIntentCreditGrant
+from .add_attribute_intent_price_source import AddAttributeIntentPriceSource
+from .add_attribute_intent_rate_card import AddAttributeIntentRateCard
 from .add_attribute_intent_treatment import AddAttributeIntentTreatment
 
 
 class AddAttributeIntent(UniversalBaseModel):
     """
-    Advanced add with caller-authored pricing. Prefer `addFromCatalog` unless you need a raw pricing payload.
+    Advanced add with caller-authored pricing, or a rate-card line when `rateCard` is set. Prefer `addFromCatalog` unless you need a raw pricing payload.
     """
 
     product_id: typing_extensions.Annotated[
@@ -32,6 +34,14 @@ class AddAttributeIntent(UniversalBaseModel):
     line_name: typing_extensions.Annotated[
         str, FieldMetadata(alias="lineName"), pydantic.Field(alias="lineName", description="Name of the new line.")
     ]
+    price_source: typing_extensions.Annotated[
+        typing.Optional[AddAttributeIntentPriceSource],
+        FieldMetadata(alias="priceSource"),
+        pydantic.Field(
+            alias="priceSource",
+            description="Source of the supplied price. Linked attributes default to `catalog`. Set `custom` for an intentional override, including a free `0` price.",
+        ),
+    ] = None
     pricing: typing.Dict[str, typing.Any] = pydantic.Field()
     """
     Full pricing JSON. Prefer `addFromCatalog` or `newUnitPriceMinor` unless you are replacing the pricing shape.
@@ -52,6 +62,14 @@ class AddAttributeIntent(UniversalBaseModel):
         pydantic.Field(
             alias="creditGrant",
             description="How much of the credit benefit to grant for the current period. Only full is accepted today.",
+        ),
+    ] = None
+    rate_card: typing_extensions.Annotated[
+        typing.Optional[AddAttributeIntentRateCard],
+        FieldMetadata(alias="rateCard"),
+        pydantic.Field(
+            alias="rateCard",
+            description="Adds a rate-card line pinned to this card and version. Required when `pricing.pricingModel` is `RateCard`, and only valid with RateCard usage pricing billed in arrears. The card must price the order's currency, and the order must have the line's product. Needs the rate cards beta.",
         ),
     ] = None
     treatment: typing.Optional[AddAttributeIntentTreatment] = pydantic.Field(default=None)

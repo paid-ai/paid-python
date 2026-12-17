@@ -12,6 +12,14 @@ from .pricing_tier_output import PricingTierOutput
 class PricingPricePointOutput(UniversalBaseModel):
     currency: str
     unit_price: typing_extensions.Annotated[float, FieldMetadata(alias="unitPrice"), pydantic.Field(alias="unitPrice")]
+    unit_price_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="unitPriceDecimal"),
+        pydantic.Field(
+            alias="unitPriceDecimal",
+            description='The price per unit when it has a fraction of a cent, as exact decimal text in the currency\'s smallest unit (cents for USD): `"0.04"` is $0.0004 per unit. When present, it is the price: read it instead of `unitPrice`. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).',
+        ),
+    ] = None
     tiers: typing.Optional[typing.List[PricingTierOutput]] = None
     min_quantity: typing_extensions.Annotated[
         typing.Optional[float], FieldMetadata(alias="minQuantity"), pydantic.Field(alias="minQuantity")
@@ -21,6 +29,14 @@ class PricingPricePointOutput(UniversalBaseModel):
     ] = None
     included_quantity: typing_extensions.Annotated[
         typing.Optional[float], FieldMetadata(alias="includedQuantity"), pydantic.Field(alias="includedQuantity")
+    ] = None
+    minimum_charge_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="minimumChargeDecimal"),
+        pydantic.Field(
+            alias="minimumChargeDecimal",
+            description='The least this usage price bills each billing period in this currency, before discounts, even with no usage: whole minor currency units as text ("50000" is $500.00). Only for per-unit, graduated or volume usage prices priced in money, not credits.',
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

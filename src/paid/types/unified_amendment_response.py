@@ -7,6 +7,7 @@ import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .amendment_plan import AmendmentPlan
+from .unified_amendment_response_status import UnifiedAmendmentResponseStatus
 
 
 class UnifiedAmendmentResponse(UniversalBaseModel):
@@ -41,6 +42,11 @@ class UnifiedAmendmentResponse(UniversalBaseModel):
     plan: typing.Optional[AmendmentPlan] = pydantic.Field(default=None)
     """
     The compiled plan that was executed. JSON null when no plan was computed.
+    """
+
+    status: typing.Optional[UnifiedAmendmentResponseStatus] = pydantic.Field(default=None)
+    """
+    `scheduled` when the amendment takes effect on a later day (cancel it before then), `inEffect` otherwise.
     """
 
     if IS_PYDANTIC_V2:
