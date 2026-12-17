@@ -16,6 +16,14 @@ class CreateOrderLineAttributeRequestPricingPricePoints(UniversalBaseModel):
     Single flat price point for this order attribute override. Do not send a currency-keyed map here.
     """
 
+    unit_price_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="unitPriceDecimal"),
+        pydantic.Field(
+            alias="unitPriceDecimal",
+            description="This order's own price per unit as exact decimal text in the currency's smallest unit (cents for USD), with up to 15 decimal places: `\"0.04\"` is $0.0004. Use it for a per-unit usage price below a cent (platform, one-time and seat prices are whole cents), and keep sending unitPrice as a whole number: when unitPriceDecimal is present, it is the price. Requires sub-cent pricing to be on for your organization. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).",
+        ),
+    ] = None
     currency: typing.Optional[str] = None
     unit_price: typing_extensions.Annotated[int, FieldMetadata(alias="unitPrice"), pydantic.Field(alias="unitPrice")]
     min_quantity: typing_extensions.Annotated[
@@ -23,6 +31,14 @@ class CreateOrderLineAttributeRequestPricingPricePoints(UniversalBaseModel):
     ] = None
     included_quantity: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="includedQuantity"), pydantic.Field(alias="includedQuantity")
+    ] = None
+    minimum_charge_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="minimumChargeDecimal"),
+        pydantic.Field(
+            alias="minimumChargeDecimal",
+            description='The least this usage price bills each billing period in this currency, before discounts, even with no usage: whole minor currency units as text ("50000" is $500.00). Only for per-unit, graduated or volume usage prices priced in money, not credits. This pricing replaces the product\'s, so leave it out for no minimum.',
+        ),
     ] = None
     tiers: typing.Optional[typing.List[CreateOrderLineAttributeRequestPricingPricePointsTiersItem]] = None
 

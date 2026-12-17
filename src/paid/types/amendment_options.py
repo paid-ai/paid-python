@@ -8,7 +8,9 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .amendment_add_attribute_options import AmendmentAddAttributeOptions
 from .amendment_intent_options import AmendmentIntentOptions
+from .amendment_line_changed_later import AmendmentLineChangedLater
 from .amendment_line_options import AmendmentLineOptions
+from .amendment_order_term_refusal import AmendmentOrderTermRefusal
 
 
 class AmendmentOptions(UniversalBaseModel):
@@ -28,8 +30,24 @@ class AmendmentOptions(UniversalBaseModel):
     effective_date: typing_extensions.Annotated[
         str,
         FieldMetadata(alias="effectiveDate"),
-        pydantic.Field(alias="effectiveDate", description="When an amendment submitted now takes effect."),
+        pydantic.Field(
+            alias="effectiveDate",
+            description="When an amendment submitted with these options takes effect: now, or the later day passed as `effectiveDate`.",
+        ),
     ]
+    scheduled: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    True when asked for a later day: lines and choices are the order as of that date, after every amendment scheduled before it (its new lines included).
+    """
+
+    lines_changed_later: typing_extensions.Annotated[
+        typing.Optional[typing.List[AmendmentLineChangedLater]],
+        FieldMetadata(alias="linesChangedLater"),
+        pydantic.Field(
+            alias="linesChangedLater",
+            description="Lines an amendment scheduled after `effectiveDate` already ends: date a change to them on or after that date, or cancel that amendment first.",
+        ),
+    ] = None
     amendable: bool = pydantic.Field()
     """
     False when the order cannot be amended right now.
@@ -59,6 +77,11 @@ class AmendmentOptions(UniversalBaseModel):
     ] = None
     order_term: typing_extensions.Annotated[
         typing.Optional[AmendmentIntentOptions], FieldMetadata(alias="orderTerm"), pydantic.Field(alias="orderTerm")
+    ] = None
+    order_term_refused: typing_extensions.Annotated[
+        typing.Optional[AmendmentOrderTermRefusal],
+        FieldMetadata(alias="orderTermRefused"),
+        pydantic.Field(alias="orderTermRefused"),
     ] = None
     current_period_end: typing_extensions.Annotated[
         typing.Optional[str],

@@ -7,11 +7,28 @@ import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .product_simple_price_point_tiers_item import ProductSimplePricePointTiersItem
+from .product_simple_price_point_unit_price_origin import ProductSimplePricePointUnitPriceOrigin
 
 
 class ProductSimplePricePoint(UniversalBaseModel):
     currency: str
+    unit_price_origin: typing_extensions.Annotated[
+        typing.Optional[ProductSimplePricePointUnitPriceOrigin],
+        FieldMetadata(alias="unitPriceOrigin"),
+        pydantic.Field(
+            alias="unitPriceOrigin",
+            description='Send "custom" to replace a saved sub-cent price with the price in this request. Requires sub-cent pricing to be on for your organization. Without it or a unitPriceDecimal, an update keeps a saved sub-cent price while the rate is unchanged, and refuses a change to the rate. You can also replace the price by sending it as unitPriceDecimal. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).',
+        ),
+    ] = None
     unit_price: typing_extensions.Annotated[int, FieldMetadata(alias="unitPrice"), pydantic.Field(alias="unitPrice")]
+    unit_price_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="unitPriceDecimal"),
+        pydantic.Field(
+            alias="unitPriceDecimal",
+            description='The price per unit as exact decimal text in the currency\'s smallest unit (cents for USD), with up to 15 decimal places: `"0.04"` is $0.0004 per unit. Use it for a usage price below a cent, and keep sending `unitPrice` as the whole-cent part of the price (`0` for a price below a cent): when `unitPriceDecimal` is present, it is the price. Only a usage price per unit or per N units can go below a cent here (tiers use `unitAmountDecimal`, overage uses `overageUnitPricesDecimal`); platform, one-time and seat prices are whole cents, on plans too. Requires sub-cent pricing to be on for your organization. An update that leaves this field out keeps a saved sub-cent price while the rate is unchanged, and refuses a change to the rate, unless you send `unitPriceOrigin` `"custom"`. To change a sub-cent price to a whole one, send the new price here, such as `"500"`. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).',
+        ),
+    ] = None
     tiers: typing.Optional[typing.List[ProductSimplePricePointTiersItem]] = None
     min_quantity: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="minQuantity"), pydantic.Field(alias="minQuantity")
@@ -21,6 +38,14 @@ class ProductSimplePricePoint(UniversalBaseModel):
     ] = None
     included_quantity: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="includedQuantity"), pydantic.Field(alias="includedQuantity")
+    ] = None
+    minimum_charge_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="minimumChargeDecimal"),
+        pydantic.Field(
+            alias="minimumChargeDecimal",
+            description='The least this usage price bills each billing period in this currency, before discounts, even with no usage: whole minor currency units as text ("50000" is $500.00). Only for per-unit, graduated or volume usage prices priced in money, not credits. On an update, leave it out to keep the current minimum, or send null to remove it.',
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

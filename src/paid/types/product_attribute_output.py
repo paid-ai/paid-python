@@ -15,7 +15,11 @@ class ProductAttributeOutput(UniversalBaseModel):
         str, FieldMetadata(alias="productAttributeId"), pydantic.Field(alias="productAttributeId")
     ]
     name: str
-    active: bool
+    active: bool = pydantic.Field()
+    """
+    False when the attribute is no longer sold: orders that already have it keep it, and new orders cannot add it.
+    """
+
     pricing: typing.Optional[ProductPricingOutput] = None
     credit_benefits: typing_extensions.Annotated[
         typing.List[ProductCreditBenefitOutput],
