@@ -8,17 +8,21 @@ from importlib import import_module
 if typing.TYPE_CHECKING:
     from .batch_seat_assignments_request_assignments_item import BatchSeatAssignmentsRequestAssignmentsItem
     from .create_order_request_payment_terms import CreateOrderRequestPaymentTerms
+    from .create_order_request_ship_to import CreateOrderRequestShipTo
     from .list_order_seats_request_status import ListOrderSeatsRequestStatus
     from .list_orders_request_creation_state import ListOrdersRequestCreationState
     from .order_status_filter import OrderStatusFilter
     from .update_order_request_payment_terms import UpdateOrderRequestPaymentTerms
+    from .update_order_request_ship_to import UpdateOrderRequestShipTo
 _dynamic_imports: typing.Dict[str, str] = {
     "BatchSeatAssignmentsRequestAssignmentsItem": ".batch_seat_assignments_request_assignments_item",
     "CreateOrderRequestPaymentTerms": ".create_order_request_payment_terms",
+    "CreateOrderRequestShipTo": ".create_order_request_ship_to",
     "ListOrderSeatsRequestStatus": ".list_order_seats_request_status",
     "ListOrdersRequestCreationState": ".list_orders_request_creation_state",
     "OrderStatusFilter": ".order_status_filter",
     "UpdateOrderRequestPaymentTerms": ".update_order_request_payment_terms",
+    "UpdateOrderRequestShipTo": ".update_order_request_ship_to",
 }
 
 
@@ -46,8 +50,10 @@ def __dir__():
 __all__ = [
     "BatchSeatAssignmentsRequestAssignmentsItem",
     "CreateOrderRequestPaymentTerms",
+    "CreateOrderRequestShipTo",
     "ListOrderSeatsRequestStatus",
     "ListOrdersRequestCreationState",
     "OrderStatusFilter",
     "UpdateOrderRequestPaymentTerms",
+    "UpdateOrderRequestShipTo",
 ]

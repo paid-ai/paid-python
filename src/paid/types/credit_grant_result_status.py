@@ -2,4 +2,4 @@
 
 import typing
 
-CreditGrantResultStatus = typing.Union[typing.Literal["active"], typing.Any]
+CreditGrantResultStatus = typing.Union[typing.Literal["active", "scheduled"], typing.Any]

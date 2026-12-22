@@ -23,10 +23,12 @@ from ..types.provision_response import ProvisionResponse
 from .raw_client import AsyncRawOrdersClient, RawOrdersClient
 from .types.batch_seat_assignments_request_assignments_item import BatchSeatAssignmentsRequestAssignmentsItem
 from .types.create_order_request_payment_terms import CreateOrderRequestPaymentTerms
+from .types.create_order_request_ship_to import CreateOrderRequestShipTo
 from .types.list_order_seats_request_status import ListOrderSeatsRequestStatus
 from .types.list_orders_request_creation_state import ListOrdersRequestCreationState
 from .types.order_status_filter import OrderStatusFilter
 from .types.update_order_request_payment_terms import UpdateOrderRequestPaymentTerms
+from .types.update_order_request_ship_to import UpdateOrderRequestShipTo
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -151,13 +153,16 @@ class OrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
+        show_virtual_bank_account: typing.Optional[bool] = OMIT,
+        ship_to: typing.Optional[CreateOrderRequestShipTo] = OMIT,
         lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
         billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Creates a new order for the organization
+        Creates a new order for the organization. If draft pricing cannot be confirmed, returns 503 BILLING_UNAVAILABLE only after deleting the new draft. A retained order returns 409 ORDER_RETAINED with its order id and externalId in details: a draft whose pricing could not be confirmed, or an active order whose activation failed after billing had started and could not be undone. Retrieve that order and check its state instead of repeating creation. An externalId that another order in the organization already has for overlapping dates, drafts included, returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order. An endDate at midnight covers that whole day, so an order may reuse the externalId from the day after the other's midnight endDate, or from the exact instant of any other endDate.
 
         Parameters
         ----------
@@ -193,6 +198,15 @@ class OrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the order takes your account's default setting. The customer's virtual bank account is set separately, by showVirtualBankAccount.
+
+        show_virtual_bank_account : typing.Optional[bool]
+            Whether the order's invoices include the customer's virtual bank account, when they have one in the invoice's currency. Omitted, the order takes your account's default setting. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
+
+        ship_to : typing.Optional[CreateOrderRequestShipTo]
+            Which of the billed customer's addresses the order's invoices show as Ship to, beside Bill to: `shipping` for its shipping address, which tax is then calculated on, `billing` for its billing address, or null for no Ship to. Null when omitted. `shipping` needs a shipping address on the customer the order bills (`400 SHIPPING_ADDRESS_MISSING` otherwise).
 
         lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
 
@@ -237,6 +251,9 @@ class OrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
+            show_virtual_bank_account=show_virtual_bank_account,
+            ship_to=ship_to,
             lines=lines,
             billing_frequency_override=billing_frequency_override,
             purchase_order_reference=purchase_order_reference,
@@ -292,11 +309,14 @@ class OrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
+        show_virtual_bank_account: typing.Optional[bool] = OMIT,
+        ship_to: typing.Optional[UpdateOrderRequestShipTo] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate. A new externalId, an earlier startDate or a later endDate that would overlap another order with the same externalId returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order; shortening an order is always allowed.
 
         Parameters
         ----------
@@ -330,6 +350,15 @@ class OrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the setting is unchanged. The customer's virtual bank account is set separately, by showVirtualBankAccount.
+
+        show_virtual_bank_account : typing.Optional[bool]
+            Whether the order's invoices include the customer's virtual bank account, when they have one in the invoice's currency. Omitted, the setting is unchanged. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
+
+        ship_to : typing.Optional[UpdateOrderRequestShipTo]
+            Which of the billed customer's addresses the order's invoices show as Ship to, beside Bill to: `shipping` for its shipping address, which tax is then calculated on, `billing` for its billing address, or null for no Ship to. Omitted, the setting is unchanged. `shipping` needs a shipping address on the customer the order bills (`400 SHIPPING_ADDRESS_MISSING` otherwise). Invoices already generated do not change.
 
         purchase_order_reference : typing.Optional[str]
             Purchase order number printed on invoices generated from this order.
@@ -369,6 +398,9 @@ class OrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
+            show_virtual_bank_account=show_virtual_bank_account,
+            ship_to=ship_to,
             purchase_order_reference=purchase_order_reference,
             request_options=request_options,
         )
@@ -630,11 +662,12 @@ class OrdersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ProvisionResponse:
         """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
+        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Where several orders have had the `externalId` one after another, the latest-starting one is the one matched. New dates that would overlap another order with the same `externalId` return 409 `ORDER_EXTERNAL_ID_TAKEN` naming that order. A 503 `BILLING_UNAVAILABLE` means draft pricing could not be confirmed and any newly created draft was deleted; send the same request again with the same idempotency key. If a new draft is retained, returns 409 `ORDER_RETAINED` with its order id and externalId in `details`. Retrieve that order and check its state instead of repeating creation. Amounts are whole numbers in minor currency units (cents).
 
         Parameters
         ----------
         idempotency_key : str
+            A unique key for this provision, such as the source record ID plus its last-modified time. Retrying with the same key and body returns the stored response with the `Idempotent-Replayed: true` header. The same key with a different body returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
         external_reference : ProvisionExternalReference
 
@@ -894,13 +927,16 @@ class AsyncOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
+        show_virtual_bank_account: typing.Optional[bool] = OMIT,
+        ship_to: typing.Optional[CreateOrderRequestShipTo] = OMIT,
         lines: typing.Optional[typing.Sequence[CreateOrderLineRequest]] = OMIT,
         billing_frequency_override: typing.Optional[OrderBillingFrequencyOverride] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Creates a new order for the organization
+        Creates a new order for the organization. If draft pricing cannot be confirmed, returns 503 BILLING_UNAVAILABLE only after deleting the new draft. A retained order returns 409 ORDER_RETAINED with its order id and externalId in details: a draft whose pricing could not be confirmed, or an active order whose activation failed after billing had started and could not be undone. Retrieve that order and check its state instead of repeating creation. An externalId that another order in the organization already has for overlapping dates, drafts included, returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order. An endDate at midnight covers that whole day, so an order may reuse the externalId from the day after the other's midnight endDate, or from the exact instant of any other endDate.
 
         Parameters
         ----------
@@ -936,6 +972,15 @@ class AsyncOrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the order takes your account's default setting. The customer's virtual bank account is set separately, by showVirtualBankAccount.
+
+        show_virtual_bank_account : typing.Optional[bool]
+            Whether the order's invoices include the customer's virtual bank account, when they have one in the invoice's currency. Omitted, the order takes your account's default setting. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
+
+        ship_to : typing.Optional[CreateOrderRequestShipTo]
+            Which of the billed customer's addresses the order's invoices show as Ship to, beside Bill to: `shipping` for its shipping address, which tax is then calculated on, `billing` for its billing address, or null for no Ship to. Null when omitted. `shipping` needs a shipping address on the customer the order bills (`400 SHIPPING_ADDRESS_MISSING` otherwise).
 
         lines : typing.Optional[typing.Sequence[CreateOrderLineRequest]]
 
@@ -988,6 +1033,9 @@ class AsyncOrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
+            show_virtual_bank_account=show_virtual_bank_account,
+            ship_to=ship_to,
             lines=lines,
             billing_frequency_override=billing_frequency_override,
             purchase_order_reference=purchase_order_reference,
@@ -1051,11 +1099,14 @@ class AsyncOrdersClient:
         auto_post_invoices: typing.Optional[bool] = OMIT,
         auto_send_billing_emails: typing.Optional[bool] = OMIT,
         auto_send_payment_emails: typing.Optional[bool] = OMIT,
+        show_bank_details: typing.Optional[bool] = OMIT,
+        show_virtual_bank_account: typing.Optional[bool] = OMIT,
+        ship_to: typing.Optional[UpdateOrderRequestShipTo] = OMIT,
         purchase_order_reference: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Order:
         """
-        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate.
+        Update an order by ID. creationState must equal the order's current state; activate a draft order with POST /orders/{id}/activate. A new externalId, an earlier startDate or a later endDate that would overlap another order with the same externalId returns 409 ORDER_EXTERNAL_ID_TAKEN naming that order; shortening an order is always allowed.
 
         Parameters
         ----------
@@ -1089,6 +1140,15 @@ class AsyncOrdersClient:
         auto_send_billing_emails : typing.Optional[bool]
 
         auto_send_payment_emails : typing.Optional[bool]
+
+        show_bank_details : typing.Optional[bool]
+            Whether the order's invoices include your account's payment instructions. Omitted, the setting is unchanged. The customer's virtual bank account is set separately, by showVirtualBankAccount.
+
+        show_virtual_bank_account : typing.Optional[bool]
+            Whether the order's invoices include the customer's virtual bank account, when they have one in the invoice's currency. Omitted, the setting is unchanged. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
+
+        ship_to : typing.Optional[UpdateOrderRequestShipTo]
+            Which of the billed customer's addresses the order's invoices show as Ship to, beside Bill to: `shipping` for its shipping address, which tax is then calculated on, `billing` for its billing address, or null for no Ship to. Omitted, the setting is unchanged. `shipping` needs a shipping address on the customer the order bills (`400 SHIPPING_ADDRESS_MISSING` otherwise). Invoices already generated do not change.
 
         purchase_order_reference : typing.Optional[str]
             Purchase order number printed on invoices generated from this order.
@@ -1136,6 +1196,9 @@ class AsyncOrdersClient:
             auto_post_invoices=auto_post_invoices,
             auto_send_billing_emails=auto_send_billing_emails,
             auto_send_payment_emails=auto_send_payment_emails,
+            show_bank_details=show_bank_details,
+            show_virtual_bank_account=show_virtual_bank_account,
+            ship_to=ship_to,
             purchase_order_reference=purchase_order_reference,
             request_options=request_options,
         )
@@ -1449,11 +1512,12 @@ class AsyncOrdersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ProvisionResponse:
         """
-        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Amounts are whole numbers in minor currency units (cents).
+        Creates or updates a customer, an optional contact, the products on the order, and the order with its lines, in one call. Each record is matched by its `externalId`, so you can send the same deal again after it changes in your CRM. Returns 201 Created when the order is new, and 200 OK when an existing draft order with the same `externalId` was updated. Treat both as success. Re-provisioning an order that is already active returns 409 `ORDER_ALREADY_ACTIVE`; change an active order through the amendments API instead. Where several orders have had the `externalId` one after another, the latest-starting one is the one matched. New dates that would overlap another order with the same `externalId` return 409 `ORDER_EXTERNAL_ID_TAKEN` naming that order. A 503 `BILLING_UNAVAILABLE` means draft pricing could not be confirmed and any newly created draft was deleted; send the same request again with the same idempotency key. If a new draft is retained, returns 409 `ORDER_RETAINED` with its order id and externalId in `details`. Retrieve that order and check its state instead of repeating creation. Amounts are whole numbers in minor currency units (cents).
 
         Parameters
         ----------
         idempotency_key : str
+            A unique key for this provision, such as the source record ID plus its last-modified time. Retrying with the same key and body returns the stored response with the `Idempotent-Replayed: true` header. The same key with a different body returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
         external_reference : ProvisionExternalReference
 

@@ -10,6 +10,22 @@ from .product_pricing_tier_output_tier_billing_type import ProductPricingTierOut
 
 
 class ProductPricingTierOutput(UniversalBaseModel):
+    flat_amount_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="flatAmountDecimal"),
+        pydantic.Field(
+            alias="flatAmountDecimal",
+            description="The tier's exact flat amount in the currency's smallest unit (cents for USD), when it has a fraction of a cent: `\"0.04\"` is $0.0004. When present, read it instead of `flatAmount`. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).",
+        ),
+    ] = None
+    unit_amount_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="unitAmountDecimal"),
+        pydantic.Field(
+            alias="unitAmountDecimal",
+            description="The tier's exact price per unit in the currency's smallest unit (cents for USD), when it has a fraction of a cent: `\"0.04\"` is $0.0004. When present, read it instead of `unitAmount`. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).",
+        ),
+    ] = None
     flat_amount: typing_extensions.Annotated[
         typing.Optional[float], FieldMetadata(alias="flatAmount"), pydantic.Field(alias="flatAmount")
     ] = None

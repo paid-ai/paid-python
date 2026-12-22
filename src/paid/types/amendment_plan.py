@@ -66,6 +66,10 @@ class AmendmentPlan(UniversalBaseModel):
         FieldMetadata(alias="planHash"),
         pydantic.Field(alias="planHash", description="Pass this to execute for two-phase drift protection."),
     ]
+    scheduled: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    True when `effectiveDate` is a later day: the amendment is scheduled, and nothing it changes governs before that date.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

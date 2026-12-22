@@ -9,6 +9,7 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .customer_billing_address_input import CustomerBillingAddressInput
 from .customer_creation_state import CustomerCreationState
+from .customer_shipping_address_input import CustomerShippingAddressInput
 
 
 class UpdateCustomerRequest(UniversalBaseModel):
@@ -26,6 +27,11 @@ class UpdateCustomerRequest(UniversalBaseModel):
         typing.Optional[CustomerBillingAddressInput],
         FieldMetadata(alias="billingAddress"),
         pydantic.Field(alias="billingAddress"),
+    ] = None
+    shipping_address: typing_extensions.Annotated[
+        typing.Optional[CustomerShippingAddressInput],
+        FieldMetadata(alias="shippingAddress"),
+        pydantic.Field(alias="shippingAddress"),
     ] = None
     creation_state: typing_extensions.Annotated[
         typing.Optional[CustomerCreationState],

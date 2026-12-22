@@ -20,6 +20,14 @@ class ChargeStubAxisOptionsOptionsItem(UniversalBaseModel):
         FieldMetadata(alias="isDefault"),
         pydantic.Field(alias="isDefault", description="True when this is the value used if you omit the choice."),
     ]
+    default_for_new_pricing_models: typing_extensions.Annotated[
+        typing.Optional[typing.List[str]],
+        FieldMetadata(alias="defaultForNewPricingModels"),
+        pydantic.Field(
+            alias="defaultForNewPricingModels",
+            description="On `updatePricing` in options for a later date: this default holds only when the new pricing uses one of these pricing models (for example `PerUnit`); otherwise `none` applies.",
+        ),
+    ] = None
     available: bool = pydantic.Field()
     """
     False when this option cannot be chosen for this intent.

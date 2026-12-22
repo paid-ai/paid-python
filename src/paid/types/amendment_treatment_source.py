@@ -2,4 +2,6 @@
 
 import typing
 
-AmendmentTreatmentSource = typing.Union[typing.Literal["request", "requestDefault", "default"], typing.Any]
+AmendmentTreatmentSource = typing.Union[
+    typing.Literal["request", "requestDefault", "default", "scheduledDefault"], typing.Any
+]

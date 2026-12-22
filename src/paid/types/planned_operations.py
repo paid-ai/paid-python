@@ -10,6 +10,7 @@ from .planned_add import PlannedAdd
 from .planned_copy import PlannedCopy
 from .planned_end import PlannedEnd
 from .planned_order_term import PlannedOrderTerm
+from .planned_pending_proration import PlannedPendingProration
 from .planned_replace import PlannedReplace
 
 
@@ -24,6 +25,11 @@ class PlannedOperations(UniversalBaseModel):
     adds: typing.Optional[typing.List[PlannedAdd]] = None
     order_term: typing_extensions.Annotated[
         typing.Optional[PlannedOrderTerm], FieldMetadata(alias="orderTerm"), pydantic.Field(alias="orderTerm")
+    ] = None
+    pending_prorations: typing_extensions.Annotated[
+        typing.Optional[typing.List[PlannedPendingProration]],
+        FieldMetadata(alias="pendingProrations"),
+        pydantic.Field(alias="pendingProrations"),
     ] = None
 
     if IS_PYDANTIC_V2:

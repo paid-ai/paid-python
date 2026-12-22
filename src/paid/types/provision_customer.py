@@ -27,7 +27,7 @@ class ProvisionCustomer(UniversalBaseModel):
         typing.Optional[ProvisionCustomerCreationState],
         FieldMetadata(alias="creationState"),
         pydantic.Field(
-            alias="creationState", description="The customer state, `draft` or `active`. Defaults to `active`."
+            alias="creationState", description="Deprecated. A value sent is accepted and stored as `active`."
         ),
     ] = None
     vat_number: typing_extensions.Annotated[

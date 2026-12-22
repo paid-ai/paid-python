@@ -11,6 +11,7 @@ from .currency_code import CurrencyCode
 from .customer_billing_address_response import CustomerBillingAddressResponse
 from .customer_connections import CustomerConnections
 from .customer_creation_state import CustomerCreationState
+from .customer_shipping_address_response import CustomerShippingAddressResponse
 from .customer_status import CustomerStatus
 
 
@@ -34,6 +35,11 @@ class Customer(UniversalBaseModel):
         typing.Optional[CustomerBillingAddressResponse],
         FieldMetadata(alias="billingAddress"),
         pydantic.Field(alias="billingAddress"),
+    ] = None
+    shipping_address: typing_extensions.Annotated[
+        typing.Optional[CustomerShippingAddressResponse],
+        FieldMetadata(alias="shippingAddress"),
+        pydantic.Field(alias="shippingAddress"),
     ] = None
     creation_state: typing_extensions.Annotated[
         CustomerCreationState, FieldMetadata(alias="creationState"), pydantic.Field(alias="creationState")
