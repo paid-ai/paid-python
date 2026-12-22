@@ -9,18 +9,22 @@ if typing.TYPE_CHECKING:
     from .types import (
         BatchSeatAssignmentsRequestAssignmentsItem,
         CreateOrderRequestPaymentTerms,
+        CreateOrderRequestShipTo,
         ListOrderSeatsRequestStatus,
         ListOrdersRequestCreationState,
         OrderStatusFilter,
         UpdateOrderRequestPaymentTerms,
+        UpdateOrderRequestShipTo,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "BatchSeatAssignmentsRequestAssignmentsItem": ".types",
     "CreateOrderRequestPaymentTerms": ".types",
+    "CreateOrderRequestShipTo": ".types",
     "ListOrderSeatsRequestStatus": ".types",
     "ListOrdersRequestCreationState": ".types",
     "OrderStatusFilter": ".types",
     "UpdateOrderRequestPaymentTerms": ".types",
+    "UpdateOrderRequestShipTo": ".types",
 }
 
 
@@ -48,8 +52,10 @@ def __dir__():
 __all__ = [
     "BatchSeatAssignmentsRequestAssignmentsItem",
     "CreateOrderRequestPaymentTerms",
+    "CreateOrderRequestShipTo",
     "ListOrderSeatsRequestStatus",
     "ListOrdersRequestCreationState",
     "OrderStatusFilter",
     "UpdateOrderRequestPaymentTerms",
+    "UpdateOrderRequestShipTo",
 ]

@@ -16,6 +16,7 @@ from ..types.customer_billing_address_input import CustomerBillingAddressInput
 from ..types.customer_creation_state import CustomerCreationState
 from ..types.customer_funding_instructions import CustomerFundingInstructions
 from ..types.customer_list_response import CustomerListResponse
+from ..types.customer_shipping_address_input import CustomerShippingAddressInput
 from ..types.customer_state import CustomerState
 from ..types.customer_unit import CustomerUnit
 from ..types.customer_unit_by_key import CustomerUnitByKey
@@ -89,7 +90,7 @@ class CustomersClient:
             Filter by customer status. churned: customers marked as churned. active: everyone else.
 
         creation_state : typing.Optional[ListCustomersRequestCreationState]
-            Filter by creation state: draft or active.
+            Deprecated. Customers are no longer created or updated as `draft`; `draft` finds only older ones.
 
         created_at_from : typing.Optional[str]
             Only customers created on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
@@ -140,6 +141,7 @@ class CustomersClient:
         website: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
         billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
+        shipping_address: typing.Optional[CustomerShippingAddressInput] = OMIT,
         creation_state: typing.Optional[CustomerCreationState] = OMIT,
         vat_number: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -164,6 +166,8 @@ class CustomersClient:
         external_id : typing.Optional[str]
 
         billing_address : typing.Optional[CustomerBillingAddressInput]
+
+        shipping_address : typing.Optional[CustomerShippingAddressInput]
 
         creation_state : typing.Optional[CustomerCreationState]
 
@@ -200,6 +204,7 @@ class CustomersClient:
             website=website,
             external_id=external_id,
             billing_address=billing_address,
+            shipping_address=shipping_address,
             creation_state=creation_state,
             vat_number=vat_number,
             metadata=metadata,
@@ -382,6 +387,7 @@ class CustomersClient:
         website: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
         billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
+        shipping_address: typing.Optional[CustomerShippingAddressInput] = OMIT,
         creation_state: typing.Optional[CustomerCreationState] = OMIT,
         churn_date: typing.Optional[dt.datetime] = OMIT,
         vat_number: typing.Optional[str] = OMIT,
@@ -409,6 +415,8 @@ class CustomersClient:
         external_id : typing.Optional[str]
 
         billing_address : typing.Optional[CustomerBillingAddressInput]
+
+        shipping_address : typing.Optional[CustomerShippingAddressInput]
 
         creation_state : typing.Optional[CustomerCreationState]
 
@@ -446,6 +454,7 @@ class CustomersClient:
             website=website,
             external_id=external_id,
             billing_address=billing_address,
+            shipping_address=shipping_address,
             creation_state=creation_state,
             churn_date=churn_date,
             vat_number=vat_number,
@@ -458,7 +467,7 @@ class CustomersClient:
         self, id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> EmptyResponse:
         """
-        Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
+        Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked. While the organization's billing rules are being switched, the request returns 409 `BILLING_RULES_UPDATING`; retry it later.
 
         Parameters
         ----------
@@ -698,6 +707,7 @@ class CustomersClient:
         website: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
         billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
+        shipping_address: typing.Optional[CustomerShippingAddressInput] = OMIT,
         creation_state: typing.Optional[CustomerCreationState] = OMIT,
         churn_date: typing.Optional[dt.datetime] = OMIT,
         vat_number: typing.Optional[str] = OMIT,
@@ -725,6 +735,8 @@ class CustomersClient:
         external_id : typing.Optional[str]
 
         billing_address : typing.Optional[CustomerBillingAddressInput]
+
+        shipping_address : typing.Optional[CustomerShippingAddressInput]
 
         creation_state : typing.Optional[CustomerCreationState]
 
@@ -762,6 +774,7 @@ class CustomersClient:
             website=website,
             external_id=external_id,
             billing_address=billing_address,
+            shipping_address=shipping_address,
             creation_state=creation_state,
             churn_date=churn_date,
             vat_number=vat_number,
@@ -774,7 +787,7 @@ class CustomersClient:
         self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> EmptyResponse:
         """
-        Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
+        Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked. While the organization's billing rules are being switched, the request returns 409 `BILLING_RULES_UPDATING`; retry it later.
 
         Parameters
         ----------
@@ -874,14 +887,15 @@ class CustomersClient:
         id: str,
         *,
         credit_currency_key: str,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         starts_at: typing.Optional[dt.datetime] = OMIT,
         expires_at: typing.Optional[dt.datetime] = OMIT,
         idempotency_key: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> GrantCustomerCreditsResponse:
         """
-        Immediately grant credits to a customer using an active credit currency key.
+        Grant credits to a customer using an active credit currency key. Credits are spendable immediately unless `startsAt` is in the future.
 
         Parameters
         ----------
@@ -891,11 +905,14 @@ class CustomersClient:
         credit_currency_key : str
             Stable machine-readable key for the active credit currency to grant.
 
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
+        amount : typing.Optional[float]
+            Number of credits to grant. This is not a monetary amount. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Exact at any magnitude the balance can hold.
 
         starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
+            When these credits become spendable, as an RFC3339 datetime with timezone. A future time schedules the grant: its credits can't be spent before then, and never pay for overage from before then. Defaults to the current server time when omitted.
 
         expires_at : typing.Optional[dt.datetime]
             When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
@@ -937,6 +954,7 @@ class CustomersClient:
             id,
             credit_currency_key=credit_currency_key,
             amount=amount,
+            amount_decimal=amount_decimal,
             starts_at=starts_at,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
@@ -988,7 +1006,7 @@ class CustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> PendingCreditConsumptionListResponse:
         """
-        List credit consumption that was recorded before a matching credit pool existed — for example usage that arrived before an invoice was paid or before a new period's credits were granted. Entries leave this list once they are applied to a pool or settled. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
+        Deprecated. This list is always empty. There is no replacement, and the route will be removed after notice. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
 
         Parameters
         ----------
@@ -1032,7 +1050,7 @@ class CustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> PendingCreditConsumptionListResponse:
         """
-        List credit consumption recorded before a matching credit pool existed, for a customer looked up by external ID.
+        Deprecated. This list is always empty. There is no replacement, and the route will be removed after notice. Looks up the customer by your own external ID.
 
         Parameters
         ----------
@@ -1072,14 +1090,15 @@ class CustomersClient:
         external_id: str,
         *,
         credit_currency_key: str,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         starts_at: typing.Optional[dt.datetime] = OMIT,
         expires_at: typing.Optional[dt.datetime] = OMIT,
         idempotency_key: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> GrantCustomerCreditsResponse:
         """
-        Immediately grant credits to a customer looked up by external ID using an active credit currency key.
+        Grant credits to a customer looked up by external ID using an active credit currency key. Credits are spendable immediately unless `startsAt` is in the future.
 
         Parameters
         ----------
@@ -1089,11 +1108,14 @@ class CustomersClient:
         credit_currency_key : str
             Stable machine-readable key for the active credit currency to grant.
 
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
+        amount : typing.Optional[float]
+            Number of credits to grant. This is not a monetary amount. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Exact at any magnitude the balance can hold.
 
         starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
+            When these credits become spendable, as an RFC3339 datetime with timezone. A future time schedules the grant: its credits can't be spent before then, and never pay for overage from before then. Defaults to the current server time when omitted.
 
         expires_at : typing.Optional[dt.datetime]
             When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
@@ -1135,6 +1157,7 @@ class CustomersClient:
             external_id,
             credit_currency_key=credit_currency_key,
             amount=amount,
+            amount_decimal=amount_decimal,
             starts_at=starts_at,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
@@ -1205,7 +1228,7 @@ class CustomersClient:
         self, id: str, *, currency: typing.Optional[str] = None, request_options: typing.Optional[RequestOptions] = None
     ) -> CustomerFundingInstructions:
         """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID.
+        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -1243,7 +1266,7 @@ class CustomersClient:
         self, id: str, *, currency: typing.Optional[str] = OMIT, request_options: typing.Optional[RequestOptions] = None
     ) -> CustomerFundingInstructions:
         """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
+        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -1285,7 +1308,7 @@ class CustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CustomerFundingInstructions:
         """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID.
+        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -1326,7 +1349,7 @@ class CustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CustomerFundingInstructions:
         """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
+        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -2799,7 +2822,8 @@ class CustomersClient:
         external_id: str,
         external_customer_unit_id: str,
         *,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
         schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
         credits_currency_id: typing.Optional[str] = OMIT,
@@ -2817,8 +2841,11 @@ class CustomersClient:
         external_customer_unit_id : str
             Your own id for the unit (its `externalId`), unique within this customer.
 
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
+        amount : typing.Optional[float]
+            The cap, in credits of the currency, per period. Must be positive. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Must be positive.
 
         frequency : typing.Optional[CustomerUnitCapSetFrequency]
             Monthly UTC periods, with boundaries defined by `schedule`.
@@ -2849,13 +2876,13 @@ class CustomersClient:
         client.customers.set_customer_unit_cap_by_external_id(
             external_id="customer_123",
             external_customer_unit_id="tenant-a",
-            amount=10000.0,
         )
         """
         _response = self._raw_client.set_customer_unit_cap_by_external_id(
             external_id,
             external_customer_unit_id,
             amount=amount,
+            amount_decimal=amount_decimal,
             frequency=frequency,
             schedule=schedule,
             credits_currency_id=credits_currency_id,
@@ -3037,7 +3064,8 @@ class CustomersClient:
         id: str,
         external_customer_unit_id: str,
         *,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
         schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
         credits_currency_id: typing.Optional[str] = OMIT,
@@ -3055,8 +3083,11 @@ class CustomersClient:
         external_customer_unit_id : str
             Your own id for the unit (its `externalId`), unique within this customer.
 
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
+        amount : typing.Optional[float]
+            The cap, in credits of the currency, per period. Must be positive. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Must be positive.
 
         frequency : typing.Optional[CustomerUnitCapSetFrequency]
             Monthly UTC periods, with boundaries defined by `schedule`.
@@ -3087,13 +3118,13 @@ class CustomersClient:
         client.customers.set_customer_unit_cap(
             id="cus_abc123",
             external_customer_unit_id="tenant-a",
-            amount=10000.0,
         )
         """
         _response = self._raw_client.set_customer_unit_cap(
             id,
             external_customer_unit_id,
             amount=amount,
+            amount_decimal=amount_decimal,
             frequency=frequency,
             schedule=schedule,
             credits_currency_id=credits_currency_id,
@@ -3264,7 +3295,7 @@ class AsyncCustomersClient:
             Filter by customer status. churned: customers marked as churned. active: everyone else.
 
         creation_state : typing.Optional[ListCustomersRequestCreationState]
-            Filter by creation state: draft or active.
+            Deprecated. Customers are no longer created or updated as `draft`; `draft` finds only older ones.
 
         created_at_from : typing.Optional[str]
             Only customers created on or after this date. Accepts an ISO 8601 date or date-time. Date-only values (e.g. 2026-06-30) are treated as UTC; date-times without an explicit timezone offset are ambiguous, so include one (e.g. 2026-06-30T00:00:00-05:00) when precision matters.
@@ -3323,6 +3354,7 @@ class AsyncCustomersClient:
         website: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
         billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
+        shipping_address: typing.Optional[CustomerShippingAddressInput] = OMIT,
         creation_state: typing.Optional[CustomerCreationState] = OMIT,
         vat_number: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -3347,6 +3379,8 @@ class AsyncCustomersClient:
         external_id : typing.Optional[str]
 
         billing_address : typing.Optional[CustomerBillingAddressInput]
+
+        shipping_address : typing.Optional[CustomerShippingAddressInput]
 
         creation_state : typing.Optional[CustomerCreationState]
 
@@ -3391,6 +3425,7 @@ class AsyncCustomersClient:
             website=website,
             external_id=external_id,
             billing_address=billing_address,
+            shipping_address=shipping_address,
             creation_state=creation_state,
             vat_number=vat_number,
             metadata=metadata,
@@ -3605,6 +3640,7 @@ class AsyncCustomersClient:
         website: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
         billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
+        shipping_address: typing.Optional[CustomerShippingAddressInput] = OMIT,
         creation_state: typing.Optional[CustomerCreationState] = OMIT,
         churn_date: typing.Optional[dt.datetime] = OMIT,
         vat_number: typing.Optional[str] = OMIT,
@@ -3632,6 +3668,8 @@ class AsyncCustomersClient:
         external_id : typing.Optional[str]
 
         billing_address : typing.Optional[CustomerBillingAddressInput]
+
+        shipping_address : typing.Optional[CustomerShippingAddressInput]
 
         creation_state : typing.Optional[CustomerCreationState]
 
@@ -3677,6 +3715,7 @@ class AsyncCustomersClient:
             website=website,
             external_id=external_id,
             billing_address=billing_address,
+            shipping_address=shipping_address,
             creation_state=creation_state,
             churn_date=churn_date,
             vat_number=vat_number,
@@ -3689,7 +3728,7 @@ class AsyncCustomersClient:
         self, id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> EmptyResponse:
         """
-        Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
+        Delete a customer by Paid display ID. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `DELETE /api/v2/customers/external/{externalId}`. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked. While the organization's billing rules are being switched, the request returns 409 `BILLING_RULES_UPDATING`; retry it later.
 
         Parameters
         ----------
@@ -3977,6 +4016,7 @@ class AsyncCustomersClient:
         website: typing.Optional[str] = OMIT,
         external_id: typing.Optional[str] = OMIT,
         billing_address: typing.Optional[CustomerBillingAddressInput] = OMIT,
+        shipping_address: typing.Optional[CustomerShippingAddressInput] = OMIT,
         creation_state: typing.Optional[CustomerCreationState] = OMIT,
         churn_date: typing.Optional[dt.datetime] = OMIT,
         vat_number: typing.Optional[str] = OMIT,
@@ -4004,6 +4044,8 @@ class AsyncCustomersClient:
         external_id : typing.Optional[str]
 
         billing_address : typing.Optional[CustomerBillingAddressInput]
+
+        shipping_address : typing.Optional[CustomerShippingAddressInput]
 
         creation_state : typing.Optional[CustomerCreationState]
 
@@ -4049,6 +4091,7 @@ class AsyncCustomersClient:
             website=website,
             external_id=external_id,
             billing_address=billing_address,
+            shipping_address=shipping_address,
             creation_state=creation_state,
             churn_date=churn_date,
             vat_number=vat_number,
@@ -4061,7 +4104,7 @@ class AsyncCustomersClient:
         self, external_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> EmptyResponse:
         """
-        Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked.
+        Delete a customer by external ID. A customer that still has orders, invoices, payments, contacts, child customers or other linked records is not deleted: the request returns 409 `CUSTOMER_HAS_ASSOCIATIONS` and `details` lists what is linked. While the organization's billing rules are being switched, the request returns 409 `BILLING_RULES_UPDATING`; retry it later.
 
         Parameters
         ----------
@@ -4187,14 +4230,15 @@ class AsyncCustomersClient:
         id: str,
         *,
         credit_currency_key: str,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         starts_at: typing.Optional[dt.datetime] = OMIT,
         expires_at: typing.Optional[dt.datetime] = OMIT,
         idempotency_key: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> GrantCustomerCreditsResponse:
         """
-        Immediately grant credits to a customer using an active credit currency key.
+        Grant credits to a customer using an active credit currency key. Credits are spendable immediately unless `startsAt` is in the future.
 
         Parameters
         ----------
@@ -4204,11 +4248,14 @@ class AsyncCustomersClient:
         credit_currency_key : str
             Stable machine-readable key for the active credit currency to grant.
 
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
+        amount : typing.Optional[float]
+            Number of credits to grant. This is not a monetary amount. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Exact at any magnitude the balance can hold.
 
         starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
+            When these credits become spendable, as an RFC3339 datetime with timezone. A future time schedules the grant: its credits can't be spent before then, and never pay for overage from before then. Defaults to the current server time when omitted.
 
         expires_at : typing.Optional[dt.datetime]
             When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
@@ -4257,6 +4304,7 @@ class AsyncCustomersClient:
             id,
             credit_currency_key=credit_currency_key,
             amount=amount,
+            amount_decimal=amount_decimal,
             starts_at=starts_at,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
@@ -4316,7 +4364,7 @@ class AsyncCustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> PendingCreditConsumptionListResponse:
         """
-        List credit consumption that was recorded before a matching credit pool existed — for example usage that arrived before an invoice was paid or before a new period's credits were granted. Entries leave this list once they are applied to a pool or settled. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
+        Deprecated. This list is always empty. There is no replacement, and the route will be removed after notice. Use the value returned as `customer.id`, for example `cus_abc123`. If you have your own customer ID, use `/api/v2/customers/external/{externalId}/credits/pending-consumption`.
 
         Parameters
         ----------
@@ -4368,7 +4416,7 @@ class AsyncCustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> PendingCreditConsumptionListResponse:
         """
-        List credit consumption recorded before a matching credit pool existed, for a customer looked up by external ID.
+        Deprecated. This list is always empty. There is no replacement, and the route will be removed after notice. Looks up the customer by your own external ID.
 
         Parameters
         ----------
@@ -4416,14 +4464,15 @@ class AsyncCustomersClient:
         external_id: str,
         *,
         credit_currency_key: str,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         starts_at: typing.Optional[dt.datetime] = OMIT,
         expires_at: typing.Optional[dt.datetime] = OMIT,
         idempotency_key: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> GrantCustomerCreditsResponse:
         """
-        Immediately grant credits to a customer looked up by external ID using an active credit currency key.
+        Grant credits to a customer looked up by external ID using an active credit currency key. Credits are spendable immediately unless `startsAt` is in the future.
 
         Parameters
         ----------
@@ -4433,11 +4482,14 @@ class AsyncCustomersClient:
         credit_currency_key : str
             Stable machine-readable key for the active credit currency to grant.
 
-        amount : float
-            Number of credits to grant, exact to at most 6 decimal places. This is not a monetary amount.
+        amount : typing.Optional[float]
+            Number of credits to grant. This is not a monetary amount. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Exact at any magnitude the balance can hold.
 
         starts_at : typing.Optional[dt.datetime]
-            When these credits become spendable, as an RFC3339 datetime with timezone. Must be at or before the current server time. Defaults to the current server time when omitted.
+            When these credits become spendable, as an RFC3339 datetime with timezone. A future time schedules the grant: its credits can't be spent before then, and never pay for overage from before then. Defaults to the current server time when omitted.
 
         expires_at : typing.Optional[dt.datetime]
             When these credits expire, as an RFC3339 datetime with timezone. Omit or set null for credits that do not expire.
@@ -4486,6 +4538,7 @@ class AsyncCustomersClient:
             external_id,
             credit_currency_key=credit_currency_key,
             amount=amount,
+            amount_decimal=amount_decimal,
             starts_at=starts_at,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
@@ -4564,7 +4617,7 @@ class AsyncCustomersClient:
         self, id: str, *, currency: typing.Optional[str] = None, request_options: typing.Optional[RequestOptions] = None
     ) -> CustomerFundingInstructions:
         """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID.
+        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by Paid display ID. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -4610,7 +4663,7 @@ class AsyncCustomersClient:
         self, id: str, *, currency: typing.Optional[str] = OMIT, request_options: typing.Optional[RequestOptions] = None
     ) -> CustomerFundingInstructions:
         """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
+        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by Paid display ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -4660,7 +4713,7 @@ class AsyncCustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CustomerFundingInstructions:
         """
-        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID.
+        Returns the virtual bank account (Stripe funding instructions) a customer can pay by bank transfer into, by your external ID. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -4709,7 +4762,7 @@ class AsyncCustomersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CustomerFundingInstructions:
         """
-        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account.
+        Creates a dedicated virtual bank account for the customer to pay invoices by bank transfer, by your external ID. Returns the existing account if one already exists for the currency. Requires a live-mode organization with Stripe connected and Bank Transfers enabled on the Stripe account. Needs virtual bank accounts enabled for your organization (`403 FEATURE_NOT_ENABLED` otherwise).
 
         Parameters
         ----------
@@ -6416,7 +6469,8 @@ class AsyncCustomersClient:
         external_id: str,
         external_customer_unit_id: str,
         *,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
         schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
         credits_currency_id: typing.Optional[str] = OMIT,
@@ -6434,8 +6488,11 @@ class AsyncCustomersClient:
         external_customer_unit_id : str
             Your own id for the unit (its `externalId`), unique within this customer.
 
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
+        amount : typing.Optional[float]
+            The cap, in credits of the currency, per period. Must be positive. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Must be positive.
 
         frequency : typing.Optional[CustomerUnitCapSetFrequency]
             Monthly UTC periods, with boundaries defined by `schedule`.
@@ -6471,7 +6528,6 @@ class AsyncCustomersClient:
             await client.customers.set_customer_unit_cap_by_external_id(
                 external_id="customer_123",
                 external_customer_unit_id="tenant-a",
-                amount=10000.0,
             )
 
 
@@ -6481,6 +6537,7 @@ class AsyncCustomersClient:
             external_id,
             external_customer_unit_id,
             amount=amount,
+            amount_decimal=amount_decimal,
             frequency=frequency,
             schedule=schedule,
             credits_currency_id=credits_currency_id,
@@ -6685,7 +6742,8 @@ class AsyncCustomersClient:
         id: str,
         external_customer_unit_id: str,
         *,
-        amount: float,
+        amount: typing.Optional[float] = OMIT,
+        amount_decimal: typing.Optional[str] = OMIT,
         frequency: typing.Optional[CustomerUnitCapSetFrequency] = OMIT,
         schedule: typing.Optional[CustomerUnitCapScheduleInput] = OMIT,
         credits_currency_id: typing.Optional[str] = OMIT,
@@ -6703,8 +6761,11 @@ class AsyncCustomersClient:
         external_customer_unit_id : str
             Your own id for the unit (its `externalId`), unique within this customer.
 
-        amount : float
-            The cap, in credits of the currency, per period. Must be positive.
+        amount : typing.Optional[float]
+            The cap, in credits of the currency, per period. Must be positive. Up to 15 decimal places. Send this or `amountDecimal`; when both are sent they must be equal.
+
+        amount_decimal : typing.Optional[str]
+            The same amount as `amount`, as an exact decimal string with up to 15 decimal places. Send this or `amount`; when both are sent they must be equal. Must be positive.
 
         frequency : typing.Optional[CustomerUnitCapSetFrequency]
             Monthly UTC periods, with boundaries defined by `schedule`.
@@ -6740,7 +6801,6 @@ class AsyncCustomersClient:
             await client.customers.set_customer_unit_cap(
                 id="cus_abc123",
                 external_customer_unit_id="tenant-a",
-                amount=10000.0,
             )
 
 
@@ -6750,6 +6810,7 @@ class AsyncCustomersClient:
             id,
             external_customer_unit_id,
             amount=amount,
+            amount_decimal=amount_decimal,
             frequency=frequency,
             schedule=schedule,
             credits_currency_id=credits_currency_id,

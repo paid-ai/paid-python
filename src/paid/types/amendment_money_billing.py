@@ -2,4 +2,4 @@
 
 import typing
 
-AmendmentMoneyBilling = typing.Union[typing.Literal["inline", "nextRun"], typing.Any]
+AmendmentMoneyBilling = typing.Union[typing.Literal["inline", "nextRun", "firstBillingRunOnOrAfter"], typing.Any]

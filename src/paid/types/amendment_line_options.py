@@ -25,7 +25,18 @@ class AmendmentLineOptions(UniversalBaseModel):
     locked_reason: typing_extensions.Annotated[
         typing.Optional[str],
         FieldMetadata(alias="lockedReason"),
-        pydantic.Field(alias="lockedReason", description="Set when this line cannot be amended."),
+        pydantic.Field(
+            alias="lockedReason",
+            description="Set when this line cannot be amended, for example in options for a later date when it carries metered usage or credits.",
+        ),
+    ] = None
+    locked_code: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="lockedCode"),
+        pydantic.Field(
+            alias="lockedCode",
+            description="The refusal code behind `lockedReason`, when there is one: `SCHEDULED_USAGE_NOT_SUPPORTED` in options for a later date on a line carrying metered usage.",
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

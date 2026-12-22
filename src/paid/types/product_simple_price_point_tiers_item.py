@@ -13,6 +13,22 @@ class ProductSimplePricePointTiersItem(UniversalBaseModel):
     flat_amount: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="flatAmount"), pydantic.Field(alias="flatAmount")
     ] = None
+    flat_amount_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="flatAmountDecimal"),
+        pydantic.Field(
+            alias="flatAmountDecimal",
+            description="The tier's flat amount as exact decimal text in the currency's smallest unit (cents for USD), with up to 15 decimal places: `\"0.04\"` is $0.0004. Use it for a price below a cent; when present, it is the price and replaces `flatAmount`. Only for usage pricing with volume or graduated tiers, when sub-cent pricing is on for your organization. Set it on the product's pricing; a plan can't override it. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).",
+        ),
+    ] = None
+    unit_amount_decimal: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="unitAmountDecimal"),
+        pydantic.Field(
+            alias="unitAmountDecimal",
+            description="The tier's price per unit as exact decimal text in the currency's smallest unit (cents for USD), with up to 15 decimal places: `\"0.04\"` is $0.0004. Use it for a price below a cent; when present, it is the price and replaces `unitAmount`. Only for usage pricing with volume or graduated tiers, when sub-cent pricing is on for your organization. Set it on the product's pricing; a plan can't override it. See [Sub-cent pricing](https://docs.paid.ai/documentation/billing/sub-cent-pricing).",
+        ),
+    ] = None
     index: typing.Optional[float] = None
     lower_bound: typing_extensions.Annotated[int, FieldMetadata(alias="lowerBound"), pydantic.Field(alias="lowerBound")]
     number: typing.Optional[int] = None
